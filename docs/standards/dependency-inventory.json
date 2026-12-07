@@ -2,7 +2,7 @@
   "schema_version": 1,
   "policy_id": "forwext.third_party_dependencies",
   "roadmap_step": "01.05",
-  "project_license": "Apache-2.0",
+  "project_license": "Forwext Attribution License 1.0 (custom source-available; see LICENSE)",
   "copyright_holder": "Warext Studios",
   "inventory_status": "active",
   "components": [

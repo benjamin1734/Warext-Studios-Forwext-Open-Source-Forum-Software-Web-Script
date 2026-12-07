@@ -487,7 +487,7 @@ final class ProfileHtml
             . $footerBefore
             . '<div class="core-brand-footer"><div class="footer-brand-lockup">'
             . '<img class="footer-brand-mark" src="' . $brandMark . '" alt="" aria-hidden="true">'
-            . '<strong>Forwext</strong></div><span>' . ($language === 'en' ? 'Open-source, modern community forum software.' : 'Açık kaynak, modern topluluk forum altyapısı.') . '</span>'
+            . '<strong>Forwext</strong></div><span>' . ($language === 'en' ? 'Source-available, modern community forum software.' : 'Kaynak kodu erişilebilir modern topluluk forum altyapısı.') . '</span>'
             . '<nav class="footer-social-links" aria-label="' . ($language === 'en' ? 'Community links' : 'Topluluk bağlantıları') . '">'
             . '<a href="' . $navHref('/feed') . '" aria-label="' . ($language === 'en' ? 'View community feed' : 'Topluluk akışını görüntüle') . '" title="' . ($language === 'en' ? 'Follow new forum content in your RSS or Atom reader' : 'Forumdaki yeni içerikleri RSS veya Atom okuyucunda takip et') . '">' . ($language === 'en' ? 'Community feed' : 'Topluluk akışı') . '</a>'
             . '</nav></div>'

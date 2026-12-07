@@ -313,7 +313,7 @@ NEXT_STEP = Continue profile and ACP reference-state coverage; review every visu
 - Target: **Forwext 1.0.11 production**, with the reopened production-acceptance remediation completed.
 - Binding roadmap: **20 main steps / 138 real sub-steps**, plan v2.0.
 - Repository: `benjamin1734/Warext-Studios-Forwext-Open-Source-Forum-Software`, default branch `main`.
-- Project license: **Apache-2.0**.
+- Project license: **Forwext Attribution License 1.0** for versions first distributed under it; earlier Apache-2.0 copies retain their original terms. See `LICENSE` and `docs/licensing.md`.
 - Historical implementation checklist: `01` through `20` was completed before production acceptance was reopened. **The reopened production-acceptance remediation is now closed by the tested 1.0.11 release; future regressions remain maintenance work rather than reopening the historical roadmap automatically.**
 - Completed sub-steps: `01.01–01.06`, `02.01–02.07`, `03.01–03.07`, `04.01–04.08`, `05.01–05.07`, `06.01–06.08`, `07.01–07.07`, `08.01–08.06`, `09.01–09.07`, `10.01–10.06`, `11.01–11.05`, `12.01–12.08`, `13.01–13.08`, `14.01–14.08`, `15.01–15.06`, `16.01–16.08`, `17.01–17.06`, `18.01–18.06`, `19.01–19.06`, `20.01–20.08` — **138/138 complete**.
 - Current roadmap sub-step: none; the original v2.0 numbered checklist is exhausted.

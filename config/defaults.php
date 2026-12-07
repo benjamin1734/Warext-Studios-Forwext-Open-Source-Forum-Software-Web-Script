@@ -17,7 +17,7 @@ return [
     'seo' => [
         'site_name' => 'Forwext',
         'site_description' => 'Forwext — Source-Available Forum Platform',
-        'keywords' => ['Forwext', 'Warext', 'Warext Studios', 'topluluk forumu', 'açık kaynak forum'],
+        'keywords' => ['Forwext', 'Warext', 'Warext Studios', 'topluluk forumu', 'forum yazılımı'],
     ],
     'routing' => [
         'canonical_url' => null,

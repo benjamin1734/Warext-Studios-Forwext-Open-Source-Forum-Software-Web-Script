@@ -5,7 +5,7 @@ Roadmap step: **01.05 — Lisans ve third-party dependency politikası**
 
 ## 1. Forwext project license
 
-Forwext source code is licensed under the **Apache License, Version 2.0** (`SPDX-License-Identifier: Apache-2.0`). The authoritative license text is the root `LICENSE` file.
+Forwext versions first distributed by Warext Studios under the current terms are licensed under the custom **Forwext Attribution License 1.0** in the root `LICENSE`. It permits use, modification, commercial operation and redistribution subject to its conditions, including the visible footer attribution for public deployments. It is source-available and is not an OSI-approved open-source license. Do not assign it an Apache-2.0 SPDX identifier. Earlier copies distributed under Apache-2.0 retain the terms supplied with those copies.
 
 Copyright notice for the initial project line:
 
@@ -13,19 +13,17 @@ Copyright notice for the initial project line:
 
 Contributions intentionally submitted for inclusion are accepted under the project license unless a separate written agreement explicitly applies.
 
-## 2. Why Apache-2.0 was selected
+## 2. License scope and project policy
 
-Forwext intentionally supports a broad third-party add-on, integration, marketplace and hosting ecosystem. Apache-2.0 provides a permissive open-source distribution model, explicit copyright permissions and an explicit patent-license grant while allowing separately developed extensions and commercial integrations to choose their own compatible terms.
+The attribution requirement is a product decision. Every release and public deployment must preserve the exact attribution conditions in `LICENSE`. This custom license does not change the independent license obligations of bundled third-party dependencies.
 
-The project accepts the trade-off that downstream parties may keep their own modifications private when the Apache-2.0 terms permit it. Forwext does not add a custom “must publish hosted changes” clause; changing the standard license would create a different custom license and reduce ecosystem/legal predictability.
-
-This is a product licensing decision for the repository, not a statement that every possible third-party component is automatically compatible.
+This policy is repository guidance, not legal advice. Have the custom license and its attribution requirement reviewed by qualified counsel before relying on it for a distribution or commercial deployment.
 
 ## 3. Trademark boundary
 
 The software license and project branding are separate concerns.
 
-Apache-2.0 does not grant a general right to use Forwext or Warext Studios trademarks/logos to imply endorsement. A future trademark/brand-use policy may define permitted descriptive/community use without changing the software license.
+The software license does not grant a general right to use Forwext or Warext Studios trademarks/logos to imply endorsement. A future trademark/brand-use policy may define permitted descriptive/community use without changing the software license.
 
 ## 4. Dependency inventory is mandatory
 
@@ -43,7 +41,7 @@ The inventory records name, version, source, license, scope, redistribution stat
 
 ### Normally acceptable after ordinary review
 
-Permissive licenses that are compatible with Apache-2.0 distribution are normally acceptable when their notice conditions are satisfied, including common cases such as:
+Third-party components must be assessed under their own terms and the obligations of the Forwext distribution. Common permissive licenses that may be acceptable after notice and compatibility review include:
 
 - Apache-2.0;
 - MIT;
@@ -65,7 +63,7 @@ The following require explicit review before inclusion:
 - CC-BY licensed documentation/assets;
 - dual/multi-licensed packages where the selected option must be recorded.
 
-Strong-copyleft components must not silently change the distribution obligations of the Apache-2.0 Forwext core. If compatibility requires isolation, a subprocess/network integration or optional external service may be preferred, but the architecture cannot be distorted solely to evade license obligations.
+Strong-copyleft components must not silently change the distribution obligations of Forwext or their own downstream obligations. If compatibility requires isolation, a subprocess/network integration or optional external service may be preferred, but the architecture cannot be distorted solely to evade license obligations.
 
 ### Rejected by default
 

@@ -1,6 +1,6 @@
 # Contributing to Forwext
 
-Forwext is an independent open-source forum platform developed by Warext Studios. Contributions are welcome only when they follow the project's architecture, usability, security and clean-room rules.
+Forwext is an independent source-available forum platform developed by Warext Studios. It is distributed under the custom Forwext Attribution License in `LICENSE`, not an OSI-approved open-source license. Contributions are welcome only when they follow the project's architecture, usability, security and clean-room rules.
 
 ## Before contributing
 

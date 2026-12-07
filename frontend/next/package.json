@@ -3,7 +3,7 @@
   "version": "0.0.0-dev",
   "private": true,
   "description": "Official optional Next.js App Router frontend for Forwext.",
-  "license": "Apache-2.0",
+  "license": "SEE LICENSE IN ../../LICENSE",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

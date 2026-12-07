@@ -1,8 +1,7 @@
 {
   "name": "warext-studios/forwext",
-  "description": "Forwext — Open Source Forum Platform",
+  "description": "Forwext — Source-Available Community Forum Platform",
   "type": "project",
-  "license": "Apache-2.0",
   "require": {
     "php": ">=8.4",
     "ext-openssl": "*",

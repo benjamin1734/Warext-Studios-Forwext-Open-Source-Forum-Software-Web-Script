@@ -1632,7 +1632,7 @@ return [
         'Bildirim seçenekleri' => 'Notification options', 'Ses ve tercihleri yönet' => 'Manage sounds and preferences', 'Tüm bildirimleri göster' => 'View all notifications',
         'Hızlı arama' => 'Quick search', 'Forum, üye ve diğer içeriklerde ara.' => 'Search forums, members, and other content.',
         'Profil, güvenlik ve topluluk tercihleri.' => 'Profile, security, and community preferences.',
-        'Açık kaynak, modern topluluk forum altyapısı.' => 'Open-source, modern community forum software.', 'Topluluk bağlantıları' => 'Community links',
+        'Açık kaynak, modern topluluk forum altyapısı.' => 'Source-available, modern community forum software.', 'Kaynak kodu erişilebilir modern topluluk forum altyapısı.' => 'Source-available, modern community forum software.', 'Topluluk bağlantıları' => 'Community links',
         'Topluluk akışını görüntüle' => 'View community feed', 'Forumdaki yeni içerikleri RSS veya Atom okuyucunda takip et' => 'Follow new forum content in your RSS or Atom reader',
         'Tüm hakları saklıdır.' => 'All rights reserved.', 'Bilginin ve iş birliğinin merkezi' => 'The center for knowledge and collaboration',
         'Entegrasyon ayarlarını metin ve bölüm filtresiyle daralt; secret değerlerini ekrana geri taşımadan yönet.' => 'Filter integration settings by text and section; manage secrets without returning their values to the screen.',

@@ -22,7 +22,7 @@ final readonly class PwaManifestHandler implements RequestHandlerInterface
         $manifest = [
             'name' => 'Forwext Community Forum',
             'short_name' => 'Forwext',
-            'description' => 'Açık kaynak, modern topluluk forum altyapısı.',
+            'description' => 'Kaynak kodu erişilebilir modern topluluk forum altyapısı.',
             'lang' => 'tr-TR',
             'dir' => 'ltr',
             'start_url' => $root,

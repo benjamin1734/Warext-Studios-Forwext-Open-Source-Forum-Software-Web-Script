@@ -8,6 +8,7 @@ Forwext follows the binding project roadmap during pre-release development. Sema
 
 - Set the public UI's native browser controls to the light color scheme used by the current public design, fixing dark scrollbars and select menus on light pages.
 - Normalized shared carousel controls across public pages: centered controls, consistent arrow targets, compact slide dots, and visible keyboard focus.
+- Corrected license metadata and product descriptions to match the Forwext Attribution License 1.0; retained separate Apache-2.0 terms for previously distributed copies and third-party notices.
 - Remaining audit findings that require larger feature work (template overrides, write-capable API, Web Push, importer, account data export/deletion and mail workflows) remain future work and are not represented as implemented in this release.
 
 ## Unreleased

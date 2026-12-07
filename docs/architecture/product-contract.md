@@ -5,7 +5,7 @@ Binding roadmap: `forwext_master_gelistirme_plani_v2.txt` (v2.0)
 
 ## 1. Product identity
 
-Forwext is an independent open-source forum platform developed by Warext Studios. It is not a XenForo compatibility layer, not a theme, not a plugin bundle and not a temporary MVP. The target is a production-ready 1.0.0 forum platform with its own core, first-party systems, administration experience, extension APIs and deployment model.
+Forwext is an independent source-available forum platform developed by Warext Studios and distributed under the custom attribution terms in the root `LICENSE`. It is not an OSI-approved open-source project. It is not a XenForo compatibility layer, not a theme, not a plugin bundle and not a temporary MVP. The target is a production-ready 1.0.0 forum platform with its own core, first-party systems, administration experience, extension APIs and deployment model.
 
 Official naming family:
 
