@@ -4,6 +4,7 @@ All notable Forwext development changes are recorded here.
 
 ## 1.0.898 — Marketplace ve mobil hesap menüsü
 
+- Kurulum migration’ları, tarih tabanlı migration kimliklerine göre çalıştırılıyor. Bu, yeni şema ve rol onarımlarının ön koşullarından önce uygulanmasını engeller; özellikle kurulumdaki sosyal etkileşim ve Site Sahibi rolü doğrulamalarını etkiler.
 - Marketplace’teki “İlan ver” eylemi arama araçları paneline taşındı ve arama alanının üstünde gösteriliyor.
 - Mobil navbar hesap menüsündeki bağlantı ve ekip kısayolları sıkıştırıldı; iç kaydırma gereksinimini azaltmak için alan kullanımı iyileştirildi.
 

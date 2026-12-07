@@ -165,7 +165,7 @@ final class CoreMigrationRegistry
     /** @return list<Migration> */
     public static function all(): array
     {
-        return [
+        $migrations = [
             new CreateInfrastructureDriverTables(),
             new CreateQueueSchedulerRealtimeTables(),
             new CreateSearchIndexTables(),
@@ -321,6 +321,16 @@ final class CoreMigrationRegistry
             new RepairInstallerOwnerAccess(),
             new VerifyInstallerOwnerAccount(),
         ];
+
+        usort(
+            $migrations,
+            static fn (Migration $left, Migration $right): int => strcmp(
+                $left->id()->value(),
+                $right->id()->value(),
+            ),
+        );
+
+        return $migrations;
     }
 }
 

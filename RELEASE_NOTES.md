@@ -1,3 +1,19 @@
+# Forwext 1.0.898
+
+## Kurulum güvenilirliği ve arayüz düzeltmeleri
+- Kurulum migration’ları tarih tabanlı kimliğe göre sıralanır; sosyal etkileşim ve Site Sahibi rol onarımları gibi bağımlı adımların yanlış sırada çalışması önlenir.
+- Marketplace’teki “İlan ver” eylemi arama panelinin üstüne taşındı.
+- Mobil hesap menüsündeki alan kullanımı iyileştirildi ve gereksiz iç kaydırma azaltıldı.
+- Update paketi doğrudan 1.0.897 kurulumlarından yükseltir.
+
+## Kurulum reliability and interface fixes
+- Installation migrations now run in timestamp order, preventing prerequisite-dependent steps such as social interactions and Site Owner role repairs from running out of order.
+- Moved the Marketplace “Create listing” action above the search panel.
+- Improved mobile account menu spacing and reduced unnecessary inner scrolling.
+- The update package upgrades directly from 1.0.897.
+
+---
+
 # Forwext 1.0.897
 
 ## Kurulum güvenilirliği ve ortak sistemler
