@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Search\ThreadDiscoveryHtml;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Forum\Stats\ForumStats;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Search\Discovery\DiscoveryMode;
 use Forwext\Core\Search\Discovery\DiscoveryThread;
@@ -37,6 +38,9 @@ final class ThreadDiscoveryWebSurfaceTest extends TestCase
             false,
             new BasePath('/community'),
             new DateTimeZone('Europe/Istanbul'),
+            new ForumStats(0, 1, 1, 0),
+            [],
+            0,
         );
 
         self::assertStringContainsString('thread-discovery-row is-unread', $html);

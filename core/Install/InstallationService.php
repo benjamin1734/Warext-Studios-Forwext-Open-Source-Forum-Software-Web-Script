@@ -149,8 +149,12 @@ final class InstallationService
             $this->lastAdministratorUserId = $administratorId;
             if (!$reuseExistingDatabase) {
                 $this->configureModules($database, $input, $administratorId);
-                $this->seedInstallerTheme($database, $input, $administratorId);
             }
+            // A migration-only or interrupted install can be safely resumed
+            // with an existing schema but no published theme. Seed the chosen
+            // preset whenever it is missing; seedInstallerTheme preserves an
+            // already-published theme and only repairs an incomplete one.
+            $this->seedInstallerTheme($database, $input, $administratorId);
 
             $health = $this->postInstallHealth($database);
             $this->lastHealthReport = $health;

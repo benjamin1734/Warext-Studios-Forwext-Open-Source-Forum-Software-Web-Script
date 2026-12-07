@@ -1,3 +1,25 @@
+# Forwext 1.0.900
+
+## Kurulum kurtarma ve nitelendirme düzeltmeleri
+- Migration’ları tamamlanmış fakat ilk tema tohumu eksik kalmış kurulumlar, seçilen temayı kurulum kurtarmasında da güvenli biçimde oluşturur.
+- Destek talebi XSS regresyon testi, güncel ortak topluluk hero tasarımını doğrular.
+- Kurulum smoke kontrolü, ana sayfanın ortak slider yapısını doğrular.
+- Upgrade smoke kontrolü, yayın migration’ını ve doğrulama drift’i onarımını ikinci geçişteki idempotency ile birlikte sınar.
+- Chromium smoke kontrolü, kurulumun gerçek temel yolunda mobil menü betiğini doğrular.
+- Önceki 1.0.899 izin matrisi/migration düzeltmeleri ve 1.0.898 arayüz çalışmaları dahildir.
+- Update paketi 1.0.898 sürümünden yükseltir.
+
+## Installation recovery and qualification fixes
+- Recovery now safely seeds the selected initial theme when migrations are already present but no published theme exists, while preserving published themes.
+- The support ticket XSS regression test now checks the shared public community hero.
+- The install smoke check now validates the homepage's shared carousel markup.
+- The upgrade smoke check validates the release migration and idempotent recovery of schema drift across the first and second passes.
+- Chromium smoke validates the mobile navigation script under the application's configured base path.
+- Includes the permission-matrix and migration fixes from 1.0.899 and interface improvements from 1.0.898.
+- The update package upgrades from 1.0.898.
+
+---
+
 # Forwext 1.0.899
 
 ## Kurulum doğrulaması ve release düzeltmeleri

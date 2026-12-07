@@ -2,6 +2,16 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.900 — Kurulum kurtarma ve nitelendirme düzeltmeleri
+
+- Migration’ları uygulanmış fakat tema tohumu eksik kalmış kurulumlar artık seçilen ilk temayı güvenli biçimde oluşturur; yayımlanmış temalar korunur.
+- Destek talebi XSS testi, kullanıcıya açık sayfalardaki ortak topluluk hero tasarımını doğrular.
+- Kurulum smoke kontrolü, ana sayfanın güncel ortak slider başlığını doğrular.
+- Upgrade smoke kontrolü, yayın migration’ının uygulanmasını ve onarılabilir eski migration’ların ardından ikinci geçişin idempotent kalmasını doğrular.
+- Chromium smoke kontrolü, mobil menü betiğini sabit `/public` yolu yerine uygulamanın temel yolundan doğrular.
+- 1.0.899 migration idempotency düzeltmeleri ve 1.0.898 marketplace/navbar iyileştirmeleri dahildir.
+- UPDATE paketi 1.0.898 kurulumlarından yükseltir.
+
 ## 1.0.899 — Migration doğrulama ve yayın denetimi
 
 - Kurulum migration’larının ikinci geçişte yeniden uygulanmasına yol açan migration kimlikleri artık smoke çıktısında listeleniyor; bu, veritabanına göre değişen idempotency hatasının kesin kaynağını gösterir.

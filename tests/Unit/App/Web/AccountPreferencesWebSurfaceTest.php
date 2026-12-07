@@ -46,6 +46,7 @@ final class AccountPreferencesWebSurfaceTest extends TestCase
         $profile = new UserProfile(
             $userId,
             '',
+            '',
             null,
             null,
             ProfileVisibility::Members,

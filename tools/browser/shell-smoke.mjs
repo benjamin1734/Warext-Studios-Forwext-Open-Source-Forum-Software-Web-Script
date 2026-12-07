@@ -99,7 +99,7 @@ try {
     }
 
     const scriptLoaded = await page.evaluate(() =>
-      [...document.scripts].some((script) => script.src.includes("/public/assets/mobile-nav.js")),
+      [...document.scripts].some((script) => script.src.includes("/assets/mobile-nav.js")),
     );
     if (!scriptLoaded) fail(`${testCase.name}: mobile-nav.js did not load`);
 

@@ -79,14 +79,17 @@ try {
     }
 
     $upgrade = $engine->migrate($migrations);
-    if (count($upgrade->applied) !== 1
-        || count($upgrade->skipped) !== count($previousReleaseMigrations)
+    $releaseMigrationKey = 'core:core:20261207120000_finalize_staff_permission_boundaries';
+    if (!in_array($releaseMigrationKey, $upgrade->applied, true)
+        || count($upgrade->applied) + count($upgrade->skipped) !== count($migrations)
     ) {
         throw new RuntimeException(sprintf(
-            'Upgrade pass expected 1 applied and %d skipped migrations; got %d applied and %d skipped.',
-            count($previousReleaseMigrations),
+            'Upgrade pass did not apply the release migration or reconcile every migration; expected release migration %s across %d migrations, got %d applied and %d skipped (%s).',
+            $releaseMigrationKey,
+            count($migrations),
             count($upgrade->applied),
             count($upgrade->skipped),
+            implode(',', $upgrade->applied),
         ));
     }
 
@@ -96,8 +99,9 @@ try {
     }
 
     printf(
-        "Migration upgrade smoke passed: baseline=%d upgrade_applied=1 final=%d.\n",
+        "Migration upgrade smoke passed: baseline=%d upgrade_applied=%d final=%d.\n",
         count($previousReleaseMigrations),
+        count($upgrade->applied),
         count($migrations),
     );
 } finally {

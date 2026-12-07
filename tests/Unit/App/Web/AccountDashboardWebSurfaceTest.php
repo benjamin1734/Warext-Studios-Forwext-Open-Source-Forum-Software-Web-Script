@@ -26,7 +26,17 @@ final class AccountDashboardWebSurfaceTest extends TestCase
 
     public function testAccountCenterLinksExistingNativeAccountSurfaces(): void
     {
-        $html = AccountDashboardHtml::page(new BasePath('/community'));
+        $html = AccountDashboardHtml::page(
+            new BasePath('/community'),
+            'test-member',
+            false,
+            [],
+            [],
+            null,
+            null,
+            [],
+            ['post_count'=>0,'thread_count'=>0,'follower_count'=>0,'following_count'=>0,'reaction_count'=>0],
+        );
 
         foreach ([
             '/community/account/conversations',
