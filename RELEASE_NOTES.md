@@ -3,6 +3,7 @@
 ## Arayüz tutarlılığı ve erişilebilirlik
 - Açık renkli genel arayüzde yerel tarayıcı kontrollerinin koyu görünmesine neden olan sabit `color-scheme: dark` değeri `light` olarak düzeltildi.
 - Genel sayfalardaki ortak slider kontrolleri tek bir hizalama ve tıklama hedefi ölçüsünde toplandı; klavye odağı daha görünür hale getirildi.
+- Paket metadatası, bağımlılık envanteri, PWA açıklamaları ve proje belgeleri özel Forwext Attribution License 1.0 ile uyumlu hale getirildi; üçüncü taraf bağımlılık lisansları değişmedi.
 - Sıralama kodu, sıralamaya girecek etkinliği olmayan üyeleri sıfır değerlerle göstermiyor. Bu filtre 1.0.895 kaynak hattında bulunuyordu ve pakette yer alıyor.
 - Cüzdan, ödeme yönetimi ve sağlayıcı ayarları: `/marketplace/wallet`, `/admin/payments`, `/admin/integrations?section=payments`.
 
@@ -12,6 +13,7 @@ Template override, yazma destekli API, Web Push, forum içe aktarıcıları, hes
 ## Interface consistency and accessibility
 - Fixed dark native browser controls on the light public interface by setting the public color scheme to light.
 - Normalized shared carousel control alignment, target sizes and visible keyboard focus.
+- Corrected package metadata, dependency inventory, PWA descriptions and project documents to match the custom Forwext Attribution License 1.0; third-party dependency licenses remain unchanged.
 - Ranking filters that exclude users without eligible activity are included in this package.
 - Wallet, payment administration and provider settings are available at `/marketplace/wallet`, `/admin/payments` and `/admin/integrations?section=payments`.
 
