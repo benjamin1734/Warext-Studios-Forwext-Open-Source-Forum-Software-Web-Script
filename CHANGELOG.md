@@ -4,6 +4,12 @@ All notable Forwext development changes are recorded here.
 
 Forwext follows the binding project roadmap during pre-release development. Semantic version release entries become authoritative once releasable packaging begins.
 
+## 1.0.896 — Interface consistency and accessibility
+
+- Set the public UI's native browser controls to the light color scheme used by the current public design, fixing dark scrollbars and select menus on light pages.
+- Normalized shared carousel controls across public pages: centered controls, consistent arrow targets, compact slide dots, and visible keyboard focus.
+- Remaining audit findings that require larger feature work (template overrides, write-capable API, Web Push, importer, account data export/deletion and mail workflows) remain future work and are not represented as implemented in this release.
+
 ## Unreleased
 
 ### Frontend foundation

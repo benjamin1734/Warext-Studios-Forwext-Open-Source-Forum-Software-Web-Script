@@ -1,3 +1,21 @@
+# Forwext 1.0.896
+
+## Arayüz tutarlılığı ve erişilebilirlik
+- Açık renkli genel arayüzde yerel tarayıcı kontrollerinin koyu görünmesine neden olan sabit `color-scheme: dark` değeri `light` olarak düzeltildi.
+- Genel sayfalardaki ortak slider kontrolleri tek bir hizalama ve tıklama hedefi ölçüsünde toplandı; klavye odağı daha görünür hale getirildi.
+- Sıralama kodu, sıralamaya girecek etkinliği olmayan üyeleri sıfır değerlerle göstermiyor. Bu filtre 1.0.895 kaynak hattında bulunuyordu ve pakette yer alıyor.
+- Cüzdan, ödeme yönetimi ve sağlayıcı ayarları: `/marketplace/wallet`, `/admin/payments`, `/admin/integrations?section=payments`.
+
+## Security review scope
+Template override, yazma destekli API, Web Push, forum içe aktarıcıları, hesap verisi dışa aktarma/silme ve e-posta bülten/yanıt akışları bu sürümde tamamlanmış değildir; ayrı mimari işleri olarak açık kalır.
+
+## Interface consistency and accessibility
+- Fixed dark native browser controls on the light public interface by setting the public color scheme to light.
+- Normalized shared carousel control alignment, target sizes and visible keyboard focus.
+- Ranking filters that exclude users without eligible activity are included in this package.
+- Wallet, payment administration and provider settings are available at `/marketplace/wallet`, `/admin/payments` and `/admin/integrations?section=payments`.
+
+The review items for template overrides, write-capable API, Web Push, forum importers, account data portability/deletion and email digest/reply workflows remain future architecture work.
 # Forwext 1.0.891
 
 ## Üye Kartı (Hovercard) Fallback Kullanıcı Adı Kontrastı
