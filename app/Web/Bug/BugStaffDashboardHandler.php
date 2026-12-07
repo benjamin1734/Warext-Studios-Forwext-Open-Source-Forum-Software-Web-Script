@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Bug;
 
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Audit\AuditRecorder;
 use Forwext\Core\Audit\AuditRequestId;
@@ -16,6 +17,7 @@ use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Access\Permission\PermissionGate;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Middleware\RequestIdMiddleware;
@@ -84,11 +86,16 @@ final readonly class BugStaffDashboardHandler implements RequestHandlerInterface
                 $this->basePath,
                 $usernames,
                 $input->assigneeQuery,
+                $actor,
+                $this->authorizer,
             ))
                 ->withHeader('Cache-Control','private, no-store')
                 ->withHeader('X-Robots-Tag','noindex, nofollow');
         } catch (PermissionDeniedException) {
-            return Response::text('Forbidden',403)->withHeader('Cache-Control','no-store');
+            return StaffAccessDeniedResponse::create(
+                $this->basePath,
+                $this->authorizer->allows($actor, PermissionKey::fromString('acp.access')),
+            );
         } catch (InvalidArgumentException) {
             return Response::text('Bad Request',400)->withHeader('Cache-Control','no-store');
         }

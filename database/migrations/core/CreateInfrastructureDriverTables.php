@@ -7,12 +7,15 @@ namespace Forwext\Database\Migrations\Core;
 use Forwext\Core\Database\CompiledQuery;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class CreateInfrastructureDriverTables implements Migration
+final readonly class CreateInfrastructureDriverTables implements Migration, CompatibleMigrationFingerprint
 {
+    private const PRE_REPAIR_FINGERPRINT = 'c4579a2cfa3236921c5bb3cda624044d21b7cb4a32611221fd14e32169db2050';
+
     public function id(): MigrationId
     {
         return MigrationId::fromString('20260914203000_infrastructure_drivers');
@@ -33,6 +36,11 @@ final readonly class CreateInfrastructureDriverTables implements Migration
         return false;
     }
 
+    public function compatibleFingerprints(): array
+    {
+        return [self::PRE_REPAIR_FINGERPRINT];
+    }
+
     public function up(MigrationContext $context): void
     {
         $context->execute(new CompiledQuery(
@@ -51,7 +59,7 @@ final readonly class CreateInfrastructureDriverTables implements Migration
         ));
         $context->execute(new CompiledQuery(
             'CREATE TABLE IF NOT EXISTS `forwext_sessions` ('
-            . '`session_hash` CHAR(64) NOT NULL, `session_id` VARCHAR(191) NOT NULL, `payload` LONGBLOB NOT NULL, '
+            . '`session_hash` CHAR(64) NOT NULL, `payload` LONGBLOB NOT NULL, '
             . '`expires_at_utc` DATETIME(6) NOT NULL, PRIMARY KEY (`session_hash`), '
             . 'KEY `idx_forwext_session_expiry` (`expires_at_utc`)'
             . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',

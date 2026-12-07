@@ -16,6 +16,7 @@ final readonly class EmailVerificationService
         private TransactionalQueryExecutor $database,
         private UserRepository $users,
         private EmailVerificationTokenStore $tokens,
+        private DatabaseRegistrationAccessProvisioner $accessProvisioner,
         private Clock $clock = new SystemClock(),
     ) {
     }
@@ -34,6 +35,9 @@ final readonly class EmailVerificationService
             }
             $user->changeStatus($grant->targetStatus, $now, reasonCode: 'registration.email_verified');
             $this->users->save($user);
+            if ($user->status() === UserStatus::Active) {
+                $this->accessProvisioner->transitionTemplate($user->id(), 'new_user', 'verified', $now);
+            }
             return true;
         });
     }

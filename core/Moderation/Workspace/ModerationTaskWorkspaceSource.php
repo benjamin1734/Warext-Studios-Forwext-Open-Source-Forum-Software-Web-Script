@@ -18,6 +18,11 @@ final readonly class ModerationTaskWorkspaceSource implements ModerationWorkspac
         return ModerationWorkspaceSection::Tasks;
     }
 
+    public function isVisible(): bool
+    {
+        return true;
+    }
+
     public function count(): int
     {
         return $this->tasks->countActive();

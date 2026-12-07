@@ -64,8 +64,9 @@ final readonly class NotificationInboxService
 
     private function requirePermission(EntityId $userId, string $permissionKey): void
     {
-        if (!$this->authorizer->allows($userId, PermissionKey::fromString($permissionKey))) {
-            throw new PermissionDeniedException(sprintf('Permission "%s" is required.', $permissionKey));
+        $decision = $this->authorizer->resolve($userId, PermissionKey::fromString($permissionKey));
+        if (!$decision->isAllowed()) {
+            throw new PermissionDeniedException($decision);
         }
     }
 }

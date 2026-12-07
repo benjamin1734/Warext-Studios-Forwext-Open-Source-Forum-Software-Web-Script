@@ -7,6 +7,7 @@ namespace Forwext\App\Web\Forum;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Profile\ProfileRoleBannerHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\App\Web\Editor\RichEditorView;
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
@@ -19,16 +20,23 @@ use Forwext\Core\Forum\Discovery\DatabaseForumPublicReader;
 use Forwext\Core\Forum\Editor\EditorPreviewService;
 use Forwext\Core\Forum\Editor\EditorLimits;
 use Forwext\Core\Forum\Editor\EditorSurface;
+use Forwext\Core\Forum\Metadata\ForumMetadataRepository;
 use Forwext\Core\Forum\Node\ForumNode;
 use Forwext\Core\Forum\Node\ForumNodeHierarchy;
 use Forwext\Core\Forum\Node\ForumNodeRepository;
 use Forwext\Core\Forum\Node\ForumNodeType;
 use Forwext\Core\Forum\Post\PostPermission;
+use Forwext\Core\Forum\Moderation\ModerationPermission;
 use Forwext\Core\Forum\State\DatabaseDiscussionStateRepository;
 use Forwext\Core\Forum\State\DiscussionStateException;
 use Forwext\Core\Forum\Thread\Thread;
 use Forwext\Core\Forum\Thread\ThreadModerationState;
 use Forwext\Core\Forum\Thread\ThreadRepository;
+use Forwext\Core\Forum\Thread\ThreadPermission;
+use Forwext\Core\Forum\Thread\ThreadSolution;
+use Forwext\Core\Forum\Thread\ThreadSolutionRepository;
+use Forwext\Core\Profile\ProfileDirectoryReader;
+use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -53,6 +61,10 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
         private ProfileViewerResolver $viewers,
         private PermissionAuthorizer $authorizer,
         private BasePath $basePath,
+        private UserRepository $users,
+        private ThreadSolutionRepository $solutions,
+        private ForumMetadataRepository $forumMetadata,
+        private ProfileDirectoryReader $profileDirectory,
     ) {
     }
 
@@ -80,11 +92,22 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
                 ->withHeader('Cache-Control', 'no-store');
         }
 
+        $requestPath = parse_url($request->uri(), PHP_URL_PATH);
+        if (is_string($requestPath) && str_ends_with(rtrim($requestPath, '/'), '/viewers')) {
+            return $this->threadViewersResponse($threadId, $actor !== null);
+        }
+
         $page = $this->page($request);
-        $posts = $this->reader->posts($threadId, $page, 20);
+        $posts = $this->reader->posts($threadId, $page, 20, $actor !== null);
         if ($page > $posts['pages'] && $posts['total'] > 0) {
             return Response::text('Not Found', 404);
         }
+
+        $solution = $this->solutions->findForThread($threadId);
+        $canManageSolution = $actor !== null && (
+            ($thread->authorUserId() !== null && $thread->authorUserId()->equals($actor))
+            || $this->authorizer->allows($actor, ThreadPermission::Moderate->key(), $forum->id())
+        );
 
         if ($actor !== null && $posts['rows'] !== []) {
             $lastVisiblePosition = max(array_column($posts['rows'], 'position'));
@@ -119,15 +142,73 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
         }
 
         $canonicalThreadUrl = $this->basePath->prepend('/threads/' . rawurlencode($thread->id()->value()));
-        $body = '<section class="thread-view-head forum-page-head"><div class="thread-view-title"><div class="thread-badges">'
+        $threadMetadata = $this->forumMetadata->threadMetadata($thread->id());
+        $metadataBadges = '';
+        if ($threadMetadata->prefixId() !== null) {
+            $prefix = $this->forumMetadata->findPrefix($threadMetadata->prefixId());
+            if ($prefix !== null) {
+                $metadataBadges .= '<span class="thread-badge thread-badge--prefix">' . self::e($prefix->name()) . '</span>';
+            }
+        }
+        foreach ($threadMetadata->tags() as $tag) {
+            $metadataBadges .= '<a class="thread-badge thread-badge--tag" href="'
+                . self::e($this->basePath->prepend('/tags/' . rawurlencode($tag->value()))) . '">'
+                . self::e($tag->value()) . '</a>';
+        }
+        $threadParticipants = $this->reader->threadParticipants($threadId, $actor !== null);
+        $threadViewers = $this->reader->threadViewers($threadId, $actor !== null, gmdate('Y-m-d H:i:s', time() - 300));
+        $threadAuthor = $thread->authorUserId() === null ? null : $this->users->find($thread->authorUserId());
+        $threadCreatedAt = $thread->createdAt()->format(DATE_ATOM);
+        $threadMeta = '<div class="thread-view-meta" aria-label="Konu yazarı ve özeti">';
+        if ($threadAuthor !== null) {
+            $authorName = $threadAuthor->username()->display();
+            $authorUrl = ProfileHtml::memberPath($this->basePath, $authorName);
+            $authorAvatar = '<span class="thread-avatar-initial" data-avatar-fallback aria-hidden="true">'
+                . ProfileHtml::initial($authorName) . '</span><img src="' . self::e($authorUrl . '/avatar')
+                . '" alt="" loading="lazy" decoding="async" data-member-avatar-image>';
+            $threadMeta .= '<a class="thread-view-meta-avatar" data-member-hovercard-trigger data-member-username="'
+                . self::e($authorName) . '" aria-haspopup="dialog" aria-expanded="false" href="' . self::e($authorUrl)
+                . '" aria-label="' . self::e($authorName) . ' profilini aç">' . $authorAvatar . '</a>'
+                . '<span class="thread-view-meta-author"><a data-member-hovercard-trigger data-member-username="'
+                . self::e($authorName) . '" aria-haspopup="dialog" aria-expanded="false" href="' . self::e($authorUrl) . '">'
+                . self::e($authorName) . '</a><small>Konu sahibi</small></span>';
+        }
+        $threadMeta .= '<time datetime="' . self::e($threadCreatedAt) . '">'
+            . self::e(self::date($thread->createdAt()->format('Y-m-d H:i:s'))) . '</time>'
+            . '<span class="thread-view-meta-count"><strong>' . number_format(max(0, $posts['total'] - 1), 0, ',', '.')
+            . '</strong> yanıt</span><span class="thread-view-meta-count"><strong>'
+            . number_format($posts['total'], 0, ',', '.') . '</strong> mesaj</span></div>';
+        $threadTitle = $thread->title()->value();
+        $forumHero = ForumCommunityHeroHtml::render(
+            $this->basePath,
+            'Foruma katıl.',
+            'Yanıtları oku, yeni bir fikir ekle ve topluluğa katkıda bulun.',
+            [],
+            false,
+        );
+        $body = $forumHero . '<div class="thread-detail-layout"><div class="thread-detail-main">'
+            . '<section class="thread-view-head forum-page-head"><div class="thread-view-title">'
+            . '<a class="thread-category-tag" href="' . self::e($this->basePath->prepend('/forums/' . rawurlencode($forum->slug()->value())))
+            . '">' . self::e($forum->title()) . '</a><div class="thread-badges">' . $metadataBadges
             . ($thread->isSticky() ? '<span class="thread-badge">Sabit</span>' : '')
             . ($thread->isFeatured() ? '<span class="thread-badge thread-badge--accent">Öne çıkan</span>' : '')
             . ($thread->isLocked() ? '<span class="thread-badge">Kilitli</span>' : '')
-            . '</div><h1>' . self::e($thread->title()->value()) . '</h1><p>'
-            . number_format(max(0, $posts['total'] - 1), 0, ',', '.') . ' yanıt · '
-            . number_format($posts['total'], 0, ',', '.') . ' mesaj</p></div>'
+            . '</div><h1>' . self::e($threadTitle) . '</h1>' . $threadMeta . '</div>'
             . '<div class="thread-view-actions"><div class="thread-view-action-main">';
         $canReply = $this->canReply($actor, $thread, $forum);
+        $canLockThread = $actor !== null && $this->authorizer->allows($actor, ThreadPermission::Lock->key(), $forum->id());
+        $canStickThread = $actor !== null && $this->authorizer->allows($actor, ThreadPermission::Sticky->key(), $forum->id());
+        $canDeleteThread = $actor !== null && $this->authorizer->allows(
+            $actor,
+            ModerationPermission::DeleteThread->key(),
+            $forum->id(),
+        );
+        $canIssueWarning = $actor !== null && $this->authorizer->allows(
+            $actor,
+            PermissionKey::fromString('moderation.warning.issue'),
+        );
+        $canDeleteAnyPost = $actor !== null
+            && $this->authorizer->allows($actor, PostPermission::DeleteAny->key(), $forum->id());
         if ($canReply) {
             $body .= '<a class="fx-btn fx-btn--primary" href="#quick-reply">Yanıtla</a>';
         }
@@ -136,6 +217,12 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             . '<button type="button" class="fx-btn thread-copy-button" data-thread-copy-url="'
             . self::e($canonicalThreadUrl) . '">Konuyu paylaş</button>'
             . '<span class="thread-copy-status" role="status" aria-live="polite"></span></div>';
+        $staffControls = $this->threadModerationControls($thread, $canLockThread, $canStickThread, $canDeleteThread);
+        $hasInlineModeration = $staffControls !== '' || $canDeleteAnyPost;
+        if ($staffControls !== '') {
+            $body .= '<details class="thread-staff-menu"><summary class="fx-btn">Moderatör işlemleri <span aria-hidden="true">⌄</span></summary>'
+                . '<div class="thread-staff-controls" aria-label="Konu moderasyon işlemleri">' . $staffControls . '</div></details>';
+        }
         if ($actor !== null && is_string($csrfToken) && $csrfToken !== '') {
             $body .= '<div class="thread-view-action-follow">' . DiscussionWatchHtml::form(
                 $this->basePath->prepend('/threads/' . rawurlencode($thread->id()->value()) . '/watch'),
@@ -155,6 +242,30 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
         if (($request->query()['attachment_warning'] ?? null) === '1') {
             $body .= '<div class="forum-notice forum-notice--warning">Mesajınız gönderildi ancak bir veya daha fazla dosya mesaja bağlanamadı. Dosyayı yeniden ekleyebilirsiniz.</div>';
         }
+        $moderationNotice = match ($request->query()['moderation'] ?? null) {
+            'locked' => 'Konu kilitlendi.',
+            'unlocked' => 'Konu yeniden yanıta açıldı.',
+            'stuck' => 'Konu sabitlendi.',
+            'unstuck' => 'Konu sabitlerden kaldırıldı.',
+            'post-deleted' => 'Mesaj moderasyon işlemiyle kaldırıldı.',
+            'denied' => 'İşlem tamamlanamadı. İlgili forum iznini ve isteğin güvenlik doğrulamasını kontrol et.',
+            default => null,
+        };
+        if ($moderationNotice !== null) {
+            $body .= '<div class="forum-notice" role="status">' . self::e($moderationNotice) . '</div>';
+        }
+        if (($request->query()['solution'] ?? null) === 'marked') {
+            $body .= '<div class="forum-notice thread-solution-notice" role="status">Yanıt çözüm olarak işaretlendi.</div>';
+        } elseif (($request->query()['solution'] ?? null) === 'removed') {
+            $body .= '<div class="forum-notice" role="status">Çözüm işareti kaldırıldı.</div>';
+        }
+        if ($solution !== null) {
+            $solutionPage = intdiv($solution->postPosition - 1, 20) + 1;
+            $solutionUrl = $canonicalThreadUrl . ($solutionPage > 1 ? '?page=' . $solutionPage : '')
+                . '#post-' . rawurlencode($solution->postId->value());
+            $body .= '<div class="thread-solution-status" role="status"><span aria-hidden="true">✓</span>'
+                . '<strong>Bu konu çözüldü.</strong> <a href="' . self::e($solutionUrl) . '">Çözümü görüntüle →</a></div>';
+        }
 
         $body .= $this->replyStateNotice($actor, $thread, $forum, $canReply);
 
@@ -165,15 +276,39 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             if ($pagination !== '') {
                 $body .= '<div class="thread-pagination thread-pagination--top">' . $pagination . '</div>';
             }
+            $authorIds = [];
+            foreach ($posts['rows'] as $postRow) {
+                $authorId = $postRow['author_user_id'] ?? null;
+                if (is_string($authorId) && $authorId !== '') {
+                    try {
+                        $authorIds[] = EntityId::fromString($authorId);
+                    } catch (InvalidArgumentException) {
+                        // Ignore invalid or deleted author references while rendering the thread.
+                    }
+                }
+            }
+            $roleBannersByAuthor = $this->profileDirectory->memberPostRoleBannersForUsers($authorIds);
             $body .= '<div class="thread-post-list">';
             foreach ($posts['rows'] as $post) {
                 $body .= $this->renderPost(
                     $post,
+                    $roleBannersByAuthor[$post['author_user_id'] ?? ''] ?? [],
                     $posts['page'],
                     $thread,
                     $actor,
                     $canReply,
                     $attachmentsByPost[$post['post_id']] ?? [],
+                    $solution,
+                    $canManageSolution,
+                    is_string($csrfToken) ? $csrfToken : null,
+                    $actor !== null && (
+                        $this->authorizer->allows($actor, PostPermission::EditAny->key(), $forum->id())
+                        || (($post['author_user_id'] ?? null) !== null
+                            && hash_equals($actor->value(), $post['author_user_id'])
+                            && $this->authorizer->allows($actor, PostPermission::EditOwn->key(), $forum->id()))
+                    ),
+                    $canIssueWarning,
+                    $canDeleteAnyPost,
                 );
             }
             $body .= '</div>';
@@ -186,6 +321,20 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             $body .= $this->quickReply($thread, $forum, $csrfToken);
         }
 
+        $body .= '</div><aside class="thread-detail-sidebar" aria-label="Konu bilgileri">'
+            . $this->renderThreadSidebar(
+                $thread,
+                $forum,
+                $threadParticipants['rows'],
+                $threadParticipants['participant_count'],
+                $threadViewers['rows'],
+                $threadViewers['viewer_count'],
+                $posts['total'],
+                $threadParticipants['last_reply_at'],
+                $actor,
+            )
+            . '</aside></div>';
+
         return Response::html(ProfileHtml::page(
             $thread->title()->value(),
             $body,
@@ -193,8 +342,10 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             breadcrumbs: $this->breadcrumbs($hierarchy, $forum, $thread),
             authenticated: $actor !== null,
             viewerId: $actor?->value(),
+            staffAuthorizer: $this->authorizer,
             headAssets: ($canReply ? RichEditorView::assets($this->basePath) : '')
-                . '<script src="' . self::e($this->basePath->prepend('/assets/thread-post-share.js')) . '" defer></script>',
+                . '<script src="' . self::e($this->basePath->prepend('/assets/thread-post-share.js')) . '" defer></script>'
+                . ($hasInlineModeration ? '<script src="' . self::e($this->basePath->prepend('/assets/moderation-workspace.js')) . '" defer></script>' : ''),
         ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=30' : 'private, no-store');
     }
 
@@ -206,6 +357,144 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             && $settings !== null
             && $settings->allowReplies()
             && $this->authorizer->allows($actor, PostPermission::Create->key(), $forum->id());
+    }
+
+    /** @param list<array{username:string,post_count:int,has_avatar:bool}> $participants */
+    private function renderThreadSidebar(
+        Thread $thread,
+        ForumNode $forum,
+        array $participants,
+        int $participantCount,
+        array $currentViewers,
+        int $currentViewerCount,
+        int $totalPosts,
+        ?string $lastReplyAt,
+        ?EntityId $actor,
+    ): string
+    {
+        $html = '<section class="card thread-detail-side-card"><h2>Konu hakkında</h2><dl class="thread-detail-facts">'
+            . '<div><dt>Kategori</dt><dd><a href="' . self::e($this->basePath->prepend('/forums/' . rawurlencode($forum->slug()->value())))
+            . '">' . self::e($forum->title()) . '</a></dd></div>'
+            . '<div><dt>Oluşturulma tarihi</dt><dd><time datetime="' . self::e($thread->createdAt()->format(DATE_ATOM)) . '">'
+            . self::e(self::date($thread->createdAt()->format('Y-m-d H:i:s'))) . '</time></dd></div>'
+            . '<div><dt>Yanıt</dt><dd>' . number_format(max(0, $totalPosts - 1), 0, ',', '.') . '</dd></div>'
+            . '<div><dt>Son yanıt</dt><dd>' . ($lastReplyAt === null
+                ? 'Henüz yanıt yok'
+                : '<time datetime="' . self::e($lastReplyAt) . '">' . self::e(self::date($lastReplyAt)) . '</time>')
+            . '</dd></div></dl></section>';
+
+        $html .= '<section class="card thread-detail-side-card"><div class="thread-detail-side-heading"><h2>Konu katılımcıları</h2>'
+            . '<span>' . number_format($participantCount, 0, ',', '.') . '</span></div>';
+        if ($participants === []) {
+            $html .= '<p class="thread-detail-side-empty">Henüz görünür katılımcı yok.</p>';
+        } else {
+            foreach ($participants as $participant) {
+                $username = $participant['username'];
+                $profile = ProfileHtml::memberPath($this->basePath, $username);
+                $html .= '<a class="thread-detail-participant" data-member-hovercard-trigger data-member-username="'
+                    . self::e($username) . '" aria-haspopup="dialog" aria-expanded="false" href="' . self::e($profile) . '">'
+                    . '<span class="thread-detail-participant-avatar" aria-hidden="true">'
+                    . '<span class="thread-avatar-initial" data-avatar-fallback aria-hidden="true">'
+                    . ProfileHtml::initial($username) . '</span><img src="' . self::e($profile . '/avatar')
+                    . '" alt="" loading="lazy" decoding="async" data-member-avatar-image></span>'
+                    . '<span><strong>' . self::e($username) . '</strong><small>'
+                    . number_format($participant['post_count'], 0, ',', '.') . ' görünür mesaj</small></span></a>';
+            }
+        }
+        $html .= '</section>';
+
+        $html .= '<section class="card thread-detail-side-card thread-current-viewers-card">'
+            . '<div class="thread-detail-side-heading"><h2>Şu anda görüntüleyenler</h2>'
+            . '<span data-thread-viewer-count role="status" aria-live="polite">'
+            . number_format($currentViewerCount, 0, ',', '.') . '</span></div>'
+            . '<div class="thread-current-viewers" data-thread-viewers data-viewers-endpoint="'
+            . self::e($this->basePath->prepend('/threads/' . rawurlencode($thread->id()->value()) . '/viewers')) . '">'
+            . $this->renderCurrentViewers($currentViewers)
+            . '</div></section>';
+
+        $related = $this->reader->threads($forum->id(), 1, 8, 'popular', $actor !== null)['rows'];
+        $related = array_values(array_filter($related, static fn (array $row): bool => $row['thread_id'] !== $thread->id()->value()));
+        $html .= '<section class="card thread-detail-side-card"><div class="thread-detail-side-heading"><h2>Benzer konular</h2>'
+            . '<a href="' . self::e($this->basePath->prepend('/forums/' . rawurlencode($forum->slug()->value()))) . '">Tümü</a></div>';
+        if ($related === []) {
+            $html .= '<p class="thread-detail-side-empty">Bu forumda başka konu bulunmuyor.</p>';
+        } else {
+            foreach (array_slice($related, 0, 4) as $row) {
+                $html .= '<a class="thread-detail-related" href="' . self::e($this->basePath->prepend('/threads/' . rawurlencode($row['thread_id']))) . '">'
+                    . '<span class="thread-detail-related-icon" aria-hidden="true">▤</span><span><strong>' . self::e($row['title'])
+                    . '</strong><small>' . number_format(max(0, $row['post_count'] - 1), 0, ',', '.') . ' yanıt'
+                    . ($row['author_username'] === null ? '' : ' · ' . self::e($row['author_username']))
+                    . '</small></span></a>';
+            }
+        }
+
+        return $html . '</section>';
+    }
+
+    /** @param list<array{user_id:string,username:string,has_avatar:bool,last_seen_at:string}> $viewers */
+    private function renderCurrentViewers(array $viewers): string
+    {
+        if ($viewers === []) {
+            return '<p class="thread-detail-side-empty">Şu anda bu konuyu görüntüleyen yok.</p>';
+        }
+        $roleBannersByUser = $this->roleBannersForViewers($viewers);
+        $html = '';
+        foreach ($viewers as $viewer) {
+            $username = $viewer['username'];
+            $profile = ProfileHtml::memberPath($this->basePath, $username);
+            $html .= '<a class="thread-detail-participant thread-detail-current-viewer" data-member-hovercard-trigger '
+                . 'data-member-username="' . self::e($username) . '" aria-haspopup="dialog" aria-expanded="false" href="'
+                . self::e($profile) . '"><span class="thread-detail-participant-avatar" aria-hidden="true">'
+                . '<span class="thread-avatar-initial" data-avatar-fallback aria-hidden="true">' . ProfileHtml::initial($username) . '</span>'
+                . '<img src="' . self::e($profile . '/avatar') . '" alt="" loading="lazy" decoding="async" data-member-avatar-image>'
+                . '</span><div class="thread-current-viewer-copy"><strong>' . self::e($username) . '</strong><small>Şu anda bu konuyu görüntülüyor</small>'
+                . ProfileRoleBannerHtml::render($roleBannersByUser[$viewer['user_id']] ?? [], $this->basePath)
+                . '</div></a>';
+        }
+        return $html;
+    }
+
+    private function threadViewersResponse(EntityId $threadId, bool $viewerAuthenticated): Response
+    {
+        $viewers = $this->reader->threadViewers($threadId, $viewerAuthenticated, gmdate('Y-m-d H:i:s', time() - 300));
+        $roleBannersByUser = $this->roleBannersForViewers($viewers['rows']);
+        $rows = array_map(fn (array $viewer): array => [
+            'username'=>$viewer['username'],
+            'initial'=>ProfileHtml::initial($viewer['username']),
+            'profile_url'=>ProfileHtml::memberPath($this->basePath, $viewer['username']),
+            'avatar_url'=>ProfileHtml::memberPath($this->basePath, $viewer['username']) . '/avatar',
+            'role_banners' => array_map(
+                fn (array $banner): array => $banner + [
+                    'icon_url' => is_string($banner['icon'] ?? null)
+                        && preg_match('#^/uploads/role-icons/[a-f0-9]{32}\.(?:png|jpe?g|webp)$#D', $banner['icon']) === 1
+                        ? $this->basePath->prepend($banner['icon'])
+                        : null,
+                ],
+                $roleBannersByUser[$viewer['user_id']] ?? [],
+            ),
+        ], $viewers['rows']);
+        return Response::json(['viewer_count'=>$viewers['viewer_count'],'viewers'=>$rows])
+            ->withHeader('Cache-Control', 'private, no-store')
+            ->withHeader('X-Robots-Tag', 'noindex,nofollow');
+    }
+
+    /** @param list<array{user_id:string}> $viewers
+     *  @return array<string,list<array{name:string,kind:string,banner_text:?string,text_color:?string,banner_color:?string,gradient_from:?string,gradient_to:?string,gradient_angle:int,icon:?string,pattern:string,animation:string,show_mobile:bool}>>
+     */
+    private function roleBannersForViewers(array $viewers): array
+    {
+        try {
+            $ids = [];
+            foreach ($viewers as $viewer) {
+                if (is_string($viewer['user_id'] ?? null) && $viewer['user_id'] !== '') {
+                    $ids[] = EntityId::fromString($viewer['user_id']);
+                }
+            }
+            return $this->profileDirectory->memberProfileRoleBannersForUsers($ids);
+        } catch (\Throwable $failure) {
+            error_log('Forwext current thread viewer role banners unavailable (' . $failure::class . ').');
+            return [];
+        }
     }
 
     private function replyStateNotice(
@@ -257,10 +546,8 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
 
         return '<section class="thread-quick-reply card" id="quick-reply">'
             . '<header class="thread-quick-reply-head"><div>'
-            . '<h2>Yanıt yaz</h2><p>Konu sayfasından ayrılmadan mesajını gönderebilirsin.</p></div>'
+            . '<h2>Yanıt yaz</h2><p>Yanıtını burada yaz; daha fazla biçimlendirme aracı için tam editörü aç.</p></div>'
             . '<a class="fx-btn" href="' . self::e($action) . '">Tam editörü aç</a></header>'
-            . '<div class="thread-quick-reply-capabilities" aria-label="Düzenleyici özellikleri">'
-            . '<span>Önizleme</span><span>Alıntı</span><span>Yazım denetimi</span><span>Dosya ekleme</span></div>'
             . '<form class="thread-quick-reply-form" method="post" action="' . self::e($action) . '">'
             . '<input type="hidden" name="_csrf" value="' . self::e($token) . '">'
             . RichEditorView::render(
@@ -278,14 +565,62 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             . '</form></section>';
     }
 
-    /** @param array{post_id:string,position:int,body_source:string,created_at:string,updated_at:string,author_user_id:?string,author_username:?string} $post */
+    private function threadModerationControls(
+        Thread $thread,
+        bool $canLock,
+        bool $canStick,
+        bool $canDelete,
+    ): string
+    {
+        if (!$canLock && !$canStick && !$canDelete) {
+            return '';
+        }
+
+        $action = $this->basePath->prepend('/moderation/thread-actions');
+        $threadId = self::e($thread->id()->value());
+        $html = '';
+        if ($canLock) {
+            $operation = $thread->isLocked() ? 'unlock' : 'lock';
+            $label = $thread->isLocked() ? 'Kilidi kaldır' : 'Konuyu kilitle';
+            $html .= '<form method="post" action="' . self::e($action) . '" data-moderation-form>'
+                . '<input type="hidden" name="thread_id" value="' . $threadId . '">'
+                . '<input type="hidden" name="action" value="' . $operation . '">'
+                . '<button class="fx-btn" type="submit">' . $label . '</button></form>';
+        }
+        if ($canStick) {
+            $operation = $thread->isSticky() ? 'unstick' : 'stick';
+            $label = $thread->isSticky() ? 'Sabitlemeyi kaldır' : 'Konuyu sabitle';
+            $html .= '<form method="post" action="' . self::e($action) . '" data-moderation-form>'
+                . '<input type="hidden" name="thread_id" value="' . $threadId . '">'
+                . '<input type="hidden" name="action" value="' . $operation . '">'
+                . '<button class="fx-btn" type="submit">' . $label . '</button></form>';
+        }
+        if ($canDelete) {
+            $html .= '<form class="thread-post-mod-form" method="post" action="' . self::e($action) . '" data-moderation-form '
+                . 'data-confirm="Bu konuyu silmek istediğine emin misin?">'
+                . '<input type="hidden" name="thread_id" value="' . $threadId . '">'
+                . '<input type="hidden" name="action" value="delete_thread">'
+                . '<button class="fx-btn" type="submit">Konuyu sil</button></form>';
+        }
+
+        return $html;
+    }
+
+    /** @param array{post_id:string,position:int,body_source:string,created_at:string,updated_at:string,author_user_id:?string,author_username:?string,author_has_avatar:bool} $post */
     private function renderPost(
         array $post,
+        array $roleBanners,
         int $page,
         Thread $thread,
         ?EntityId $actor,
         bool $canReply,
         array $attachments,
+        ?ThreadSolution $solution,
+        bool $canManageSolution,
+        ?string $csrfToken,
+        bool $canEditPost,
+        bool $canIssueWarning,
+        bool $canDeleteAnyPost,
     ): string {
         $username = $post['author_username'] ?? 'Silinmiş üye';
         $profileUrl = $post['author_username'] === null
@@ -305,11 +640,16 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
 
         $author = $profileUrl === null
             ? '<strong class="thread-post-author-name">' . self::e($username) . '</strong>'
-            : '<a class="thread-post-author-name" href="' . self::e($profileUrl) . '">' . self::e($username) . '</a>';
+            : '<a class="thread-post-author-name" data-member-hovercard-trigger data-member-username="' . self::e($username)
+                . '" aria-haspopup="dialog" aria-expanded="false" href="'
+                . self::e($profileUrl) . '">' . self::e($username) . '</a>';
         $avatar = $profileUrl === null
-            ? '<span class="thread-post-avatar" aria-hidden="true">' . self::e($initial) . '</span>'
-            : '<a class="thread-post-avatar" href="' . self::e($profileUrl) . '" aria-label="'
-                . self::e($username) . ' profili">' . self::e($initial) . '</a>';
+            ? '<span class="thread-post-avatar" aria-hidden="true"><span class="thread-avatar-initial">' . self::e($initial) . '</span></span>'
+            : '<a class="thread-post-avatar" data-member-hovercard-trigger data-member-username="' . self::e($username)
+                . '" aria-haspopup="dialog" aria-expanded="false" href="' . self::e($profileUrl) . '" aria-label="'
+                . self::e($username) . ' profili"><span class="thread-avatar-initial" data-avatar-fallback aria-hidden="true">'
+                . self::e($initial) . '</span><img src="' . self::e($profileUrl . '/avatar')
+                . '" alt="" loading="lazy" decoding="async" data-member-avatar-image></a>';
         $edited = $post['updated_at'] !== $post['created_at']
             ? '<span class="thread-post-edited">Düzenlendi · ' . self::e(self::date($post['updated_at'])) . '</span>'
             : '';
@@ -317,14 +657,29 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
         $isThreadStarter = $threadAuthorId !== null
             && $post['author_user_id'] !== null
             && hash_equals($threadAuthorId->value(), $post['author_user_id']);
+        $isAcceptedSolution = $solution !== null
+            && hash_equals($solution->postId->value(), $post['post_id']);
+        $solutionControl = '';
+        if ($canManageSolution && $csrfToken !== null && $csrfToken !== '' && $post['position'] > 1) {
+            $threadSolutionUrl = $this->basePath->prepend('/threads/' . rawurlencode($thread->id()->value()) . '/solution');
+            $isCurrentSolution = $isAcceptedSolution;
+            $solutionControl = '<form class="thread-solution-form" method="post" action="' . self::e($threadSolutionUrl) . '">'
+                . '<input type="hidden" name="_csrf" value="' . self::e($csrfToken) . '">'
+                . '<input type="hidden" name="action" value="' . ($isCurrentSolution ? 'remove' : 'mark') . '">'
+                . '<input type="hidden" name="post_id" value="' . self::e($post['post_id']) . '">'
+                . '<button class="thread-solution-button' . ($isCurrentSolution ? ' is-selected' : '') . '" type="submit">'
+                . ($isCurrentSolution ? '✓ Çözüm işaretini kaldır' : 'Yanıtı çözüm olarak seç') . '</button></form>';
+        }
         $authorBadges = '<div class="thread-post-author-badges"><span class="thread-author-badge">'
             . ($profileUrl === null ? 'Silinmiş hesap' : 'Topluluk üyesi') . '</span>'
+            . ProfileRoleBannerHtml::render($roleBanners, $this->basePath)
             . ($isThreadStarter ? '<span class="thread-author-badge thread-author-badge--starter">Konu sahibi</span>' : '')
             . '</div>';
         $authorLinks = '';
         if ($profileUrl !== null) {
             $authorLinks = '<nav class="thread-post-author-links" aria-label="' . self::e($username) . ' bağlantıları">'
-                . '<a href="' . self::e($profileUrl) . '">Profil</a>';
+                . '<a data-member-hovercard-trigger data-member-username="' . self::e($username)
+                . '" aria-haspopup="dialog" aria-expanded="false" href="' . self::e($profileUrl) . '">Profil</a>';
             if ($actor !== null) {
                 $authorLinks .= '<a href="' . self::e($profileUrl . '/content/threads') . '">Konular</a>'
                     . '<a href="' . self::e($profileUrl . '/content/posts') . '">Mesajlar</a>';
@@ -332,11 +687,14 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             $authorLinks .= '</nav>';
         }
 
-        return '<article class="thread-post' . ($isThreadStarter ? ' is-thread-starter' : '') . '" id="post-'
+        return '<article class="thread-post' . ($isThreadStarter ? ' is-thread-starter' : '')
+            . ($isAcceptedSolution ? ' is-accepted-solution' : '') . '" id="post-'
             . self::e($post['post_id']) . '">'
             . '<aside class="thread-post-author">' . $avatar
             . '<div class="thread-post-author-copy">' . $author . $authorBadges . $authorLinks . '</div></aside>'
-            . '<div class="thread-post-body"><header class="thread-post-meta">'
+            . '<div class="thread-post-body">'
+            . ($isAcceptedSolution ? '<div class="thread-accepted-solution"><span aria-hidden="true">✓</span> Çözüm olarak kabul edildi</div>' : '')
+            . '<header class="thread-post-meta">'
             . '<time datetime="' . self::e($post['created_at']) . '">' . self::e(self::date($post['created_at'])) . '</time>'
             . '<a class="thread-post-permalink" href="' . self::e($permalink) . '" aria-label="Mesaj '
             . number_format($post['position'], 0, ',', '.') . ' bağlantısı">#'
@@ -347,7 +705,7 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             . '<div class="thread-post-content">' . $content . '</div>'
             . $this->renderAttachments($attachments)
             . '<footer class="thread-post-footer"><div class="thread-post-footer-meta">' . $edited . '</div>'
-            . $this->interactionControls($post, $actor, $canReply) . '</footer>'
+            . $this->interactionControls($post, $actor, $thread->id()->value(), $canReply, $canEditPost, $canIssueWarning, $canDeleteAnyPost) . $solutionControl . '</footer>'
             . '</div></article>';
     }
 
@@ -379,7 +737,15 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
     }
 
     /** @param array{post_id:string,position:int,body_source:string,created_at:string,updated_at:string,author_user_id:?string,author_username:?string} $post */
-    private function interactionControls(array $post, ?EntityId $actor, bool $canReply): string
+    private function interactionControls(
+        array $post,
+        ?EntityId $actor,
+        string $threadId,
+        bool $canReply,
+        bool $canEditPost,
+        bool $canIssueWarning,
+        bool $canDeleteAnyPost,
+    ): string
     {
         if ($actor === null) {
             return '';
@@ -387,6 +753,28 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
 
         $postId = self::e($post['post_id']);
         $ownPost = $post['author_user_id'] !== null && hash_equals($actor->value(), $post['author_user_id']);
+        $reportUrl = $this->basePath->prepend('/reports/new?type=post&id=' . rawurlencode($post['post_id']));
+        $editUrl = $this->basePath->prepend('/posts/' . rawurlencode($post['post_id']) . '/edit');
+        $editControl = $canEditPost
+            ? '<a class="fx-btn thread-post-edit" href="' . self::e($editUrl) . '">Düzenle</a>'
+            : '';
+        $canWarnAuthor = $canIssueWarning
+            && !$ownPost
+            && is_string($post['author_username'])
+            && $post['author_username'] !== '';
+        $warningControl = $canWarnAuthor
+            ? '<a class="fx-btn thread-warning-link" href="' . self::e($this->basePath->prepend(
+                '/moderation/discipline/warnings/new?target=' . rawurlencode($post['author_username']),
+            )) . '">Uyarı ver</a>'
+            : '';
+        $deleteControl = $canDeleteAnyPost
+            ? '<form class="thread-post-mod-form" method="post" action="' . self::e($this->basePath->prepend('/moderation/thread-actions'))
+                . '" data-moderation-form data-confirm="Bu mesajı kaldırmak istediğine emin misin?">'
+                . '<input type="hidden" name="thread_id" value="' . self::e($threadId) . '">'
+                . '<input type="hidden" name="post_id" value="' . $postId . '">'
+                . '<input type="hidden" name="action" value="delete_post">'
+                . '<button class="fx-btn" type="submit">Mesajı kaldır</button></form>'
+            : '';
         $reactions = '';
         if (!$ownPost) {
             foreach ([
@@ -406,18 +794,27 @@ final readonly class ThreadViewHandler implements RequestHandlerInterface
             $reactions = '<span class="muted thread-own-reaction-note">Kendi mesajına tepki veremezsin.</span>';
         }
 
+        $staffControls = $warningControl . $deleteControl;
+        $staffMenu = $staffControls !== ''
+            ? '<details class="thread-post-staff-menu"><summary class="fx-btn" aria-label="Mesaj moderatör işlemleri">Moderatör işlemleri <span aria-hidden="true">⌄</span></summary>'
+                . '<div class="thread-post-staff-controls" aria-label="Mesaj moderasyon işlemleri">' . $staffControls . '</div></details>'
+            : '';
+
         return '<div class="thread-post-interactions" data-thread-interactions data-post-id="' . $postId . '">'
+            . $editControl
+            . $staffMenu
             . ($canReply ? '<button type="button" class="fx-btn thread-quote-button" data-quote-post>Alıntıla</button>' : '')
+            . (!$ownPost ? '<a class="fx-btn thread-report-link" href="' . self::e($reportUrl) . '">Raporla</a>' : '')
             . '<details class="thread-reaction-menu" data-reaction-menu><summary class="fx-btn" aria-label="Tepki seçenekleri">'
             . 'Tepki <span class="thread-reaction-total" data-reaction-total></span></summary>'
             . '<div class="thread-reaction-popover"><div class="thread-reaction-counts" data-reaction-counts></div>'
             . '<div class="thread-reaction-options">' . $reactions . '</div></div></details>'
             . '<details class="thread-bookmark-menu"><summary class="fx-btn" aria-label="Mesajı kaydet">Kaydet</summary>'
             . '<form class="thread-bookmark-form" data-bookmark-form>'
-            . '<label><span>Özel not</span><input name="note" maxlength="1000" autocomplete="off" '
+            . '<label><span>Özel not</span><input name="note" aria-label="Özel not (yalnızca sen görürsün)" maxlength="1000" autocomplete="off" '
             . 'placeholder="Yalnızca sen görürsün"></label>'
-            . '<div><button class="fx-btn fx-btn--primary" type="submit">Kaydet</button>'
-            . '<button class="fx-btn" type="button" data-remove-bookmark>Yer imini sil</button></div></form></details>'
+            . '<div><button class="fx-btn fx-btn--primary" type="submit" aria-label="Yer imi kaydet">Kaydet</button>'
+            . '<button class="fx-btn" type="button" data-remove-bookmark aria-label="Yer imini sil">Yer imini sil</button></div></form></details>'
             . '<span class="thread-interaction-status" data-interaction-status role="status" aria-live="polite"></span>'
             . '</div>';
     }

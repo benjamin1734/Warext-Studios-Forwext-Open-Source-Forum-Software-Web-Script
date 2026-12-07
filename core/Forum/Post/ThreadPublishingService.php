@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\Core\Forum\Post;
 
 use DateTimeImmutable;
+use Closure;
 use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Forum\Thread\ThreadCreationService;
@@ -26,6 +27,7 @@ final readonly class ThreadPublishingService
         ThreadTitle $title,
         PostBody $firstPostBody,
         DateTimeImmutable $now,
+        ?Closure $afterCreate = null,
     ): PublishedThread {
         return $this->database->transaction(function () use (
             $forumNodeId,
@@ -33,9 +35,13 @@ final readonly class ThreadPublishingService
             $title,
             $firstPostBody,
             $now,
+            $afterCreate,
         ): PublishedThread {
             $thread = $this->threads->create($forumNodeId, $typeKey, $title, $now);
             $firstPost = $this->posts->createFirstPost($thread->id(), $firstPostBody, $now);
+            if ($afterCreate !== null) {
+                $afterCreate($thread, $firstPost);
+            }
             return new PublishedThread($thread, $firstPost);
         });
     }

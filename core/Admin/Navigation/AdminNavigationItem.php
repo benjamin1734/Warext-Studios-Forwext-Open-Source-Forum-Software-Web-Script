@@ -11,6 +11,7 @@ final readonly class AdminNavigationItem
     /**
      * @param list<string> $requiredAnyPermissions
      * @param list<string> $keywords
+     * @param list<string> $requiredAllPermissions
      */
     public function __construct(
         public string $key,
@@ -20,6 +21,7 @@ final readonly class AdminNavigationItem
         public string $path,
         public array $requiredAnyPermissions,
         public array $keywords = [],
+        public array $requiredAllPermissions = [],
     ) {
         if (preg_match('/^admin\.[a-z][a-z0-9.-]{1,62}$/D', $this->key) !== 1) {
             throw new InvalidArgumentException('Admin navigation key is invalid.');
@@ -41,6 +43,14 @@ final readonly class AdminNavigationItem
                 throw new InvalidArgumentException('Admin navigation permission is invalid.');
             }
         }
+        if (count($this->requiredAllPermissions) > 8) {
+            throw new InvalidArgumentException('Admin navigation required permission list is too large.');
+        }
+        foreach ($this->requiredAllPermissions as $permission) {
+            if (!is_string($permission) || preg_match('/^[a-z][a-z0-9_.-]{1,95}$/D', $permission) !== 1) {
+                throw new InvalidArgumentException('Admin navigation permission is invalid.');
+            }
+        }
         if (count($this->keywords) > 24) {
             throw new InvalidArgumentException('Admin navigation keyword list is too large.');
         }
@@ -53,11 +63,12 @@ final readonly class AdminNavigationItem
 
     public function matches(string $query): bool
     {
+        $query = self::searchFold(trim($query));
         if ($query === '') {
             return true;
         }
 
-        $haystack = strtolower(implode(' ', [
+        $haystack = self::searchFold(implode(' ', [
             $this->key,
             $this->label,
             $this->description,
@@ -66,7 +77,23 @@ final readonly class AdminNavigationItem
             ...$this->keywords,
         ]));
 
-        return str_contains($haystack, strtolower($query));
+        $terms = preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY);
+        if (!is_array($terms) || $terms === []) {
+            return true;
+        }
+
+        foreach ($terms as $term) {
+            if (!str_contains($haystack, $term)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static function searchFold(string $value): string
+    {
+        return mb_strtolower(strtr($value, ['I' => 'ı', 'İ' => 'i']), 'UTF-8');
     }
 
     private function safeAdminPath(string $path): bool
@@ -82,13 +109,28 @@ final readonly class AdminNavigationItem
             return false;
         }
 
-        return $path === '/admin'
+        if ($path === '/admin'
             || str_starts_with($path, '/admin/')
             || $path === '/moderation'
             || str_starts_with($path, '/moderation/')
             || $path === '/support/staff'
             || str_starts_with($path, '/support/staff/')
             || $path === '/bugs/staff'
-            || str_starts_with($path, '/bugs/staff/');
+            || str_starts_with($path, '/bugs/staff/')) {
+            return true;
+        }
+
+        foreach ([
+            '/content-manager',
+            '/faq/manage',
+            '/referrals/manage',
+            '/giveaways/manage',
+        ] as $managementRoot) {
+            if ($path === $managementRoot || str_starts_with($path, $managementRoot . '/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

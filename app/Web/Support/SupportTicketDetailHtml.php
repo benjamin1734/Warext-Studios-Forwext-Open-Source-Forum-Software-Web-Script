@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Support;
 
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Forum\ForumCommunityHeroHtml;
 use Forwext\Core\Faq\SupportBridge\FaqSupportRecommendation;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Support\Conversation\SupportConversationMessage;
@@ -40,6 +41,8 @@ final class SupportTicketDetailHtml
         ?string $assigneeName = null,
         bool $updated = false,
         array $faqRecommendations = [],
+        string $routeBase = '/support/tickets',
+        bool $adminSurface = false,
     ): string {
         $ticket = $view->ticket;
         $notice = $updated ? '<div class="notification-settings-notice" role="status">Talep güncellendi.</div>' : '';
@@ -70,7 +73,7 @@ final class SupportTicketDetailHtml
             $intake .= '<div><strong>Ek dosyalar</strong><ul>';
             foreach ($attachments as $attachment) {
                 $href = $basePath->prepend(
-                    '/support/tickets/' . rawurlencode($ticket->ticketId->value())
+                    $routeBase . '/' . rawurlencode($ticket->ticketId->value())
                     . '/attachments/' . rawurlencode($attachment->attachmentId->value()),
                 );
                 $intake .= '<li><a href="' . self::e($href) . '">' . self::e($attachment->filename->value())
@@ -81,13 +84,13 @@ final class SupportTicketDetailHtml
         }
         $intake .= '</section>';
 
-        $relations = self::relations($view->relations, $ticket->ticketId->value(), $basePath);
+        $relations = self::relations($view->relations, $ticket->ticketId->value(), $basePath, $routeBase);
         $messages = '<section class="surface-panel ticket-conversation"><header><h2>Konuşma</h2></header><div class="ticket-message-list">';
         if ($view->messages === []) {
             $messages .= '<p class="muted">Henüz mesaj yok.</p>';
         } else {
             foreach ($view->messages as $message) {
-                $messages .= self::message($message, $csrfToken, $basePath, $capabilities);
+                $messages .= self::message($message, $csrfToken, $basePath, $capabilities, $routeBase);
             }
         }
         $messages .= '</div></section>';
@@ -104,7 +107,7 @@ final class SupportTicketDetailHtml
                 $canned .= '</select></label>';
             }
             $reply = '<section class="surface-panel ticket-reply"><h2>Yanıt yaz</h2>'
-                . '<form method="post" action="' . self::action($ticket->ticketId->value(), $basePath) . '">'
+                . '<form method="post" action="' . self::action($ticket->ticketId->value(), $basePath, $routeBase) . '">'
                 . self::csrf($csrfToken) . '<input type="hidden" name="action" value="reply">'
                 . $canned
                 . '<label><span>Mesaj</span><textarea name="body" maxlength="10000" rows="7"'
@@ -113,7 +116,7 @@ final class SupportTicketDetailHtml
         }
 
         $staffTools = $view->staffView
-            ? self::staffTools($view, $csrfToken, $basePath, $capabilities)
+            ? self::staffTools($view, $csrfToken, $basePath, $capabilities, $routeBase)
             : '';
 
         $faqGuidance = $faqRecommendations === []
@@ -138,14 +141,53 @@ final class SupportTicketDetailHtml
         }
         $history .= '</section>';
 
-        $body = '<section class="ticket-detail-page discovery-page"><header class="surface-head ticket-detail-head"><div>'
+        $returnPath = $basePath->prepend($view->staffView
+            ? ($adminSurface ? '/admin/support' : '/support/staff')
+            : '/support/tickets');
+        $returnLabel = $view->staffView
+            ? ($adminSurface ? 'Destek kuyruğu' : 'Yetkili alanı')
+            : 'Taleplerim';
+        $header = $adminSurface
+            ? '<header class="surface-head ticket-detail-head"><div>'
             . '<span class="forum-eyebrow">DESTEK TALEBİ</span><h1>' . self::e($ticket->subject) . '</h1>'
             . '<p>Talep #' . self::e($ticket->ticketId->value()) . '</p></div>'
-            . '<a class="fx-btn" href="' . self::e($basePath->prepend('/support/tickets')) . '">Taleplerim</a></header>'
+            . '<a class="fx-btn" href="' . self::e($returnPath) . '">' . self::e($returnLabel) . '</a></header>'
+            : ForumCommunityHeroHtml::render(
+                $basePath,
+                $ticket->subject,
+                'Talep #' . $ticket->ticketId->value() . ' · Yönetim ekibiyle yazışmanı ve güncel durumu görüntüle.',
+                [],
+                true,
+                '<a class="fx-btn fx-btn--primary" href="' . self::e($returnPath) . '">' . self::e($returnLabel) . '</a>',
+                [['eyebrow'=>'DESTEK TALEBİ','title'=>$ticket->subject,'intro'=>'Talebinin durumunu ve yönetim ekibiyle yazışmanı takip et.']],
+            );
+        $body = $header . '<section class="ticket-detail-page discovery-page">'
             . $notice . '<section class="surface-panel ticket-meta-panel">' . $meta . '</section>'
             . $relations . $intake . $messages . $faqGuidance . $reply . $staffTools . $history . '</section>';
 
-        return ProfileHtml::page('Destek talebi', $body, $basePath, authenticated: true);
+        $breadcrumbs = $view->staffView
+            ? ($adminSurface
+                ? \Forwext\App\Web\Admin\AdminAssetsHtml::staffWorkflowBreadcrumbTrail(
+                    'Destek',
+                    '/admin/support',
+                    'Destek talebi',
+                )
+                : \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail(
+                'Destek',
+                '/support/staff',
+                'Destek talebi',
+                ))
+            : null;
+        return ProfileHtml::page(
+            'Destek talebi',
+            $body,
+            $basePath,
+            breadcrumbs: $breadcrumbs,
+            authenticated: true,
+            headAssets: $view->staffView && $adminSurface
+                ? \Forwext\App\Web\Admin\AdminAssetsHtml::headAssets($basePath)
+                : '',
+        );
     }
 
     private static function message(
@@ -153,6 +195,7 @@ final class SupportTicketDetailHtml
         string $csrfToken,
         BasePath $basePath,
         SupportTicketDetailCapabilities $capabilities,
+        string $routeBase,
     ): string {
         $role = $message->authorRole === SupportMessageRole::Staff ? 'Yetkili' : 'Kullanıcı';
         $internal = $message->visibility === SupportMessageVisibility::Internal
@@ -171,7 +214,7 @@ final class SupportTicketDetailHtml
             && $message->visibility === SupportMessageVisibility::Public
         ) {
             $faqDraft = '<details><summary>Bu yanıttan SSS taslağı öner</summary>'
-                . '<form method="post" action="' . self::action($message->ticketId->value(), $basePath) . '">'
+                . '<form method="post" action="' . self::action($message->ticketId->value(), $basePath, $routeBase) . '">'
                 . self::csrf($csrfToken)
                 . '<input type="hidden" name="action" value="faq_draft">'
                 . '<input type="hidden" name="message_id" value="' . self::e($message->messageId->value()) . '">'
@@ -182,7 +225,7 @@ final class SupportTicketDetailHtml
         $split = '';
         if ($capabilities->canSplit && $message->visibility === SupportMessageVisibility::Public) {
             $split = '<details><summary>Bu mesajdan yeni talep ayır</summary>'
-                . '<form method="post" action="' . self::action($message->ticketId->value(), $basePath) . '">'
+                . '<form method="post" action="' . self::action($message->ticketId->value(), $basePath, $routeBase) . '">'
                 . self::csrf($csrfToken)
                 . '<input type="hidden" name="action" value="split">'
                 . '<input type="hidden" name="message_id" value="' . self::e($message->messageId->value()) . '">'
@@ -201,9 +244,10 @@ final class SupportTicketDetailHtml
         string $csrfToken,
         BasePath $basePath,
         SupportTicketDetailCapabilities $capabilities,
+        string $routeBase,
     ): string {
         $ticketId = $view->ticket->ticketId->value();
-        $action = self::action($ticketId, $basePath);
+        $action = self::action($ticketId, $basePath, $routeBase);
         $body = '<section class="surface-panel ticket-staff-tools"><h2>Yetkili araçları</h2>';
 
         if ($capabilities->canInternalNote) {
@@ -270,7 +314,7 @@ final class SupportTicketDetailHtml
     /**
      * @param list<SupportTicketRelation> $relations
      */
-    private static function relations(array $relations, string $currentTicketId, BasePath $basePath): string
+    private static function relations(array $relations, string $currentTicketId, BasePath $basePath, string $routeBase): string
     {
         if ($relations === []) {
             return '';
@@ -280,7 +324,7 @@ final class SupportTicketDetailHtml
             $otherId = $relation->sourceTicketId->value() === $currentTicketId
                 ? $relation->targetTicketId->value()
                 : $relation->sourceTicketId->value();
-            $href = $basePath->prepend('/support/tickets/' . rawurlencode($otherId));
+            $href = $basePath->prepend($routeBase . '/' . rawurlencode($otherId));
             $label = match ($relation->type) {
                 SupportTicketRelationType::MergedInto => $relation->sourceTicketId->value() === $currentTicketId
                     ? 'Birleştirildiği talep'
@@ -321,9 +365,9 @@ final class SupportTicketDetailHtml
         return '<input type="hidden" name="_csrf" value="' . self::e($token) . '">';
     }
 
-    private static function action(string $ticketId, BasePath $basePath): string
+    private static function action(string $ticketId, BasePath $basePath, string $routeBase = '/support/tickets'): string
     {
-        return self::e($basePath->prepend('/support/tickets/' . rawurlencode($ticketId)));
+        return self::e($basePath->prepend($routeBase . '/' . rawurlencode($ticketId)));
     }
 
     private static function multiline(string $value): string

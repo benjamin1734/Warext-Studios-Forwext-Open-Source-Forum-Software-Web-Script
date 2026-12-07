@@ -6,6 +6,9 @@ namespace Forwext\Core\Install;
 
 use Forwext\Core\Migration\Migration;
 use Forwext\Database\Migrations\Core\AddDiscoveryQueryIndexes;
+use Forwext\Database\Migrations\Core\AddProfileSignature;
+use Forwext\Database\Migrations\Core\AddProfileDirectoryFields;
+use Forwext\Database\Migrations\Core\ApplyMinecraftServerManagementDefaults;
 use Forwext\Database\Migrations\Core\CreateAdminInformationArchitecture;
 use Forwext\Database\Migrations\Core\CreateAddonLifecycle;
 use Forwext\Database\Migrations\Core\CreateAddonBackendCapabilities;
@@ -17,12 +20,14 @@ use Forwext\Database\Migrations\Core\CreateAiModerationPrivacyCostPolicy;
 use Forwext\Database\Migrations\Core\CreateAttachmentPipelineTables;
 use Forwext\Database\Migrations\Core\CreateAuthenticationRuntimeTables;
 use Forwext\Database\Migrations\Core\CreateAuthSessionIndex;
+use Forwext\Database\Migrations\Core\RemoveLegacyRawSessionId;
 use Forwext\Database\Migrations\Core\CreateContentModerationTables;
 use Forwext\Database\Migrations\Core\CreateContentManagerSystem;
 use Forwext\Database\Migrations\Core\CreateCoreAuditStream;
 use Forwext\Database\Migrations\Core\CreateDisciplineTables;
 use Forwext\Database\Migrations\Core\CreateCustomProfileUrlTables;
 use Forwext\Database\Migrations\Core\CreateDiscussionStateTables;
+use Forwext\Database\Migrations\Core\AddDiscussionDraftMetadata;
 use Forwext\Database\Migrations\Core\CreateDirectConversationSystem;
 use Forwext\Database\Migrations\Core\AddDirectConversationParticipantManagement;
 use Forwext\Database\Migrations\Core\CreateMinecraftServerDirectory;
@@ -32,9 +37,17 @@ use Forwext\Database\Migrations\Core\CreateMinecraftServerVoting;
 use Forwext\Database\Migrations\Core\CreateMinecraftServerUpdates;
 use Forwext\Database\Migrations\Core\CreateMinecraftServerTeamAndVoteIntegration;
 use Forwext\Database\Migrations\Core\CreateCommunityGroups;
+use Forwext\Database\Migrations\Core\CreateCommunityGroupEvents;
+use Forwext\Database\Migrations\Core\CreateCommunityGroupDiscussions;
+use Forwext\Database\Migrations\Core\AddCommunityGroupCover;
 use Forwext\Database\Migrations\Core\CreateForumMetadataTables;
+use Forwext\Database\Migrations\Core\CreateTagSeoContent;
 use Forwext\Database\Migrations\Core\CreateForumNodeTables;
 use Forwext\Database\Migrations\Core\CreateIndependentModerationOversight;
+use Forwext\Database\Migrations\Core\CreateCommunityStaffRoleMatrix;
+use Forwext\Database\Migrations\Core\CreateCommunityStaffOperations;
+use Forwext\Database\Migrations\Core\ScopeSupportTeamForumPermissions;
+use Forwext\Database\Migrations\Core\RestrictModerationAppealReview;
 use Forwext\Database\Migrations\Core\CreateSupportTicketDomain;
 use Forwext\Database\Migrations\Core\CreateSystemIntegrationAcp;
 use Forwext\Database\Migrations\Core\CreateSystemOperationsAcp;
@@ -42,11 +55,21 @@ use Forwext\Database\Migrations\Core\CreateSpellcheckSystem;
 use Forwext\Database\Migrations\Core\CreateSupportTicketIntake;
 use Forwext\Database\Migrations\Core\CreateSupportConversationTools;
 use Forwext\Database\Migrations\Core\CreateFaqSystem;
+use Forwext\Database\Migrations\Core\SeedStarterFaqContent;
+use Forwext\Database\Migrations\Core\RepairStarterFaqContent;
+use Forwext\Database\Migrations\Core\AddGeneralStarterFaqContent;
+use Forwext\Database\Migrations\Core\RepairFaqSeoDescriptionByteLimit;
 use Forwext\Database\Migrations\Core\CreateFaqSupportBridge;
 use Forwext\Database\Migrations\Core\CreateFirstPartyModuleManager;
 use Forwext\Database\Migrations\Core\CreateGiveawayDomain;
 use Forwext\Database\Migrations\Core\CreateGiveawayParticipation;
 use Forwext\Database\Migrations\Core\GrantAppearanceAdministrationPermissions;
+use Forwext\Database\Migrations\Core\AddThemeSpecificAdministrationPermission;
+use Forwext\Database\Migrations\Core\GrantPermissionAdministrationAccess;
+use Forwext\Database\Migrations\Core\GrantSupportTicketManagementTeamAccess;
+use Forwext\Database\Migrations\Core\RestrictModeratorManagementTemplate;
+use Forwext\Database\Migrations\Core\RestrictModeratorSupportTicketAccess;
+use Forwext\Database\Migrations\Core\AddGranularAdministrationModulePermissions;
 use Forwext\Database\Migrations\Core\CreateGiveawayDrawSystem;
 use Forwext\Database\Migrations\Core\CreateGiveawayDrawPopulation;
 use Forwext\Database\Migrations\Core\CreateEasterEggSystem;
@@ -56,11 +79,21 @@ use Forwext\Database\Migrations\Core\CreateRewardPromotionSystem;
 use Forwext\Database\Migrations\Core\CreatePromotionSystem;
 use Forwext\Database\Migrations\Core\AddPromotionRevocationPolicy;
 use Forwext\Database\Migrations\Core\CreateMarketplaceDomain;
+use Forwext\Database\Migrations\Core\AddMarketplaceCategoryIcon;
+use Forwext\Database\Migrations\Core\CreateSiteBackgroundSettings;
+use Forwext\Database\Migrations\Core\CreateSiteBrandSettings;
 use Forwext\Database\Migrations\Core\CreateMarketplaceDiscoveryUx;
 use Forwext\Database\Migrations\Core\CreateMarketplaceExternalSale;
+use Forwext\Database\Migrations\Core\CreateMarketplaceSellerLedger;
+use Forwext\Database\Migrations\Core\CreateMarketplacePayoutRequests;
+use Forwext\Database\Migrations\Core\RepairInstallerOwnerAccess;
+use Forwext\Database\Migrations\Core\VerifyInstallerOwnerAccount;
+use Forwext\Database\Migrations\Core\CreateWalletLedger;
+use Forwext\Database\Migrations\Core\BackfillMarketplaceSellerLedger;
 use Forwext\Database\Migrations\Core\CreateMarketplaceNativePurchase;
 use Forwext\Database\Migrations\Core\CreateMarketplaceDigitalDelivery;
 use Forwext\Database\Migrations\Core\CreatePaymentAbstraction;
+use Forwext\Database\Migrations\Core\CreateWalletTopUps;
 use Forwext\Database\Migrations\Core\ScopePaymentRefundReference;
 use Forwext\Database\Migrations\Core\CreateSupportReportingAudit;
 use Forwext\Database\Migrations\Core\CreateSubscriptionUpgradeSystem;
@@ -81,6 +114,7 @@ use Forwext\Database\Migrations\Core\CreateBugStaffWorkflow;
 use Forwext\Database\Migrations\Core\CreateInfrastructureDriverTables;
 use Forwext\Database\Migrations\Core\IntegrateContentGovernancePermissions;
 use Forwext\Database\Migrations\Core\CreateMfaDeviceSecurityTables;
+use Forwext\Database\Migrations\Core\CreateMfaEmailCodes;
 use Forwext\Database\Migrations\Core\CreateModerationWorkspaceTables;
 use Forwext\Database\Migrations\Core\CreateNotificationAlertTables;
 use Forwext\Database\Migrations\Core\CreateNotificationSoundTables;
@@ -89,8 +123,12 @@ use Forwext\Database\Migrations\Core\CreatePermissionEngineTables;
 use Forwext\Database\Migrations\Core\CreatePermissionTemplateTables;
 use Forwext\Database\Migrations\Core\CreatePollTables;
 use Forwext\Database\Migrations\Core\CreatePortfolioSystem;
+use Forwext\Database\Migrations\Core\CreatePortfolioProjectViews;
 use Forwext\Database\Migrations\Core\CreateReferralSystem;
 use Forwext\Database\Migrations\Core\UpgradePortfolioMediaStorage;
+use Forwext\Database\Migrations\Core\UpgradePortfolioTagUnicode;
+use Forwext\Database\Migrations\Core\UpgradeRoleAppearanceIconUnicode;
+use Forwext\Database\Migrations\Core\UpgradeRoleAppearanceIconLength;
 use Forwext\Database\Migrations\Core\CreatePostDomainTables;
 use Forwext\Database\Migrations\Core\CreateProfileActivityTables;
 use Forwext\Database\Migrations\Core\CreateProfileMusicTables;
@@ -103,13 +141,23 @@ use Forwext\Database\Migrations\Core\CreateSearchAdvancedFilterTables;
 use Forwext\Database\Migrations\Core\CreateSearchIndexLifecycleTables;
 use Forwext\Database\Migrations\Core\CreateSearchIndexTables;
 use Forwext\Database\Migrations\Core\CreateSocialInteractionTables;
+use Forwext\Database\Migrations\Core\AddNegativeReactionScore;
 use Forwext\Database\Migrations\Core\CreateThreadDomainTables;
+use Forwext\Database\Migrations\Core\CreateThreadSolutionSystem;
 use Forwext\Database\Migrations\Core\CreateThreadFreshnessSystem;
 use Forwext\Database\Migrations\Core\CreateUserDomainTables;
 use Forwext\Database\Migrations\Core\CreateUserPresenceTables;
+use Forwext\Database\Migrations\Core\AddUserPresenceActivity;
+use Forwext\Database\Migrations\Core\AddUserPresenceActiveDuration;
 use Forwext\Database\Migrations\Core\CreateUserProfileMediaTables;
 use Forwext\Database\Migrations\Core\RegisterFirstPartyPermissionNamespaces;
+use Forwext\Database\Migrations\Core\RegisterForumSupportShortcutPermission;
 use Forwext\Database\Migrations\Core\SeedStarterForumStructure;
+use Forwext\Database\Migrations\Core\SeedReferenceForumStructure;
+use Forwext\Database\Migrations\Core\SeedStarterRoleBanners;
+use Forwext\Database\Migrations\Core\SeedTalkativeRoleBanner;
+use Forwext\Database\Migrations\Core\SeedMarketplaceStarterCategories;
+use Forwext\Database\Migrations\Core\RepairMarketplaceStarterCategories;
 
 final class CoreMigrationRegistry
 {
@@ -124,6 +172,7 @@ final class CoreMigrationRegistry
             new CreateRegistrationSecurityTables(),
             new CreateAuthenticationRuntimeTables(),
             new CreateMfaDeviceSecurityTables(),
+            new CreateMfaEmailCodes(),
             new CreateOAuthConnectedAccountTables(),
             new CreateUserProfileMediaTables(),
             new CreateProfileMusicTables(),
@@ -132,16 +181,24 @@ final class CoreMigrationRegistry
             new CreatePermissionEngineTables(),
             new CreatePermissionTemplateTables(),
             new CreateRoleAppearanceTable(),
+            new UpgradeRoleAppearanceIconUnicode(),
+            new UpgradeRoleAppearanceIconLength(),
+            new SeedStarterRoleBanners(),
+            new SeedTalkativeRoleBanner(),
             new RegisterFirstPartyPermissionNamespaces(),
+            new RegisterForumSupportShortcutPermission(),
             new CreateForumNodeTables(),
             new CreateThreadDomainTables(),
             new CreatePostDomainTables(),
+            new CreateThreadSolutionSystem(),
             new CreateForumMetadataTables(),
             new CreatePollTables(),
             new CreateDiscussionStateTables(),
+            new AddDiscussionDraftMetadata(),
             new CreateContentModerationTables(),
             new CreateAttachmentPipelineTables(),
             new CreateSocialInteractionTables(),
+            new AddNegativeReactionScore(),
             new CreateProfileActivityTables(),
             new CreateNotificationAlertTables(),
             new CreateNotificationSoundTables(),
@@ -149,6 +206,8 @@ final class CoreMigrationRegistry
             new CreateSearchAdvancedFilterTables(),
             new AddDiscoveryQueryIndexes(),
             new CreateUserPresenceTables(),
+            new AddUserPresenceActivity(),
+            new AddUserPresenceActiveDuration(),
             new CreateModerationWorkspaceTables(),
             new CreateReportSystemTables(),
             new CreateDisciplineTables(),
@@ -159,6 +218,10 @@ final class CoreMigrationRegistry
             new CreateSupportTicketIntake(),
             new CreateSupportConversationTools(),
             new CreateFaqSystem(),
+            new SeedStarterFaqContent(),
+            new RepairStarterFaqContent(),
+            new AddGeneralStarterFaqContent(),
+            new RepairFaqSeoDescriptionByteLimit(),
             new CreateFaqSupportBridge(),
             new CreateSupportReportingAudit(),
             new CreateBugReportWorkflow(),
@@ -173,7 +236,9 @@ final class CoreMigrationRegistry
             new CreateThreadFreshnessSystem(),
             new IntegrateContentGovernancePermissions(),
             new CreatePortfolioSystem(),
+            new CreatePortfolioProjectViews(),
             new UpgradePortfolioMediaStorage(),
+            new UpgradePortfolioTagUnicode(),
             new CreateReferralSystem(),
             new CreateGiveawayDomain(),
             new CreateGiveawayParticipation(),
@@ -186,10 +251,19 @@ final class CoreMigrationRegistry
             new CreatePromotionSystem(),
             new AddPromotionRevocationPolicy(),
             new CreateMarketplaceDomain(),
+            new AddMarketplaceCategoryIcon(),
+            new CreateSiteBackgroundSettings(),
+            new CreateSiteBrandSettings(),
+            new SeedMarketplaceStarterCategories(),
+            new RepairMarketplaceStarterCategories(),
             new CreateMarketplaceDiscoveryUx(),
             new CreateMarketplaceExternalSale(),
             new CreateMarketplaceNativePurchase(),
+            new CreateMarketplaceSellerLedger(),
+            new CreateWalletLedger(),
+            new BackfillMarketplaceSellerLedger(),
             new CreatePaymentAbstraction(),
+            new CreateWalletTopUps(),
             new ScopePaymentRefundReference(),
             new CreateMarketplaceDigitalDelivery(),
             new CreateSubscriptionUpgradeSystem(),
@@ -211,7 +285,9 @@ final class CoreMigrationRegistry
             new CreateApiV1CredentialSecurity(),
             new CreateWebhookPlatform(),
             new SeedStarterForumStructure(),
+            new SeedReferenceForumStructure(),
             new CreateAuthSessionIndex(),
+            new RemoveLegacyRawSessionId(),
             new CreateDirectConversationSystem(),
             new AddDirectConversationParticipantManagement(),
             new CreateMinecraftServerDirectory(),
@@ -221,7 +297,28 @@ final class CoreMigrationRegistry
             new CreateMinecraftServerUpdates(),
             new CreateMinecraftServerTeamAndVoteIntegration(),
             new CreateCommunityGroups(),
+            new CreateCommunityGroupEvents(),
+            new CreateCommunityGroupDiscussions(),
+            new AddCommunityGroupCover(),
             new GrantAppearanceAdministrationPermissions(),
+            new AddThemeSpecificAdministrationPermission(),
+            new GrantPermissionAdministrationAccess(),
+            new GrantSupportTicketManagementTeamAccess(),
+            new RestrictModeratorManagementTemplate(),
+            new AddGranularAdministrationModulePermissions(),
+            new AddProfileSignature(),
+            new AddProfileDirectoryFields(),
+            new ApplyMinecraftServerManagementDefaults(),
+            new RestrictModeratorSupportTicketAccess(),
+            new CreateTagSeoContent(),
+            new CreateCommunityStaffRoleMatrix(),
+            new CreateCommunityStaffOperations(),
+            new ScopeSupportTeamForumPermissions(),
+            new RestrictModerationAppealReview(),
+            new CreateMarketplacePayoutRequests(),
+            new RepairInstallerOwnerAccess(),
+            new VerifyInstallerOwnerAccount(),
         ];
     }
 }
+

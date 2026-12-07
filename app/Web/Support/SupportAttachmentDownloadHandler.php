@@ -34,6 +34,7 @@ final readonly class SupportAttachmentDownloadHandler implements RequestHandlerI
         private ProfileViewerResolver $viewers,
         private PermissionAuthorizer $authorizer,
         private AttachmentDownloadResponseFactory $responses,
+        private bool $adminSurface = false,
     ) {
     }
 
@@ -42,6 +43,16 @@ final readonly class SupportAttachmentDownloadHandler implements RequestHandlerI
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
             return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+        }
+        if ($this->adminSurface
+            && !$this->authorizer->allows($actor, \Forwext\Core\Domain\Access\Permission\PermissionKey::fromString('acp.access'))
+        ) {
+            return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+        }
+        if ($this->adminSurface
+            && !$this->authorizer->allows($actor, \Forwext\Core\Domain\Access\Permission\PermissionKey::fromString('support.ticket.management_team'))
+        ) {
+            return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
         }
         $parameters = $request->attribute(Router::ATTRIBUTE_ROUTE_PARAMETERS, []);
         $ticketValue = is_array($parameters) ? ($parameters['ticketId'] ?? null) : null;
@@ -58,12 +69,21 @@ final readonly class SupportAttachmentDownloadHandler implements RequestHandlerI
                 $gate,
                 $this->authorizer,
             );
+            $ticketId = EntityId::fromString($ticketValue);
+            $ticket = $ticketService->ticket($ticketId);
+            if (!$ticket->isRequester($actor)) {
+                if (($this->adminSurface && !$this->authorizer->allows($actor, \Forwext\Core\Domain\Access\Permission\PermissionKey::fromString('acp.access')))
+                    || !$this->authorizer->allows($actor, \Forwext\Core\Domain\Access\Permission\PermissionKey::fromString('support.ticket.management_team'))
+                ) {
+                    return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+                }
+            }
             $download = (new SupportAttachmentDownloadService(
                 $ticketService,
                 $this->intake,
                 $this->storage,
             ))->download(
-                EntityId::fromString($ticketValue),
+                $ticketId,
                 EntityId::fromString($attachmentValue),
             );
             return $this->responses->create($download);

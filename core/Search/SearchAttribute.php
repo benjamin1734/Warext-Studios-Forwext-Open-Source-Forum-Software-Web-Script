@@ -12,6 +12,7 @@ final class SearchAttribute
     public const TAG = 'tag';
     public const STATE = 'state';
     public const THREAD_TYPE = 'thread_type';
+    public const THREAD_ID = 'thread_id';
 
     /** @return list<string> */
     public static function filterable(): array

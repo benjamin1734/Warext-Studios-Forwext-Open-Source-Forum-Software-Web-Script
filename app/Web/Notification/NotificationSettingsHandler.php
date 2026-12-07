@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Notification;
 
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -28,7 +29,12 @@ final readonly class NotificationSettingsHandler implements RequestHandlerInterf
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Bildirim ayarları',
+                'Bildirim tercihlerini yönetmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {

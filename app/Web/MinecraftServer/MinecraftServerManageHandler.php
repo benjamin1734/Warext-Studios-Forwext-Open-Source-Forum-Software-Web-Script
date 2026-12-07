@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Domain\User\Username;
@@ -31,6 +32,7 @@ final readonly class MinecraftServerManageHandler implements RequestHandlerInter
         private UserRepository $users,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -44,8 +46,39 @@ final readonly class MinecraftServerManageHandler implements RequestHandlerInter
         try {
             $serverId = self::serverId($request);
             if ($serverId === null) {
+                if ($request->method() === HttpMethod::Post) {
+                    $body = $request->parsedBody();
+                    if (($body['action'] ?? null) === 'test_connection') {
+                        return $this->testConnection($body);
+                    }
+                    if (($body['action'] ?? null) !== 'create') {
+                        throw new InvalidArgumentException('Minecraft server management action is invalid.');
+                    }
+                    $serverId = $this->servers->create(
+                        $actor,
+                        self::required($body, 'name', 120),
+                        self::required($body, 'summary', 240, allowEmpty:true),
+                        self::required($body, 'description', 20000, allowEmpty:true),
+                        self::required($body, 'host', 255),
+                        self::port($body['port'] ?? null),
+                        self::choice($body, 'edition', ['java','bedrock','crossplay']),
+                        self::required($body, 'version_label', 64, allowEmpty:true),
+                        self::required($body, 'game_mode', 64, allowEmpty:true),
+                        self::optional($body, 'website_url', 1000),
+                        self::optional($body, 'discord_url', 1000),
+                        new DateTimeImmutable('now', new DateTimeZone('UTC')),
+                    );
+                    return Response::redirect(
+                        $this->basePath->prepend('/servers/' . rawurlencode($serverId->value()) . '/edit?created=1'),
+                        303,
+                    )->withHeader('Cache-Control', 'no-store');
+                }
                 if ($request->method() !== HttpMethod::Get) {
                     return Response::text('Bad Request', 400)->withHeader('Cache-Control', 'no-store');
+                }
+                $csrf = $request->attribute(CsrfMiddleware::ATTRIBUTE_TOKEN);
+                if (!is_string($csrf) || $csrf === '') {
+                    return Response::text('Internal Server Error', 500)->withHeader('Cache-Control', 'no-store');
                 }
                 $claims = $this->servers->canReviewClaims($actor)
                     ? $this->servers->claimsForManagement($actor)
@@ -56,6 +89,10 @@ final readonly class MinecraftServerManageHandler implements RequestHandlerInter
                     $claims,
                     $this->claimantNames($claims),
                     $this->basePath,
+                    $csrf,
+                    $this->servers->canCreate($actor),
+                    $actor->value(),
+                    $this->staffAuthorizer,
                 ))->withHeader('Cache-Control', 'private, no-store')
                     ->withHeader('X-Robots-Tag', 'noindex,nofollow');
             }
@@ -97,6 +134,9 @@ final readonly class MinecraftServerManageHandler implements RequestHandlerInter
                 $this->servers->canManageTeam($actor, $server),
                 $this->servers->canManageVoteIntegration($actor, $server),
                 $this->servers->canManageOwnership($actor, $server),
+                ($request->query()['created'] ?? null) === '1',
+                $actor->value(),
+                $this->staffAuthorizer,
             ))->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         } catch (PermissionDeniedException) {
@@ -106,6 +146,37 @@ final readonly class MinecraftServerManageHandler implements RequestHandlerInter
         } catch (RuntimeException) {
             return Response::text('Conflict', 409)->withHeader('Cache-Control', 'no-store');
         }
+    }
+
+    /** Performs a bounded TCP reachability check without allowing private-network SSRF. */
+    private function testConnection(array $body): Response
+    {
+        $host = strtolower(rtrim(self::required($body, 'host', 255), '.'));
+        $port = self::port($body['port'] ?? null);
+        if ($host === '' || preg_match('/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*$/D', $host) !== 1) {
+            return Response::json(['ok' => false, 'message' => 'Geçerli bir sunucu adresi yaz.'], 422)->withHeader('Cache-Control', 'no-store');
+        }
+        $addresses = filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false ? [$host] : (gethostbynamel($host) ?: []);
+        if ($addresses === []) {
+            return Response::json(['ok' => false, 'message' => 'Sunucu adresi DNS üzerinden çözümlenemedi.'], 200)->withHeader('Cache-Control', 'no-store');
+        }
+        foreach ($addresses as $address) {
+            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return Response::json(['ok' => false, 'message' => 'Güvenlik nedeniyle özel veya yerel ağ adresleri test edilemez.'], 422)->withHeader('Cache-Control', 'no-store');
+            }
+        }
+        $lastError = 'TCP bağlantısı kurulamadı. Sunucu adresi veya port erişilebilir değil.';
+        foreach (array_slice($addresses, 0, 4) as $address) {
+            $socket = @fsockopen($address, $port, $errno, $error, 2.0);
+            if (is_resource($socket)) {
+                fclose($socket);
+                return Response::json(['ok' => true, 'message' => 'TCP bağlantısı başarılı. Sunucu adresi ve port erişilebilir.'], 200)->withHeader('Cache-Control', 'no-store');
+            }
+            if ($error !== '') {
+                error_log(sprintf('Forwext Minecraft server probe failed (%s:%d): [%d] %s', $address, $port, (int) $errno, $error));
+            }
+        }
+        return Response::json(['ok' => false, 'message' => $lastError], 200)->withHeader('Cache-Control', 'no-store');
     }
 
     private function mutate(EntityId $actor, EntityId $serverId, Request $request): void

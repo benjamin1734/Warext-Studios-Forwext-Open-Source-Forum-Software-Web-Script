@@ -49,8 +49,6 @@ final readonly class GiveawayManageHandler implements RequestHandlerInterface
 
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         try {
-            $this->giveaways->syncDue($now, 100);
-
             if ($request->method() === HttpMethod::Post) {
                 $giveawayId = $this->mutate($actor, $request, $now);
                 $location = '/giveaways/manage?updated=1';

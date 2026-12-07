@@ -18,8 +18,8 @@ final class PromotionHtml
         array $definitions,?PromotionDefinition $selected,array $rewards,BasePath $basePath,string $csrf,bool $updated
     ):string{
         $action=self::e($basePath->prepend('/admin/promotions'));
-        $body='<section class="card"><h1>User Promotions</h1>'
-            .'<p class="muted">Kullanıcı metrikleri kurala ulaştığında ortak reward provider üzerinden güvenli role/group entitlement uygular.</p>'
+        $body='<section class="card"><h1>Kullanıcı terfileri</h1>'
+            .'<p class="muted">Üye ölçütleri karşılandığında rol ve grup yükseltmelerini otomatik uygula.</p>'
             .($updated?'<div class="search-alert acp-success">Promotion işlemi kaydedildi.</div>':'')
             .'<section class="section"><h2>Kurallar</h2>';
         foreach($definitions as $definition){
@@ -61,7 +61,7 @@ final class PromotionHtml
             .'<form method="post" action="'.$action.'" class="presence-settings">'.self::csrf($csrf)
             .'<input type="hidden" name="action" value="evaluate_batch"><label>Batch limit <input type="number" name="limit" min="1" max="500" value="100"></label>'
             .'<button type="submit">Bounded batch çalıştır</button></form></section></section>';
-        return ProfileHtml::page('User Promotions',$body,$basePath,breadcrumbs: AdminAssetsHtml::breadcrumbTrail('User Promotions'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
+        return ProfileHtml::page('Kullanıcı terfileri',$body,$basePath,breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Kullanıcı terfileri', 'Kullanıcılar ve Erişim'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
     }
     private static function csrf(string $v):string{return '<input type="hidden" name="_csrf" value="'.self::e($v).'">';}
     private static function option(string $v,string $l,string $s):string{return '<option value="'.self::e($v).'"'.($v===$s?' selected':'').'>'.self::e($l).'</option>';}

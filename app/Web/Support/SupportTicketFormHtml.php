@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Support;
 
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Forum\ForumCommunityHeroHtml;
+use Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs;
 use Forwext\Core\Faq\SupportBridge\FaqSupportRecommendation;
 use Forwext\Core\Support\Intake\SupportContextType;
 use Forwext\Core\Support\Intake\SupportFieldDefinition;
@@ -41,11 +43,17 @@ final class SupportTicketFormHtml
         }
 
         if ($categories === []) {
-            $body = '<section class="support-form-page discovery-page"><header class="surface-head support-form-head"><div>'
-                . '<span class="forum-eyebrow">DESTEK</span><h1>Destek talebi</h1>'
-                . '<p>Şu anda kullanılabilir destek kategorisi bulunmuyor.</p></div>'
-                . '<a class="fx-btn" href="' . self::e($basePath->prepend('/support/tickets')) . '">Taleplerim</a></header></section>';
-            return ProfileHtml::page('Destek talebi', $body, $basePath, authenticated: true);
+            $hero = self::hero(
+                $basePath,
+                'Destek talebi',
+                'Şu anda kullanılabilir destek kategorisi bulunmuyor.',
+                'Taleplerim',
+                '/support/tickets',
+            );
+            $body = $hero . '<section class="support-form-page discovery-page"><div class="surface-empty">'
+                . 'Yeni talep oluşturma şu anda kullanılamıyor. Daha sonra tekrar deneyebilirsin.'
+                . '</div></section>';
+            return ProfileHtml::page('Destek talebi', $body, $basePath, breadcrumbs: ForumWorkflowBreadcrumbs::trail('Yardım Merkezi', '/help', 'Destek talebi aç'), authenticated: true);
         }
 
         $categoryOptions = '';
@@ -109,13 +117,17 @@ final class SupportTicketFormHtml
                 $recommendationQuery === '' ? 'Kategoriye göre görünür bir SSS önerisi bulunamadı.' : 'Bu soruyla eşleşen görünür bir SSS bulunamadı.',
             );
 
-        $body = '<section class="support-form-page discovery-page"><header class="surface-head support-form-head"><div>'
-            . '<span class="forum-eyebrow">DESTEK</span><h1>Destek talebi aç</h1>'
-            . '<p>Önce doğru kategoriyi seç; kategoriye özel alanlar yalnız gerektiğinde gösterilir.</p></div>'
-            . '<a class="fx-btn" href="' . self::e($basePath->prepend('/support/tickets')) . '">Taleplerim</a></header>'
+        $hero = self::hero(
+            $basePath,
+            'Destek talebi aç',
+            'Sorununu doğru kategori altında yönetim ekibine ilet; kategoriye özel alanlar yalnız gerektiğinde gösterilir.',
+            'Taleplerim',
+            '/support/tickets',
+        );
+        $body = $hero . '<section class="support-form-page discovery-page">'
             . $notice . $categoryChooser . $faq . $form . '</section>';
 
-        return ProfileHtml::page('Destek talebi aç', $body, $basePath, authenticated: true);
+        return ProfileHtml::page('Destek talebi aç', $body, $basePath, breadcrumbs: ForumWorkflowBreadcrumbs::trail('Yardım Merkezi', '/help', 'Destek talebi aç'), authenticated: true);
     }
 
     private static function field(SupportFieldDefinition $field): string
@@ -133,6 +145,22 @@ final class SupportTicketFormHtml
         };
 
         return '<label><span>' . self::e($field->label) . '</span>' . $input . $help . '</label>';
+    }
+
+    private static function hero(BasePath $basePath, string $title, string $intro, string $action, string $path): string
+    {
+        $actions = '<a class="fx-btn fx-btn--primary" href="' . self::e($basePath->prepend($path)) . '">'
+            . self::e($action) . '</a>';
+
+        return ForumCommunityHeroHtml::render(
+            $basePath,
+            $title,
+            $intro,
+            [],
+            true,
+            $actions,
+            [['eyebrow'=>'YARDIM MERKEZİ','title'=>$title,'intro'=>$intro]],
+        );
     }
 
     private static function select(SupportFieldDefinition $field, string $name): string

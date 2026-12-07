@@ -6,10 +6,12 @@ namespace Forwext\App\Web\Moderation;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Forum\Freshness\ThreadFreshnessAccessDeniedException;
 use Forwext\Core\Forum\Freshness\ThreadFreshnessException;
 use Forwext\Core\Forum\Freshness\ThreadFreshnessService;
@@ -27,6 +29,7 @@ final readonly class ThreadFreshnessReviewHandler implements RequestHandlerInter
         private ThreadFreshnessService $freshness,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -87,10 +90,10 @@ final readonly class ThreadFreshnessReviewHandler implements RequestHandlerInter
                     . '<button class="fx-btn" name="resolution" value="archive">Arşivle</button></form></article>';
             }
             $body .= '</div></section></section>';
-            return Response::html(ProfileHtml::page('Konu güncellik incelemeleri',$body,$this->basePath,authenticated:true))
+            return Response::html(ProfileHtml::page('Konu güncellik incelemeleri',$body,$this->basePath,breadcrumbs:\Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon','/moderation','Konu güncellik incelemeleri'),authenticated:true,viewerId:$actor->value(),staffAuthorizer:$this->staffAuthorizer))
                 ->withHeader('Cache-Control','private, no-store');
         } catch (ThreadFreshnessAccessDeniedException) {
-            return Response::text('Permission denied.',403)->withHeader('Cache-Control','no-store');
+            return StaffAccessDeniedResponse::create($this->basePath, false, '/moderation');
         } catch (ThreadFreshnessException|InvalidArgumentException) {
             return Response::text('Freshness review request is invalid.',400)->withHeader('Cache-Control','no-store');
         }

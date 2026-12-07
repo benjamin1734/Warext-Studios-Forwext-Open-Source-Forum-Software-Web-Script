@@ -47,7 +47,9 @@ final readonly class FeedHandler implements RequestHandlerInterface
     {
         $root = $this->context->absolute('/');
         $self = $this->context->absolute('/feed.rss');
+        $stylesheet = $this->context->basePath()->prepend('/assets/feed-view.xsl');
         $body = '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<?xml-stylesheet type="text/xsl" href="' . self::xml($stylesheet) . '"?>'
             . '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
             . '<title>' . self::xml($this->context->siteName()) . '</title>'
             . '<link>' . self::xml($root) . '</link>'
@@ -75,7 +77,9 @@ final readonly class FeedHandler implements RequestHandlerInterface
     {
         $root = $this->context->absolute('/');
         $self = $this->context->absolute('/feed.atom');
+        $stylesheet = $this->context->basePath()->prepend('/assets/feed-view.xsl');
         $body = '<?xml version="1.0" encoding="UTF-8"?>'
+            . '<?xml-stylesheet type="text/xsl" href="' . self::xml($stylesheet) . '"?>'
             . '<feed xmlns="http://www.w3.org/2005/Atom">'
             . '<id>' . self::xml($root) . '</id>'
             . '<title>' . self::xml($this->context->siteName()) . '</title>'

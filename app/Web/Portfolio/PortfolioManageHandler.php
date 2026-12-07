@@ -61,6 +61,30 @@ final readonly class PortfolioManageHandler implements RequestHandlerInterface
                         $this->portfolio->decision($actor, 'portfolio.manage_own'),
                     );
                 }
+            } elseif (($request->query()['new'] ?? null) !== '1') {
+                $canCreate = $this->portfolio->canCreate($actor);
+                $canManageAll = $this->portfolio->canManageAll($actor);
+                if (!$canManageAll && !$this->portfolio->canManageOwn($actor)) {
+                    return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+                }
+                $sort = $request->query()['sort'] ?? 'recent';
+                if (!is_string($sort) || !in_array($sort, ['recent', 'title', 'status'], true)) {
+                    $sort = 'recent';
+                }
+                $projects = $this->portfolio->manageableProjects($actor, 200);
+                $reactionSummaries = $this->portfolio->manageableReactionSummaries($actor, $projects);
+                $viewCounts = $this->portfolio->manageableProjectViewCounts($actor, $projects);
+                return Response::html(PortfolioHtml::manageIndex(
+                    $projects,
+                    $this->portfolio->categories(),
+                    $this->basePath,
+                    true,
+                    $canCreate,
+                    $canManageAll,
+                    $sort,
+                    $reactionSummaries,
+                    $viewCounts,
+                ))->withHeader('Cache-Control', 'private, no-store');
             } elseif (!$this->portfolio->canCreate($actor)) {
                 return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
             }

@@ -6,6 +6,29 @@ namespace Forwext\Core\Http\Error;
 
 final class ErrorPage
 {
+    public static function forbidden(string $homePath = '/'): string
+    {
+        $safeHome = htmlspecialchars($homePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+
+        return '<!doctype html><html lang="tr"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width,initial-scale=1">'
+            . '<title>Forwext · Erişim izni gerekli</title>'
+            . '<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;'
+            . 'padding:24px;background:#f3f7f4;color:#21342a;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}'
+            . '.card{width:min(540px,100%);padding:26px;border:1px solid #dce8df;border-radius:16px;background:#fff;'
+            . 'box-shadow:0 22px 65px rgba(20,55,34,.12)}.brand{display:flex;align-items:center;gap:10px;margin-bottom:22px;font-weight:850}'
+            . '.mark{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#168b55;color:#fff;font-weight:950}'
+            . '.eyebrow{color:#168b55;font-size:11px;font-weight:850;letter-spacing:.08em}h1{margin:4px 0 8px;font-size:25px;line-height:1.2}'
+            . 'p{margin:0;color:#66786d}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.actions a{min-height:40px;display:inline-flex;'
+            . 'align-items:center;padding:8px 13px;border:1px solid #dce8df;border-radius:9px;color:#284334;text-decoration:none;font-weight:750}'
+            . '.actions a:first-child{border-color:#168b55;background:#168b55;color:#fff}</style>'
+            . '</head><body><main class="card" role="alert"><div class="brand"><span class="mark" aria-hidden="true">F</span>'
+            . '<span>Forwext</span></div><span class="eyebrow">ERİŞİM KONTROLÜ</span><h1>Bu sayfaya erişim iznin yok</h1>'
+            . '<p>Hesabının rolü veya grup izinleri bu işlemi kapsamıyor. Gerekli erişim için topluluk yöneticisine başvurabilirsin.</p>'
+            . '<div class="actions"><a href="' . $safeHome . '">Ana sayfaya dön</a><a href="/account">Hesabım</a></div>'
+            . '</main></body></html>';
+    }
+
     public static function render(string $reference, string $homePath = '/'): string
     {
         $safeReference = htmlspecialchars($reference, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -14,17 +37,17 @@ final class ErrorPage
         return '<!doctype html><html lang="tr"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<title>Forwext · İstek tamamlanamadı</title>'
-            . '<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;'
-            . 'padding:24px;background:#0c1117;color:#eef2f7;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}'
-            . '.error-card{width:min(560px,100%);padding:26px;border:1px solid #2b3440;border-radius:14px;background:#151b23;'
-            . 'box-shadow:0 24px 70px rgba(0,0,0,.28)}.brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;'
-            . 'font-weight:850}.mark{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;background:#ff7a1a;'
-            . 'color:#111;font-weight:950}.eyebrow{color:#ff8a33;font-size:11px;font-weight:850;letter-spacing:.08em}'
-            . 'h1{margin:4px 0 8px;font-size:25px;line-height:1.2}p{margin:0;color:#aab4c0}.reference{margin-top:18px;'
-            . 'padding:10px 12px;border:1px solid #2b3440;border-radius:8px;background:#10151c;color:#c8d0da;font:12px/1.5 ui-monospace,monospace;'
-            . 'overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.actions a{min-height:38px;display:inline-flex;'
-            . 'align-items:center;padding:8px 12px;border:1px solid #384453;border-radius:8px;color:#eef2f7;text-decoration:none;font-weight:750}'
-            . '.actions a:first-child{border-color:#ff7a1a;background:#ff7a1a;color:#16100b}@media(max-width:520px){.error-card{padding:20px}}</style>'
+            . '<style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;'
+            . 'padding:24px;background:#f3f7f4;color:#21342a;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}'
+            . '.error-card{width:min(560px,100%);padding:26px;border:1px solid #dce8df;border-radius:16px;background:#fff;'
+            . 'box-shadow:0 22px 65px rgba(20,55,34,.12)}.brand{display:flex;align-items:center;gap:10px;margin-bottom:24px;'
+            . 'font-weight:850}.mark{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#168b55;'
+            . 'color:#fff;font-weight:950}.eyebrow{color:#168b55;font-size:11px;font-weight:850;letter-spacing:.08em}'
+            . 'h1{margin:4px 0 8px;font-size:25px;line-height:1.2}p{margin:0;color:#66786d}.reference{margin-top:18px;'
+            . 'padding:10px 12px;border:1px solid #e1e9e3;border-radius:9px;background:#f7faf8;color:#53665a;font:12px/1.5 ui-monospace,monospace;'
+            . 'overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.actions a{min-height:40px;display:inline-flex;'
+            . 'align-items:center;padding:8px 13px;border:1px solid #dce8df;border-radius:9px;color:#284334;text-decoration:none;font-weight:750}'
+            . '.actions a:first-child{border-color:#168b55;background:#168b55;color:#fff}@media(max-width:520px){.error-card{padding:20px}}</style>'
             . '</head><body><main class="error-card" role="alert"><div class="brand"><span class="mark" aria-hidden="true">F</span>'
             . '<span>Forwext</span></div><span class="eyebrow">SUNUCU HATASI</span><h1>İstek tamamlanamadı</h1>'
             . '<p>Bu işlem sırasında beklenmeyen bir hata oluştu. Tekrar deneyebilir veya ana sayfaya dönebilirsin.</p>'

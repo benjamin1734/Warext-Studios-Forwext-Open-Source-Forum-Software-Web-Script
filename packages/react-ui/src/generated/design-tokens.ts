@@ -5,6 +5,14 @@ export const FORWEXT_CORE_DESIGN_TOKENS = [
         "cssVariable": "--forwext-border-width-default"
     },
     {
+        "key": "color.blue.300",
+        "cssVariable": "--forwext-color-blue-300"
+    },
+    {
+        "key": "color.blue.500",
+        "cssVariable": "--forwext-color-blue-500"
+    },
+    {
         "key": "color.neutral.100",
         "cssVariable": "--forwext-color-neutral-100"
     },

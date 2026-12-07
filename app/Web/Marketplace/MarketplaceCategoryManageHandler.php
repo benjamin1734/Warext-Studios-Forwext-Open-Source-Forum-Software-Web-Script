@@ -15,6 +15,7 @@ use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Http\Security\Csrf\CsrfMiddleware;
+use Forwext\Core\Http\Upload\UploadedFile;
 use Forwext\Core\Marketplace\MarketplaceCategory;
 use Forwext\Core\Marketplace\MarketplaceCustomFieldDefinition;
 use Forwext\Core\Marketplace\MarketplaceCustomFieldType;
@@ -29,6 +30,7 @@ final readonly class MarketplaceCategoryManageHandler implements RequestHandlerI
         private MarketplaceService $marketplace,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private string $projectRoot,
     ){}
 
     public function handle(Request $request):Response
@@ -98,21 +100,34 @@ final readonly class MarketplaceCategoryManageHandler implements RequestHandlerI
             $existing=$raw===null?null:$this->marketplace->managementCategory($actor,self::id($raw));
             if($raw!==null&&$existing===null)throw new InvalidArgumentException('Marketplace category does not exist.');
             $parentRaw=self::optional($body,'parent_category_id',32);
-            $category=new MarketplaceCategory(
-                $existing?->categoryId??MarketplaceCategory::generateId(),
-                $parentRaw===null?null:self::id($parentRaw),
-                strtolower(self::required($body,'key',64)),
-                strtolower(self::required($body,'slug',96)),
-                self::required($body,'name',120),
-                self::optional($body,'description',4000)??'',
-                self::checked($body,'enabled'),
-                self::integer($body,'sort_order',0,65535,100),
-                $existing?->createdAt??$now,
-                $now,
-            );
-            $this->marketplace->saveCategory(
-                $actor,$category,$now,HttpAuditRequestId::fromRequest($request)
-            );
+            $upload=$request->uploads()['category_icon_image']??null;
+            if($upload!==null&&!$upload instanceof UploadedFile)throw new InvalidArgumentException('Marketplace category icon upload is malformed.');
+            $storedIcon=null;
+            try{
+                $icon=$upload instanceof UploadedFile&&$upload->error!==UPLOAD_ERR_NO_FILE
+                    ?($storedIcon=$this->storeCategoryIcon($upload))
+                    :(self::checked($body,'clear_icon')?null:(self::optional($body,'icon',2048)??$existing?->icon));
+                $category=new MarketplaceCategory(
+                    $existing?->categoryId??MarketplaceCategory::generateId(),
+                    $parentRaw===null?null:self::id($parentRaw),
+                    strtolower(self::required($body,'key',64)),
+                    strtolower(self::required($body,'slug',96)),
+                    self::required($body,'name',120),
+                    self::optional($body,'description',4000)??'',
+                    self::checked($body,'enabled'),
+                    self::integer($body,'sort_order',0,65535,100),
+                    $existing?->createdAt??$now,
+                    $now,
+                    $icon,
+                );
+                $this->marketplace->saveCategory(
+                    $actor,$category,$now,HttpAuditRequestId::fromRequest($request)
+                );
+            }catch(\Throwable $failure){
+                if($storedIcon!==null)$this->deleteCategoryIcon($storedIcon);
+                throw $failure;
+            }
+            if($existing?->icon!==null&&$existing->icon!==$category->icon)$this->deleteCategoryIcon($existing->icon);
             return ['category'=>$category->categoryId,'field'=>null];
         }
 
@@ -195,5 +210,41 @@ final readonly class MarketplaceCategoryManageHandler implements RequestHandlerI
     private static function checked(array $body,string $key):bool
     {
         return ($body[$key]??null)==='1'||($body[$key]??null)===1||($body[$key]??null)===true;
+    }
+
+    private function storeCategoryIcon(UploadedFile $upload):string
+    {
+        if(!$upload->isSuccessful()||$upload->size<1||$upload->size>1_048_576||!is_uploaded_file($upload->temporaryPath)){
+            throw new InvalidArgumentException('Marketplace category icon must be a valid upload no larger than 1 MB.');
+        }
+        $bytes=@file_get_contents($upload->temporaryPath);
+        if(!is_string($bytes)||strlen($bytes)!==$upload->size)throw new InvalidArgumentException('Marketplace category icon could not be read.');
+        $image=@getimagesizefromstring($bytes);
+        if(!is_array($image)||!isset($image['mime'],$image[0],$image[1])||$image[0]<1||$image[1]<1||$image[0]>1024||$image[1]>1024){
+            throw new InvalidArgumentException('Marketplace category icon must not exceed 1024 by 1024 pixels.');
+        }
+        $extension=match($image['mime']){
+            'image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp',
+            default=>throw new InvalidArgumentException('Marketplace category icons must be PNG, JPEG, or WebP.'),
+        };
+        $directory=rtrim($this->projectRoot,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'public'
+            .DIRECTORY_SEPARATOR.'uploads'.DIRECTORY_SEPARATOR.'marketplace-category-icons';
+        $uploadsRoot=dirname($directory);
+        if(is_link($uploadsRoot)||is_link($directory))throw new InvalidArgumentException('Marketplace category icon directory may not be a symbolic link.');
+        if(!is_dir($directory)&&!@mkdir($directory,0750,true)&&!is_dir($directory))throw new InvalidArgumentException('Marketplace category icon directory is unavailable.');
+        if(!is_writable($directory))throw new InvalidArgumentException('Marketplace category icon directory is not writable.');
+        $filename=bin2hex(random_bytes(16)).'.'.$extension;
+        if(!@move_uploaded_file($upload->temporaryPath,$directory.DIRECTORY_SEPARATOR.$filename)){
+            throw new InvalidArgumentException('Marketplace category icon could not be stored.');
+        }
+        return '/uploads/marketplace-category-icons/'.$filename;
+    }
+
+    private function deleteCategoryIcon(?string $icon):void
+    {
+        if($icon===null||preg_match('#^/uploads/marketplace-category-icons/([a-f0-9]{32}\.(?:png|jpe?g|webp))$#D',$icon,$match)!==1)return;
+        $path=rtrim($this->projectRoot,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'public'
+            .DIRECTORY_SEPARATOR.'uploads'.DIRECTORY_SEPARATOR.'marketplace-category-icons'.DIRECTORY_SEPARATOR.$match[1];
+        if(!is_link(dirname($path))&&!is_link($path)&&is_file($path))@unlink($path);
     }
 }

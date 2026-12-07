@@ -12,52 +12,71 @@ final readonly class RuntimeFailureReporter
     {
     }
 
-    public function report(Throwable $failure, ?string $requestUri = null): string
+    public function report(Throwable $failure, ?string $requestUri = null, ?string $requestId = null): string
     {
-        $reference = strtoupper(bin2hex(random_bytes(6)));
-        $directory = dirname($this->logPath);
-        if (!is_dir($directory)) {
-            @mkdir($directory, 0700, true);
-        }
-
+        $requestId = is_string($requestId) && preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/D', $requestId) === 1
+            ? $requestId
+            : null;
+        $reference = $requestId ?? strtoupper(bin2hex(random_bytes(6)));
         $requestPath = $this->requestPath($requestUri);
-        $lines = [
-            sprintf(
-                '[%s] runtime_ref=%s%s',
-                gmdate('Y-m-d\TH:i:s\Z'),
-                $reference,
-                $requestPath === null ? '' : ' path=' . $requestPath,
-            ),
-        ];
-
+        $chain = [];
         $current = $failure;
         $index = 0;
         do {
-            $lines[] = sprintf(
-                '  #%d %s code=%s at %s:%d message=%s',
-                $index,
-                $current::class,
-                (string) $current->getCode(),
-                $current->getFile(),
-                $current->getLine(),
-                $this->sanitize($current->getMessage()),
-            );
+            $chain[] = [
+                'exception_class' => $current::class,
+                'exception_code' => (string) $current->getCode(),
+                'exception_message' => $this->sanitize($current->getMessage()),
+                'file' => $current->getFile(),
+                'line' => $current->getLine(),
+            ];
             $current = $current->getPrevious();
             ++$index;
         } while ($current instanceof Throwable && $index < 12);
 
-        if (is_dir($directory)) {
-            @file_put_contents(
+        $primary = $chain[0];
+        $record = [
+            'timestamp' => gmdate('Y-m-d\TH:i:s\Z'),
+            'level' => 'error',
+            'message' => 'Unhandled HTTP exception',
+            'context' => [
+                'request_id' => $reference,
+                'request_path' => $requestPath,
+                'exception_class' => $primary['exception_class'],
+                'exception_code' => $primary['exception_code'],
+                'exception_message' => $primary['exception_message'],
+                'file' => $primary['file'],
+                'line' => $primary['line'],
+                'exception_chain' => $chain,
+            ],
+        ];
+        $payload = json_encode(
+            $record,
+            JSON_UNESCAPED_SLASHES
+                | JSON_UNESCAPED_UNICODE
+                | JSON_INVALID_UTF8_SUBSTITUTE
+                | JSON_PARTIAL_OUTPUT_ON_ERROR,
+        );
+        $directory = dirname($this->logPath);
+        if ($payload !== false && !is_dir($directory)) {
+            @mkdir($directory, 0700, true);
+        }
+
+        $logged = false;
+        if ($payload !== false && is_dir($directory) && !is_link($this->logPath)) {
+            $written = @file_put_contents(
                 $this->logPath,
-                implode(PHP_EOL, $lines) . PHP_EOL,
+                $payload . PHP_EOL,
                 FILE_APPEND | LOCK_EX,
             );
-            if (is_file($this->logPath)) {
+            $logged = $written !== false;
+            if ($logged && is_file($this->logPath)) {
                 @chmod($this->logPath, 0600);
             }
         }
-
-        @error_log('Forwext runtime failure: ' . implode(' | ', $lines));
+        if (!$logged) {
+            @error_log('Forwext runtime failure: ' . $payload);
+        }
 
         return $reference;
     }

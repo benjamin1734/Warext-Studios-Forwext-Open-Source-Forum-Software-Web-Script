@@ -48,6 +48,10 @@ final readonly class InstallationFailureReporter
         $top = $this->sanitize($failure->getMessage());
         $root = $this->sanitize($chain[array_key_last($chain)]->getMessage());
 
+        if ($root !== '' && stripos($root, 'sqlstate') !== false) {
+            $root = 'Veritabanı bağlantısı veya SQL işlemi başarısız oldu. Kurulum günlüğündeki referans koduyla teknik nedeni inceleyin.';
+        }
+
         if ($root !== '' && $root !== $top) {
             return sprintf('Kurulum başarısız [%s]: %s Alt neden: %s', $reference, $top, $root);
         }

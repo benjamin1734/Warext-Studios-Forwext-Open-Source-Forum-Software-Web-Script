@@ -7,6 +7,7 @@ namespace Forwext\Core\Reward;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\Core\Database\CompiledQuery;
+use Forwext\Core\Domain\Access\Permission\RestrictedPermissionAssignmentPolicy;
 use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserId;
@@ -25,15 +26,17 @@ final readonly class DatabaseRoleRewardProvider implements RewardProvider
 
     public function targets(): array
     {
+        $restricted = RestrictedPermissionAssignmentPolicy::restrictedSubjectIds($this->database, 'role');
+
         return array_map(
             static fn(array $row):RewardTargetOption=>new RewardTargetOption(
                 EntityId::fromString((string)$row['role_id']),
                 (string)$row['name'],
             ),
-            $this->database->fetchAll(new CompiledQuery(
+            array_values(array_filter($this->database->fetchAll(new CompiledQuery(
                 "SELECT role_id,name FROM forwext_roles WHERE kind='custom' AND is_protected=0 "
                 . 'ORDER BY priority DESC,name,role_id'
-            ))
+            )), static fn (array $row): bool => !isset($restricted[(string) $row['role_id']]))),
         );
     }
 
@@ -42,7 +45,7 @@ final readonly class DatabaseRoleRewardProvider implements RewardProvider
         return (int)$this->database->fetchValue(new CompiledQuery(
             "SELECT COUNT(*) FROM forwext_roles WHERE role_id=:role_id AND kind='custom' AND is_protected=0",
             ['role_id'=>$targetId->value()]
-        ))===1;
+        )) === 1 && RestrictedPermissionAssignmentPolicy::isRewardable($this->database, 'role', $targetId);
     }
 
     public function apply(EntityId $recipientUserId, EntityId $targetId, int $units, DateTimeImmutable $now): RewardProviderResult
@@ -57,6 +60,9 @@ final readonly class DatabaseRoleRewardProvider implements RewardProvider
         if ($role === null) throw new RuntimeException('Reward role target was not found.');
         if ((bool) $role['is_protected'] || in_array((string) $role['kind'], ['staff','system'], true)) {
             throw new RuntimeException('Protected, staff or system roles cannot be granted by reward automation.');
+        }
+        if (!RestrictedPermissionAssignmentPolicy::isRewardable($this->database, 'role', $targetId)) {
+            throw new RuntimeException('Roles with staff or administration permissions cannot be granted by reward automation.');
         }
 
         $exists = (int) $this->database->fetchValue(new CompiledQuery(

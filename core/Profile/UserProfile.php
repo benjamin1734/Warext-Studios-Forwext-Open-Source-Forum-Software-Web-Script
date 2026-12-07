@@ -18,6 +18,7 @@ final readonly class UserProfile
     public function __construct(
         public EntityId $userId,
         public string $about,
+        public string $signature,
         public ?string $avatarPath,
         public ?string $bannerPath,
         public ProfileVisibility $profileVisibility,
@@ -27,9 +28,16 @@ final readonly class UserProfile
         public array $socialLinks,
         public array $tabs,
         public DateTimeImmutable $updatedAt,
+        public string $location = '',
+        public string $interests = '',
+        public ProfileVisibility $locationVisibility = ProfileVisibility::Private,
+        public ProfileVisibility $interestsVisibility = ProfileVisibility::Private,
     ) {
         UserId::assert($userId);
         self::assertUtf8Length($about, 5000, 'Profile about text');
+        self::assertUtf8Length($signature, 1000, 'Profile signature');
+        self::assertUtf8Length($location, 120, 'Profile location');
+        self::assertUtf8Length($interests, 240, 'Profile interests');
         self::assertStoragePath($avatarPath, 'avatar');
         self::assertStoragePath($bannerPath, 'banner');
 

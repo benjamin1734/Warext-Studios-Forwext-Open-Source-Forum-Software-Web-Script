@@ -255,7 +255,7 @@ final readonly class SigV4S3CompatibleClient implements S3CompatibleClient
         $ok = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
-        curl_close($handle);
+        unset($handle);
 
         if ($ok === false || $responseBytes > self::MAX_RESPONSE_BYTES) {
             throw new StorageException($responseBytes > self::MAX_RESPONSE_BYTES

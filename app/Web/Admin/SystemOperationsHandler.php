@@ -7,11 +7,13 @@ namespace Forwext\App\Web\Admin;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Admin\Operations\SystemBackupEntry;
 use Forwext\Core\Admin\Operations\SystemOperationsService;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -31,6 +33,7 @@ final readonly class SystemOperationsHandler implements RequestHandlerInterface
     public function __construct(
         private SystemOperationsService $operations,
         private ProfileViewerResolver $viewers,
+        private PermissionAuthorizer $authorizer,
         private BasePath $basePath,
         private ?string $updateUploadDirectory = null,
     ) {
@@ -40,7 +43,13 @@ final readonly class SystemOperationsHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Sistem İşlemleri',
+                'Sistem işlemlerini yönetmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {
@@ -61,13 +70,18 @@ final readonly class SystemOperationsHandler implements RequestHandlerInterface
             $notice = is_string($notice) && preg_match('/^[a-z0-9_-]{1,32}$/D', $notice) === 1 ? $notice : null;
 
             return Response::html(ProfileHtml::page(
-                'System Operations',
+                'Sistem İşlemleri',
                 SystemOperationsHtml::page($snapshot, $verified, $this->basePath, $csrf, $notice, $logLimit, $section),
                 $this->basePath,
-                breadcrumbs: new BreadcrumbTrail([]),
+                breadcrumbs: new BreadcrumbTrail([
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Yönetim paneli', '/admin'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Sistem'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Sistem Operasyonları'),
+                ]),
                 authenticated: true,
                 viewerId: $actor->value(),
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
+                staffAuthorizer: $this->authorizer,
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');

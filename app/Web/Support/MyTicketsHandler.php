@@ -29,7 +29,11 @@ final readonly class MyTicketsHandler implements RequestHandlerInterface
     public function handle(Request $request):Response
     {
         $actor=$this->viewers->resolve($request);
-        if($actor===null) return Response::text('Authentication required.',401)->withHeader('Cache-Control','no-store');
+        if($actor===null) return SupportFlowStatusHtml::authenticationRequired(
+            $this->basePath,
+            'Destek taleplerim',
+            'Destek taleplerini görüntülemek için giriş yapmalısın.',
+        );
         try{
             $service=new SupportReportingService(
                 $this->tickets,
@@ -39,7 +43,14 @@ final readonly class MyTicketsHandler implements RequestHandlerInterface
             return Response::html(MyTicketsHtml::page($service->myTickets(),$this->basePath))
                 ->withHeader('Cache-Control','private, no-store');
         }catch(PermissionDeniedException){
-            return Response::text('Forbidden',403)->withHeader('Cache-Control','no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                403,
+                'Yetkiniz yok',
+                'Destek taleplerinizi görüntülemek için hesabınızda gerekli izin bulunmuyor.',
+                '/help',
+                'Yardım merkezine dön',
+            );
         }
     }
 }

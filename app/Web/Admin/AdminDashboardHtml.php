@@ -18,11 +18,6 @@ final class AdminDashboardHtml
     ): string {
         $action = self::escape($basePath->prepend('/admin'));
         $dashboardUrl = self::escape($basePath->prepend('/admin'));
-        $breadcrumbs = AdminBreadcrumbsHtml::render([
-            ['label'=>'Admin', 'path'=>'/admin'],
-            ['label'=>'Dashboard', 'path'=>null],
-        ], $basePath);
-
         $favoriteKeys = [];
         foreach ($snapshot->favorites as $favorite) {
             $favoriteKeys[$favorite->key] = true;
@@ -32,94 +27,11 @@ final class AdminDashboardHtml
         foreach ($snapshot->sections as $items) {
             $accessibleCount += count($items);
         }
+        $quickAccess = self::quickAccessSection($snapshot->sections, $action, $csrf, $snapshot->search);
         $queueTotal = 0;
         foreach ($snapshot->actionQueues as $queue) {
             $queueTotal += $queue->count;
         }
-
-        $overview = '<section class="acp-overview" aria-label="Administration özeti">'
-            . self::overviewStat('Erişilebilir alan', $accessibleCount, 'Permission filtresinden geçen yönetim hedefleri')
-            . self::overviewStat('İşlem bekleyen', $queueTotal, 'Yetkili olduğun operasyon kuyrukları')
-            . self::overviewStat('Favori', count($snapshot->favorites), 'Kişisel hızlı erişim')
-            . self::overviewStat('Son kullanılan', count($snapshot->recent), 'Gerçek POST açılışlarından oluşur')
-            . '</section>';
-
-        // Draw only measured values from the permission-filtered snapshot.
-        // There is intentionally no demo, simulated or fabricated trend data.
-        $sectionMaximum = max(1, ...array_map('count', array_values($snapshot->sections)));
-        $sectionChart = '';
-        foreach ($snapshot->sections as $sectionKey => $items) {
-            $height = max(4, (int) round(100 * count($items) / $sectionMaximum));
-            $sectionChart .= '<div class="acp-insight-column"><span class="acp-insight-value">'
-                . count($items) . '</span><span class="acp-insight-bar" style="height:' . $height
-                . '%"></span><small title="' . self::escape($snapshot->sectionLabel($sectionKey)) . '">'
-                . self::escape($snapshot->sectionLabel($sectionKey)) . '</small></div>';
-        }
-        $queueMaximum = 1;
-        foreach ($snapshot->actionQueues as $queue) {
-            $queueMaximum = max($queueMaximum, $queue->count);
-        }
-        $queueChart = '';
-        foreach ($snapshot->actionQueues as $queue) {
-            $height = $queue->count === 0 ? 4 : max(4, (int) round(100 * $queue->count / $queueMaximum));
-            $queueChart .= '<div class="acp-insight-column"><span class="acp-insight-value">'
-                . $queue->count . '</span><span class="acp-insight-bar" style="height:' . $height
-                . '%"></span><small title="' . self::escape($queue->label) . '">'
-                . self::escape($queue->label) . '</small></div>';
-        }
-        $insights = '<section class="acp-insights" aria-label="Gerçek yönetim istatistikleri">'
-            . '<header class="acp-insights-heading"><h2>İstatistikler</h2>'
-            . '<span>Hesabına açık canlı yönetim verileri</span></header>'
-            . '<div class="acp-insights-panels"><div class="acp-insight-panel"><h3>Yönetim alanları</h3>'
-            . '<div class="acp-insight-chart" role="img" aria-label="Yetkili yönetim alanlarının kategori bazında sayıları">'
-            . ($sectionChart !== '' ? $sectionChart : '<p>Gösterilecek yönetim alanı bulunmuyor.</p>')
-            . '</div></div><div class="acp-insight-panel"><h3>İşlem kuyrukları</h3>'
-            . '<div class="acp-insight-chart acp-insight-chart--queues" role="img" aria-label="Yetkili işlem kuyruklarının güncel sayıları">'
-            . ($queueChart !== '' ? $queueChart : '<p>Bekleyen işlem kuyruğu bulunmuyor.</p>')
-            . '</div></div></div></section>';
-
-        $environment = '<section class="acp-environment" aria-label="Sunucu ortamı">'
-            . '<header><h2>Sunucu ortamı</h2><span>Çalışan uygulama</span></header>'
-            . '<div class="acp-environment-status"><strong>PHP ' . self::escape(PHP_VERSION) . '</strong>'
-            . '<span>' . (version_compare(PHP_VERSION, '8.4.0', '>=')
-                ? 'Forwext minimum PHP 8.4 sürümü karşılanıyor'
-                : 'Forwext için PHP 8.4 veya üzeri gerekli')
-            . '</span></div></section>';
-
-        // All entry points derive from the permission-filtered dashboard snapshot.
-        // These are section anchors: mutations and recent-navigation tracking stay
-        // in the existing CSRF-protected directory buttons below.
-        $launchpad = '<section class="acp-launchpad" aria-label="Yönetim kategorileri">'
-            . '<div class="acp-launchpad-heading"><div><span class="acp-eyebrow">HIZLI GEZİNME</span>'
-            . '<h2>Yönetim merkezleri</h2></div><p class="acp-muted">Yetkin olan bölümlere doğrudan ulaş.</p></div>'
-            . '<div class="acp-launchpad-grid">';
-        $launchIndex = 0;
-        // Distinct line icons mirror the visual hierarchy of the supplied
-        // dashboard reference; no icon font or third-party dependency.
-        $tilePaths = [
-            '<path d="M4 5h16v5H4zM4 14h7v6H4zM15 14h5v6h-5z"/>',
-            '<path d="M8 4 6 8l-4 1v6l4 1 2 4h8l2-4 4-1V9l-4-1-2-4zM9 10h6v4H9z"/>',
-            '<path d="M4 5h16v3H4zM4 11h16v3H4zM4 17h16v3H4z"/>',
-            '<path d="M4 5h16v14H4zM9 5v14M4 10h16"/>',
-            '<path d="M12 3 3 8v3h18V8l-9-5ZM6 13h3v7H6zM15 13h3v7h-3zM3 21h18"/>',
-            '<path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/>',
-        ];
-        foreach ($snapshot->sections as $sectionKey => $items) {
-            $launchIndex++;
-            $launchpad .= '<a class="acp-launchpad-tile" href="#acp-section-' . self::escape($sectionKey) . '">'
-                . '<span class="acp-launchpad-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' . $tilePaths[($launchIndex - 1) % count($tilePaths)] . '</svg></span>'
-                . '<span class="acp-launchpad-title">' . self::escape($snapshot->sectionLabel($sectionKey))
-                . '<small>' . count($items) . ' yönetim alanı</small></span>'
-                . '<span class="acp-launchpad-arrow" aria-hidden="true">↗</span></a>';
-        }
-        $launchpad .= '</div></section>';
-
-        $sectionNav = '<nav class="acp-section-index" aria-label="Administration bölümleri">';
-        foreach ($snapshot->sections as $sectionKey => $items) {
-            $sectionNav .= '<a href="#acp-section-' . self::escape($sectionKey) . '"><span>'
-                . self::escape($snapshot->sectionLabel($sectionKey)) . '</span><strong>' . count($items) . '</strong></a>';
-        }
-        $sectionNav .= '</nav>';
 
         $searchResults = '';
         if ($snapshot->search !== '') {
@@ -147,7 +59,7 @@ final class AdminDashboardHtml
         }
 
         $queues = '<section class="acp-panel acp-queue-panel"><div class="acp-heading"><div><h2>İşlem gerekenler</h2>'
-            . '<p class="acp-muted">Sayaçlar yalnız ilgili backend permission geçildiğinde sorgulanır.</p></div>'
+            . '<p class="acp-muted">Yalnız görüntüleme iznin olan kuyruklar listelenir.</p></div>'
             . '<span class="acp-count">' . $queueTotal . '</span></div>';
         if ($snapshot->actionQueues === []) {
             $queues .= '<p class="acp-empty">Bu hesap için erişilebilir işlem kuyruğu bulunmuyor.</p>';
@@ -179,12 +91,18 @@ final class AdminDashboardHtml
             $snapshot->search,
         );
 
-        $sections = '';
+        $sections = '<section class="acp-module-directory" aria-labelledby="acp-module-directory-title">'
+            . '<header class="acp-heading"><div><h2 id="acp-module-directory-title">Yönetim alanları</h2>'
+            . '<p class="acp-muted">Kategoriye göre göz at. Yalnız erişim iznin olan sayfalar listelenir.</p></div>'
+            . '<span class="acp-count">' . $accessibleCount . '</span></header>';
         foreach ($snapshot->sections as $sectionKey => $items) {
-            $sections .= '<section class="acp-panel acp-directory-section" id="acp-section-' . self::escape($sectionKey) . '">'
-                . '<div class="acp-heading"><div><h2>' . self::escape($snapshot->sectionLabel($sectionKey)) . '</h2>'
-                . '<p class="acp-muted">Yetki kapsamına göre sadeleştirilmiş yönetim girişleri.</p></div>'
-                . '<span class="acp-count">' . count($items) . '</span></div><div class="acp-directory">';
+            $sectionId = 'acp-section-' . self::escape($sectionKey);
+            $sectionLabel = $snapshot->sectionLabel($sectionKey);
+            $sections .= '<details class="acp-panel acp-directory-section" id="' . $sectionId . '">'
+                . '<summary class="acp-section-summary"><span><strong>' . self::escape($sectionLabel) . '</strong>'
+                . '<small>Bu kategoride erişim iznin olan yönetim sayfaları</small></span>'
+                . '<span class="acp-section-count">' . count($items) . ' araç <i aria-hidden="true">⌄</i></span></summary>'
+                . '<div class="acp-directory">';
             foreach ($items as $item) {
                 $sections .= self::navigationRow(
                     $item,
@@ -194,41 +112,83 @@ final class AdminDashboardHtml
                     $snapshot->search,
                 );
             }
-            $sections .= '</div></section>';
+            $sections .= '</div></details>';
         }
+        $sections .= '</section>';
 
         return '<section class="acp-dashboard acp-dashboard--dense">'
-            . $breadcrumbs
-            . AdminUxQualityHtml::guidance(
-                'Yönetim alanlarını tek giriş noktasından bul ve yalnız hesabının yetkili olduğu yüzeyleri aç.',
-                'Global arama yalnız erişebildiğin kayıtlı ACP yüzeylerini tarar; favori ve son kullanılanlar kişisel navigasyon tercihidir.',
-                'Aksiyon bekleyen kuyruklar ve arama sonuçları salt-okunur özet verir; gerçek değişiklik ilgili yetkili ekranda yapılır.',
-                'Favoriler tekrar değiştirilebilir; yapılandırma değişiklikleri bu dashboard üzerinden doğrudan uygulanmaz.',
-            )
-            . '<header class="acp-hero"><div><span class="acp-eyebrow">ADMINISTRATION CONTROL PANEL</span>'
-            . '<h1>Administration</h1><p class="acp-muted">İhtiyacın olan yönetim alanını ara veya erişim yetkine göre sadeleştirilmiş bölümlerden seç.</p></div>'
+            . '<header class="acp-hero"><div><span class="acp-eyebrow">FORWEXT · YÖNETİM</span>'
+            . '<h1>Yönetim Merkezi</h1><p class="acp-muted">Topluluğu, üyeleri ve site işleyişini tek bir düzenli çalışma alanından yönet.</p>'
+            . '<div class="acp-hero-context" aria-label="Yönetim kapsamı"><span>Yetkili olduğun araçlar</span>'
+            . '<span aria-hidden="true">·</span><span>' . $accessibleCount . ' yönetim alanı</span>'
+            . '<span aria-hidden="true">·</span><span>' . count($snapshot->sections) . ' çalışma grubu</span></div></div>'
             . '<form class="acp-search" method="get" action="' . $action . '">'
             . '<label class="sr-only" for="acp-search">Yönetim alanlarında ara</label>'
             . '<input id="acp-search" name="q" maxlength="80" value="' . self::escape($snapshot->search)
-            . '" placeholder="Kullanıcı, tema, ödeme, destek, analytics…">'
+            . '" placeholder="Kullanıcı, tema, ödeme, destek…">'
             . '<button type="submit">Ara</button></form></header>'
-            . $overview
-            . $insights
-            . $launchpad
-            . $environment
-            . '<div class="acp-dashboard-workspace">'
-            . '<aside class="acp-dashboard-rail" aria-label="Administration bölümleri">'
-            . '<h2 class="acp-dashboard-rail-title">Yönetim alanları</h2>'
-            . $sectionNav
-            . '</aside>'
+            . '<div class="acp-dashboard-workspace acp-dashboard-workspace--single">'
             . '<div class="acp-dashboard-workspace-main">'
             . $searchResults
+            . $quickAccess
             . $queues
             . $favorites
             . $recent
             . $sections
             . '</div></div>'
             . '</section>';
+    }
+
+    /** @param array<string, list<AdminNavigationItem>> $sections */
+    private static function quickAccessSection(array $sections, string $action, string $csrf, string $search): string
+    {
+        if ($search !== '') {
+            return '';
+        }
+
+        $priority = [
+            'admin.users',
+            'admin.access',
+            'admin.forums',
+            'admin.moderation',
+            'admin.support',
+        ];
+        $quickLabels = [
+            'admin.users' => 'Üye hesapları',
+            'admin.access' => 'Rol ve izinler',
+            'admin.forums' => 'Forum yapısı',
+            'admin.moderation' => 'Moderasyon özeti',
+            'admin.support' => 'Destek kuyruğu',
+        ];
+        $visible = [];
+        foreach ($sections as $items) {
+            foreach ($items as $item) {
+                $visible[$item->key] = $item;
+            }
+        }
+
+        $html = '';
+        foreach ($priority as $key) {
+            if (!isset($visible[$key])) {
+                continue;
+            }
+            $item = $visible[$key];
+            $html .= '<article class="acp-quick-access-item"><div class="acp-quick-access-copy">'
+                . '<span>' . self::escape($item->section->label()) . '</span>'
+                . '<h2>' . self::escape($quickLabels[$key] ?? $item->label) . '</h2>'
+                . '<p>' . self::escape($item->description) . '</p></div>'
+                . self::postButton($action, $csrf, 'open', $item->key, 'Aç', 'acp-button primary')
+                . '</article>';
+        }
+
+        if ($html === '') {
+            return '';
+        }
+
+        return '<section class="acp-quick-access" aria-labelledby="acp-quick-access-title">'
+            . '<header><h2 id="acp-quick-access-title">Hızlı erişim</h2>'
+            . '<p>En sık kullanılan yönetim alanları. Yalnız yetkin olan bağlantılar gösterilir.</p></header>'
+            . '<div class="acp-quick-access-grid">' . $html . '</div></section>';
     }
 
     /**

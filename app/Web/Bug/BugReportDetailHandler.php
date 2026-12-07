@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Bug;
 
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Audit\AuditRecorder;
 use Forwext\Core\Audit\AuditRequestId;
@@ -100,7 +101,10 @@ final readonly class BugReportDetailHandler implements RequestHandlerInterface
 
             return $this->view($request,$reportId,$conversationService,$staffService,$reportService,$gate);
         }catch(PermissionDeniedException){
-            return Response::text('Forbidden',403)->withHeader('Cache-Control','no-store');
+            return StaffAccessDeniedResponse::create(
+                $this->basePath,
+                $this->authorizer->allows($actor, PermissionKey::fromString('acp.access')),
+            );
         }catch(BugReportNotFoundException){
             return Response::text('Not Found',404)->withHeader('Cache-Control','no-store');
         }catch(BugReportOperationException){
@@ -168,6 +172,9 @@ final readonly class BugReportDetailHandler implements RequestHandlerInterface
             $category?->label??$report->categoryKey,
             ($request->query()['updated']??null)==='1',
             $staffContext,
+            $this->authorizer->allows($actor, PermissionKey::fromString('acp.access')),
+            $actor,
+            $this->authorizer,
         ))
             ->withHeader('Cache-Control','private, no-store')
             ->withHeader('X-Robots-Tag','noindex, nofollow');

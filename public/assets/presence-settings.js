@@ -6,7 +6,9 @@
       event.preventDefault();
       const status = form.querySelector('[data-presence-status]');
       try {
-        const response = await fetch(form.action, {
+        const actionUrl = form.getAttribute('action');
+        if (!actionUrl) throw new Error('Presence settings form action is missing.');
+        const response = await fetch(actionUrl, {
           method: 'POST',
           credentials: 'same-origin',
           headers: {

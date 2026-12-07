@@ -38,4 +38,12 @@ final class PaymentProviderRegistry
     {
         $keys=array_keys($this->providers);sort($keys,SORT_STRING);return $keys;
     }
+
+    /** @return list<string> */
+    public function subscriptionKeys():array
+    {
+        $keys=[];
+        foreach($this->providers as $key=>$provider)if($provider->capabilities()->subscriptions)$keys[]=$key;
+        sort($keys,SORT_STRING);return $keys;
+    }
 }

@@ -23,8 +23,9 @@ final class DisciplineHtml
         BasePath $basePath,
         DisciplineCapabilities $capabilities,
         bool $canViewAudit = false,
+        ?string $targetUsername = null,
     ): string {
-        $forms = self::actionForms($overview, $basePath, $capabilities);
+        $forms = self::actionForms($overview, $basePath, $capabilities, $targetUsername);
         $definitions = self::definitions($overview, $basePath, $capabilities);
         $actions = self::actions($overview, $usernames, $basePath, $capabilities);
         $script = '<script src="' . self::e($basePath->prepend('/assets/moderation-workspace.js')) . '" defer></script>';
@@ -32,19 +33,20 @@ final class DisciplineHtml
         $content = '<section class="moderation-subpage discovery-page"><header class="surface-head moderation-subpage-head"><div>'
             . '<span class="forum-eyebrow">DİSİPLİN</span><h1>Uyarı ve disiplin yönetimi</h1>'
             . '<p>Uyarı, kısıtlama, askıya alma ve ban işlemlerini permission ve audit zinciri üzerinden yönet.</p></div></header>'
-            . ModerationNavigationHtml::render($basePath, 'discipline', $canViewAudit)
+            . ModerationNavigationHtml::render($basePath, 'discipline', $canViewAudit, canViewDiscipline: true)
             . $forms . $definitions
             . '<section class="surface-panel moderation-report-panel"><header><h2>Disiplin geçmişi</h2><span>'
             . count($overview->actions) . '</span></header><div class="moderation-list">' . $actions . '</div></section>'
             . $script . '</section>';
 
-        return ProfileHtml::page('Disiplin', $content, $basePath, authenticated: true);
+        return ProfileHtml::page('Disiplin', $content, $basePath, breadcrumbs: \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon', '/moderation', 'Uyarılar ve kısıtlamalar'), authenticated: true);
     }
 
     private static function actionForms(
         DisciplineOverview $overview,
         BasePath $basePath,
         DisciplineCapabilities $capabilities,
+        ?string $targetUsername = null,
     ): string {
         $action = self::e($basePath->prepend('/moderation/discipline/actions'));
         $forms = '';
@@ -56,10 +58,12 @@ final class DisciplineHtml
                 $options .= '<option value="' . self::e($definition->key) . '">'
                     . self::e($definition->label) . ' (' . $definition->points . ' puan)</option>';
             }
-            $forms .= '<details class="surface-panel moderation-create"><summary><strong>Uyarı ver</strong><span>İşlem formunu aç.</span></summary>'
+            $forms .= '<details id="issue-warning" class="surface-panel moderation-create"'
+                . ($targetUsername === null ? '' : ' open')
+                . '><summary><strong>Uyarı ver</strong><span>İşlem formunu aç.</span></summary>'
                 . '<form method="post" action="' . $action . '" data-moderation-form class="search-form">'
                 . '<input type="hidden" name="action_type" value="warning">'
-                . self::usernameAndReasonFields()
+                . self::usernameAndReasonFields($targetUsername)
                 . '<label><span>Uyarı tanımı</span><select name="warning_definition" required>' . $options . '</select></label>'
                 . '<div class="search-actions"><button type="submit">Uyarıyı uygula</button></div></form></details>';
         }
@@ -68,7 +72,7 @@ final class DisciplineHtml
             $forms .= '<details class="surface-panel moderation-create"><summary><strong>Posting / içerik kısıtlaması</strong><span>İşlem formunu aç.</span></summary>'
                 . '<form method="post" action="' . $action . '" data-moderation-form class="search-form">'
                 . '<input type="hidden" name="action_type" value="restriction">'
-                . self::usernameAndReasonFields()
+                . self::usernameAndReasonFields($targetUsername)
                 . '<label><span>Kısıtlama</span><select name="restriction_key">'
                 . '<option value="posting">Gönderi oluşturma</option><option value="content">İçerik oluşturma</option>'
                 . '</select></label>'
@@ -80,7 +84,7 @@ final class DisciplineHtml
         if ($capabilities->canBan) {
             $forms .= '<details class="surface-panel moderation-create"><summary><strong>Askıya al / banla</strong><span>İşlem formunu aç.</span></summary>'
                 . '<form method="post" action="' . $action . '" data-moderation-form class="search-form">'
-                . self::usernameAndReasonFields()
+                . self::usernameAndReasonFields($targetUsername)
                 . '<label><span>İşlem</span><select name="action_type">'
                 . '<option value="suspension">Geçici askıya alma</option><option value="ban">Ban</option></select></label>'
                 . '<label><span>Süre (saat)</span><input name="duration_hours" inputmode="numeric" maxlength="5" '
@@ -176,9 +180,10 @@ final class DisciplineHtml
         return $rows;
     }
 
-    private static function usernameAndReasonFields(): string
+    private static function usernameAndReasonFields(?string $targetUsername = null): string
     {
-        return '<label><span>Kullanıcı adı</span><input name="username" maxlength="128" required></label>'
+        return '<label><span>Kullanıcı adı</span><input name="username" maxlength="128" value="'
+            . ($targetUsername === null ? '' : self::e($targetUsername)) . '" required></label>'
             . '<label><span>Neden kodu</span><input name="reason_code" maxlength="64" value="discipline.manual" required></label>'
             . '<label class="search-wide"><span>Açıklama</span><input name="reason_text" maxlength="2000" required></label>';
     }

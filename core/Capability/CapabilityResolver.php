@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Forwext\Core\Capability;
 
+use Forwext\Core\Support\RuntimeRequirements;
+
 final readonly class CapabilityResolver
 {
     public function __construct(
@@ -16,8 +18,8 @@ final readonly class CapabilityResolver
     {
         $entries = [
             new CapabilityEntry(
-                'runtime.php_8_4',
-                version_compare($this->source->phpVersion(), '8.4.0', '>='),
+                'runtime.php_supported',
+                RuntimeRequirements::versionSupported($this->source->phpVersion()),
                 true,
                 $this->source->phpVersion(),
             ),

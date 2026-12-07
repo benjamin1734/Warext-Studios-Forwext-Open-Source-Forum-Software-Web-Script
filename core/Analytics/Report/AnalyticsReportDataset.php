@@ -16,12 +16,12 @@ enum AnalyticsReportDataset: string
     public function label(): string
     {
         return match ($this) {
-            self::ForumActivity => 'Forum / kullanıcı aktivitesi',
-            self::ContentActivity => 'İçerik aktivitesi',
-            self::OperationsActivity => 'Moderasyon / destek / bug operasyonları',
-            self::CommerceOrders => 'Marketplace order',
-            self::ReferralFunnel => 'Referral funnel',
-            self::GiveawayParticipation => 'Giveaway participation',
+            self::ForumActivity => 'Forum ve kullanıcı etkinliği',
+            self::ContentActivity => 'İçerik etkinliği',
+            self::OperationsActivity => 'Moderasyon, destek ve hata işlemleri',
+            self::CommerceOrders => 'Pazar yeri siparişleri',
+            self::ReferralFunnel => 'Yönlendirme dönüşüm hunisi',
+            self::GiveawayParticipation => 'Çekiliş katılımı',
         };
     }
 

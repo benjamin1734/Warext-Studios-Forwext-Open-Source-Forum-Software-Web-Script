@@ -9,6 +9,8 @@ use Forwext\Core\Auth\Mfa\Challenge\MfaChallengeStore;
 use Forwext\Core\Auth\Mfa\MfaFactorAvailability;
 use Forwext\Core\Auth\Mfa\Policy\DatabaseMfaPolicyResolver;
 use Forwext\Core\Auth\Mfa\TrustedDevice\TrustedDeviceService;
+use Forwext\Core\Auth\Mfa\Email\DatabaseMfaEmailCodeService;
+use Forwext\Core\Auth\AuthenticationRejectedException;
 use Forwext\Core\Domain\Entity\EntityId;
 
 final readonly class DatabaseMfaLoginGate implements MfaLoginGate
@@ -18,6 +20,7 @@ final readonly class DatabaseMfaLoginGate implements MfaLoginGate
         private MfaFactorAvailability $availability,
         private TrustedDeviceService $trustedDevices,
         private MfaChallengeStore $challenges,
+        private ?DatabaseMfaEmailCodeService $emailCodes = null,
     ) {
     }
 
@@ -43,7 +46,7 @@ final readonly class DatabaseMfaLoginGate implements MfaLoginGate
             return;
         }
 
-        $methods = $this->availability->methods($userId);
+        $methods = $this->availability->loginMethods($userId);
         $challenge = $this->challenges->issue(
             $userId,
             $deviceId,
@@ -54,6 +57,18 @@ final readonly class DatabaseMfaLoginGate implements MfaLoginGate
             ipFingerprint: $ipFingerprint,
             deviceFingerprint: $deviceFingerprint,
         );
+        if (in_array(\Forwext\Core\Auth\Mfa\MfaMethod::EmailCode,$methods,true)
+            && ($this->emailCodes === null || !$this->emailCodes->issue($userId,$challenge))
+        ) {
+            $methods = array_values(array_filter(
+                $methods,
+                static fn (\Forwext\Core\Auth\Mfa\MfaMethod $method): bool => $method !== \Forwext\Core\Auth\Mfa\MfaMethod::EmailCode,
+            ));
+            if ($methods === []) {
+                $this->challenges->consume($challenge);
+                throw new AuthenticationRejectedException();
+            }
+        }
         throw new SecondFactorRequiredException($challenge, $methods, $methods === []);
     }
 }

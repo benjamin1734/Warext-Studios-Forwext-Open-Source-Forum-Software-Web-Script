@@ -8,6 +8,7 @@ use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Auth\OAuth\ConnectedAccountStore;
 use Forwext\Core\Auth\OAuth\OAuthConnectedAccountService;
 use Forwext\Core\Auth\OAuth\OAuthException;
+use Forwext\Core\Discord\DiscordRoleSyncService;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
@@ -24,6 +25,7 @@ final readonly class AccountSecurityHandler implements RequestHandlerInterface
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
         private array $providerEnabled,
+        private ?DiscordRoleSyncService $discordRoleSync = null,
     ) {
     }
 
@@ -31,8 +33,12 @@ final readonly class AccountSecurityHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)
-                ->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Güvenlik',
+                'Bağlı hesapları ve güvenlik ayarlarını yönetmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {
@@ -42,8 +48,15 @@ final readonly class AccountSecurityHandler implements RequestHandlerInterface
                     return Response::text('Bad Request', 400)->withHeader('Cache-Control', 'no-store');
                 }
                 $provider = $body['provider'] ?? null;
-                if (!is_string($provider) || !in_array($provider, ['google','discord'], true)) {
+                if (!is_string($provider) || !array_key_exists($provider, $this->providerEnabled)) {
                     return Response::text('Bad Request', 400)->withHeader('Cache-Control', 'no-store');
+                }
+                if ($provider === 'discord') {
+                    try {
+                        $this->discordRoleSync?->removeManagedRoles($actor);
+                    } catch (\Throwable $failure) {
+                        error_log('Forwext Discord managed-role removal failed (' . $failure::class . ').');
+                    }
                 }
                 $this->oauth->unlink($actor, $provider);
                 return Response::redirect($this->basePath->prepend('/account/security?unlinked=1'), 303)

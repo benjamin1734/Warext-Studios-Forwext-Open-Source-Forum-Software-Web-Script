@@ -111,7 +111,9 @@ final readonly class DatabaseForumMetadataRepository implements ForumMetadataRep
         );
 
         if ($row === null) {
-            return new ForumContentConfiguration($forumNodeId, $groups, $fields, false, false, 0);
+            // Keep forums with no explicit metadata row aligned with the public defaults.
+            // This lets administrators use tags as soon as a forum is created.
+            return new ForumContentConfiguration($forumNodeId, $groups, $fields);
         }
 
         return new ForumContentConfiguration(

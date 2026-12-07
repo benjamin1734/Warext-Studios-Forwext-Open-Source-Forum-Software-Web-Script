@@ -23,6 +23,7 @@ use Forwext\Core\Marketplace\MarketplaceOrder;
 use Forwext\Core\Marketplace\MarketplaceOrderItem;
 use Forwext\Core\Marketplace\MarketplaceOrderState;
 use Forwext\Core\Marketplace\MarketplacePaymentState;
+use Forwext\Core\Marketplace\MarketplaceSellerLedgerService;
 use Forwext\Core\Marketplace\MarketplacePurchaseRepository;
 use Forwext\Core\Marketplace\MarketplaceService;
 use Forwext\Core\Payment\PaymentOrderPaidListener;
@@ -44,6 +45,7 @@ final readonly class MarketplaceDeliveryService implements MarketplaceDeliveryCo
         private AttachmentInspector $inspector,
         private MarketplaceDeliverySecretProtector $secrets,
         private AuditRecorder $audit,
+        private ?MarketplaceSellerLedgerService $sellerLedger=null,
     ){}
 
     public function listingSetting(EntityId $actor,EntityId $listingId):?MarketplaceDeliveryListingSetting
@@ -233,6 +235,8 @@ final readonly class MarketplaceDeliveryService implements MarketplaceDeliveryCo
             if($order->paymentState!==MarketplacePaymentState::Paid
                 ||$order->state===MarketplaceOrderState::Cancelled
             )return;
+
+            $this->sellerLedger?->recordSale($order,$at);
 
             foreach($this->deliveries->deliveriesForOrder($orderId,true) as $record){
                 if($record->state!==MarketplaceDeliveryState::Pending)continue;

@@ -14,6 +14,8 @@ use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Profile\Content\UserForumContentReader;
 use Forwext\Core\Profile\Content\UserForumContentType;
+use Forwext\Core\Profile\ProfileAccessPolicy;
+use Forwext\Core\Profile\ProfileDirectoryReader;
 use Forwext\Core\Profile\ProfileService;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Routing\Router;
@@ -28,6 +30,8 @@ final readonly class ProfileContentHandler implements RequestHandlerInterface
         private UserForumContentReader $content,
         private BasePath $basePath,
         private DateTimeZone $timezone,
+        private ?ProfileDirectoryReader $directory = null,
+        private ?ProfileAccessPolicy $accessPolicy = null,
     ) {
     }
 
@@ -72,6 +76,14 @@ final readonly class ProfileContentHandler implements RequestHandlerInterface
             array_pop($items);
         }
 
+        $summary = $this->directory?->accountSummary($user->id()) ?? [
+            'post_count' => 0,
+            'thread_count' => 0,
+            'follower_count' => 0,
+        ];
+        $canViewAbout = $this->accessPolicy?->canViewSection($visible, $visible->aboutVisibility, $viewerId) ?? false;
+        $canViewLocation = $this->accessPolicy?->canViewSection($visible, $visible->locationVisibility, $viewerId) ?? false;
+        $canViewInterests = $this->accessPolicy?->canViewSection($visible, $visible->interestsVisibility, $viewerId) ?? false;
         return Response::html(ProfileContentHtml::page(
             $user->username()->display(),
             $items,
@@ -80,6 +92,12 @@ final readonly class ProfileContentHandler implements RequestHandlerInterface
             $hasMore,
             $this->basePath,
             $this->timezone,
+            $user->createdAt(),
+            $summary,
+            $canViewAbout ? $visible->about : null,
+            $canViewLocation ? $visible->location : null,
+            $canViewInterests ? $visible->interests : null,
+            $visible->avatarPath !== null,
         ))->withHeader('Cache-Control', 'private, no-store')
             ->withHeader('X-Robots-Tag', 'noindex,nofollow');
     }

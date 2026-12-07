@@ -64,6 +64,42 @@ final readonly class DatabaseSocialInteractionRepository implements SocialIntera
         return new ReactionSummary($total, $score, $counts);
     }
 
+    public function reactionsReceived(EntityId $actorId, int $limit = 50, int $offset = 0): array
+    {
+        UserId::assert($actorId);
+        if ($limit < 1 || $limit > 100 || $offset < 0 || $offset > 1_000_000) {
+            throw new SocialInteractionException('Reaction pagination is invalid.');
+        }
+        $rows = $this->database->fetchAll(new CompiledQuery(
+            'SELECT r.`post_id`, u.`username` AS `reactor_username`, rt.`reaction_key`, rt.`label`, '
+            . 'r.`updated_at_utc`, p.`thread_id`, p.`position`, t.`title` AS `thread_title` '
+            . 'FROM `forwext_post_reactions` r '
+            . 'INNER JOIN `forwext_posts` p ON p.`post_id` = r.`post_id` '
+            . 'INNER JOIN `forwext_threads` t ON t.`thread_id` = p.`thread_id` '
+            . 'INNER JOIN `forwext_users` u ON u.`user_id` = r.`user_id` '
+            . 'INNER JOIN `forwext_reaction_types` rt ON rt.`reaction_key` = r.`reaction_key` '
+            . 'WHERE p.`author_user_id` = :user_id AND p.`deleted` = 0 '
+            . 'AND p.`moderation_state` = \'visible\' AND t.`moderation_state` = \'visible\' '
+            . 'AND rt.`enabled` = 1 '
+            . 'ORDER BY r.`updated_at_utc` DESC, r.`post_id` LIMIT ' . $limit . ' OFFSET ' . $offset,
+            ['user_id' => $actorId->value()],
+        ));
+
+        return array_map(
+            static fn (array $row): ReactionReceivedEntry => new ReactionReceivedEntry(
+                PostId::fromStored((string) $row['post_id']),
+                (string) $row['reactor_username'],
+                (string) $row['reaction_key'],
+                (string) $row['label'],
+                (string) $row['updated_at_utc'],
+                EntityId::fromString((string) $row['thread_id']),
+                (string) $row['thread_title'],
+                max(1, (int) $row['position']),
+            ),
+            $rows,
+        );
+    }
+
     public function saveBookmark(EntityId $actorId, EntityId $postId, ?string $note): void
     {
         UserId::assert($actorId); PostId::assert($postId);

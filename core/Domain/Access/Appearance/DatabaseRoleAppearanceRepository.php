@@ -48,7 +48,7 @@ final readonly class DatabaseRoleAppearanceRepository implements RoleAppearanceR
                 'gradient_from' => $appearance->gradientFrom()?->value(),
                 'gradient_to' => $appearance->gradientTo()?->value(),
                 'gradient_angle' => $appearance->gradientAngle(),
-                'icon' => $appearance->icon()?->value,
+                'icon' => $appearance->customIcon() ?? $appearance->icon()?->value,
                 'banner_text' => $appearance->bannerText(),
                 'banner_color' => $appearance->bannerColor()?->value(),
                 'pattern' => $appearance->pattern()->value,
@@ -63,13 +63,16 @@ final readonly class DatabaseRoleAppearanceRepository implements RoleAppearanceR
     /** @param array<string, mixed> $row */
     private function hydrate(array $row): RoleAppearance
     {
+        $storedIcon = ($row['icon'] ?? null) === null ? null : (string) $row['icon'];
+        $icon = $storedIcon === null ? null : RoleAppearanceIcon::tryFrom($storedIcon);
+
         return new RoleAppearance(
             EntityId::fromString((string) $row['role_id']),
             $this->color($row['text_color'] ?? null),
             $this->color($row['gradient_from'] ?? null),
             $this->color($row['gradient_to'] ?? null),
             (int) $row['gradient_angle'],
-            ($row['icon'] ?? null) === null ? null : RoleAppearanceIcon::from((string) $row['icon']),
+            $icon,
             ($row['banner_text'] ?? null) === null ? null : (string) $row['banner_text'],
             $this->color($row['banner_color'] ?? null),
             RoleAppearancePattern::from((string) $row['pattern']),
@@ -77,6 +80,7 @@ final readonly class DatabaseRoleAppearanceRepository implements RoleAppearanceR
             (bool) $row['show_mobile'],
             (bool) $row['show_profile'],
             (bool) $row['show_posts'],
+            $storedIcon !== null && $icon === null ? $storedIcon : null,
         );
     }
 

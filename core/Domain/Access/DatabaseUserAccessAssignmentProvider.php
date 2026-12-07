@@ -8,6 +8,7 @@ use Forwext\Core\Database\CompiledQuery;
 use Forwext\Core\Database\QueryExecutor;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserId;
+use Forwext\Core\Domain\Access\Permission\RestrictedPermissionAssignmentPolicy;
 use Throwable;
 
 final readonly class DatabaseUserAccessAssignmentProvider implements UserAccessAssignmentProvider
@@ -71,7 +72,8 @@ final readonly class DatabaseUserAccessAssignmentProvider implements UserAccessA
     private function subscriptionRoleRows(EntityId $userId): array
     {
         try {
-            return $this->database->fetchAll(new CompiledQuery(
+            $restricted=RestrictedPermissionAssignmentPolicy::restrictedSubjectIds($this->database,'role');
+            $rows=$this->database->fetchAll(new CompiledQuery(
                 'SELECT DISTINCT pr.role_id FROM forwext_user_subscriptions s '
                 . 'INNER JOIN forwext_subscription_plan_roles pr ON pr.plan_id=s.plan_id '
                 . 'INNER JOIN forwext_roles r ON r.role_id=pr.role_id '
@@ -79,6 +81,10 @@ final readonly class DatabaseUserAccessAssignmentProvider implements UserAccessA
                 . 'AND (s.ends_at_utc IS NULL OR s.ends_at_utc>UTC_TIMESTAMP(6)) '
                 . "AND r.kind='custom' AND r.is_protected=0 ORDER BY pr.role_id",
                 ['user_id'=>$userId->value()],
+            ));
+            return array_values(array_filter(
+                $rows,
+                static fn(array $row):bool=>!isset($restricted[(string)($row['role_id']??'')]),
             ));
         } catch (Throwable) {
             return [];

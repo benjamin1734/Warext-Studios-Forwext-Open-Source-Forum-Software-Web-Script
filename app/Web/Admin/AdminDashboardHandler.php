@@ -6,9 +6,11 @@ namespace Forwext\App\Web\Admin;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Admin\AdminInformationArchitectureService;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -25,6 +27,7 @@ final readonly class AdminDashboardHandler implements RequestHandlerInterface
     public function __construct(
         private AdminInformationArchitectureService $administration,
         private ProfileViewerResolver $viewers,
+        private PermissionAuthorizer $authorizer,
         private BasePath $basePath,
     ) {
     }
@@ -33,7 +36,13 @@ final readonly class AdminDashboardHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Yönetim',
+                'Yönetim paneline erişmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {
@@ -51,13 +60,17 @@ final readonly class AdminDashboardHandler implements RequestHandlerInterface
             $content = AdminDashboardHtml::page($snapshot, $this->basePath, $csrf);
 
             return Response::html(ProfileHtml::page(
-                'Administration',
+                'Yönetim',
                 $content,
                 $this->basePath,
-                breadcrumbs: new BreadcrumbTrail([]),
+                breadcrumbs: new BreadcrumbTrail([
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Yönetim paneli', '/admin'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Yönetim Merkezi'),
+                ]),
                 authenticated: true,
                 viewerId: $actor->value(),
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
+                staffAuthorizer: $this->authorizer,
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');

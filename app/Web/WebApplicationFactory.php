@@ -13,17 +13,27 @@ use Forwext\App\Web\Account\AccountDashboardHandler;
 use Forwext\App\Web\Account\AccountPreferencesHandler;
 use Forwext\App\Web\Account\AccountSessionsHandler;
 use Forwext\App\Web\Admin\AdminCommunityHandler;
+use Forwext\App\Web\Admin\AdminTagSeoHandler;
 use Forwext\App\Web\Admin\AdminDashboardHandler;
+use Forwext\App\Web\Admin\AdminAccessMiddleware;
 use Forwext\App\Web\Admin\AdminSidebarNavigationHandler;
 use Forwext\App\Web\Admin\AdminModuleManagerHandler;
 use Forwext\App\Web\Admin\PublicNavigationHandler;
 use Forwext\App\Web\Admin\SystemIntegrationHandler;
 use Forwext\App\Web\Admin\SystemOperationsHandler;
 use Forwext\App\Web\Appearance\AppearanceGuideHandler;
+use Forwext\App\Web\Appearance\SiteBackgroundManageHandler;
+use Forwext\App\Web\Appearance\SiteBackgroundCssHandler;
+use Forwext\App\Web\Appearance\SiteBackgroundImageHandler;
+use Forwext\App\Web\Appearance\SiteBrandLogoHandler;
 use Forwext\App\Web\Appearance\LayoutBuilderExportHandler;
 use Forwext\App\Web\Appearance\LayoutBuilderHandler;
 use Forwext\App\Web\Api\V1\ApiV1RouteRegistrar;
 use Forwext\App\Web\Api\V1\ApiV1RoutingErrorResponder;
+use Forwext\App\Web\PublicReference\PublicRoutingErrorResponder;
+use Forwext\App\Web\PublicReference\PublicErrorResponseMiddleware;
+use Forwext\App\Web\Navigation\StaffShortcutsMiddleware;
+use Forwext\App\Web\Auth\AuthenticationRequiredResponseDecorator;
 use Forwext\App\Web\Appearance\ThemeAssetHandler;
 use Forwext\App\Web\Appearance\ThemeManageHandler;
 use Forwext\App\Web\Analytics\AnalyticsRequestMiddleware;
@@ -38,6 +48,7 @@ use Forwext\App\Web\Auth\AccountSecurityHandler;
 use Forwext\App\Web\Auth\OAuthCallbackHandler;
 use Forwext\App\Web\Auth\OAuthStartHandler;
 use Forwext\App\Web\Auth\LoginHandler;
+use Forwext\App\Web\Auth\DuoMfaCallbackHandler;
 use Forwext\App\Web\Auth\MfaEnrollmentHandler;
 use Forwext\App\Web\Auth\LogoutHandler;
 use Forwext\App\Web\Auth\PasswordResetHandler;
@@ -74,12 +85,15 @@ use Forwext\App\Web\Forum\AttachmentServiceResolver;
 use Forwext\App\Web\Forum\AttachmentStageHandler;
 use Forwext\App\Web\Forum\ForumIndexHandler;
 use Forwext\App\Web\Forum\ForumViewHandler;
+use Forwext\App\Web\Forum\TagDiscoveryHandler;
 use Forwext\App\Web\Forum\DiscussionWatchHandler;
 use Forwext\App\Web\Forum\ForumMarkReadHandler;
 use Forwext\App\Web\Forum\ThreadViewHandler;
+use Forwext\App\Web\Forum\ThreadSolutionHandler;
 use Forwext\App\Web\Forum\WatchedContentHandler;
 use Forwext\App\Web\Forum\ThreadCreateHandler;
 use Forwext\App\Web\Forum\ThreadReplyHandler;
+use Forwext\App\Web\Forum\PostEditHandler;
 use Forwext\App\Web\Forum\ThreadFreshnessHandler;
 use Forwext\App\Web\Forum\VerifiedUploadedAttachmentReader;
 use Forwext\App\Web\Notification\NotificationInboxHandler;
@@ -110,6 +124,10 @@ use Forwext\App\Web\Marketplace\MarketplaceMediaUploadHandler;
 use Forwext\App\Web\Marketplace\MarketplaceReviewHandler;
 use Forwext\App\Web\Marketplace\MarketplaceOrderDetailHandler;
 use Forwext\App\Web\Marketplace\MarketplaceOrdersHandler;
+use Forwext\App\Web\Marketplace\MarketplaceWalletHandler;
+use Forwext\App\Web\Marketplace\MarketplaceWalletSummaryHandler;
+use Forwext\App\Web\Marketplace\MarketplaceSellerPayoutHandler;
+use Forwext\App\Web\Marketplace\MarketplaceSellerPayoutManageHandler;
 use Forwext\App\Web\Marketplace\MarketplaceSellerHandler;
 use Forwext\App\Web\MinecraftServer\MinecraftServerDirectoryHandler;
 use Forwext\App\Web\MinecraftServer\MinecraftServerDetailHandler;
@@ -129,8 +147,11 @@ use Forwext\App\Web\Payment\PaymentWebhookHandler;
 use Forwext\App\Web\PublicReference\PublicReferenceHandler;
 use Forwext\App\Web\Profile\ActivityFeedHandler;
 use Forwext\App\Web\Profile\AuthSessionProfileViewerResolver;
+use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\CustomProfileUrlHandler;
+use Forwext\App\Web\Profile\MemberHoverCardHandler;
 use Forwext\App\Web\Profile\MemberDirectoryHandler;
+use Forwext\App\Web\Profile\MemberLeaderboardHandler;
 use Forwext\App\Web\Profile\StaffDirectoryHandler;
 use Forwext\App\Web\Profile\ProfileActivityCsrfTokenHandler;
 use Forwext\App\Web\Profile\ProfileActivityDeleteHandler;
@@ -140,9 +161,13 @@ use Forwext\App\Web\Profile\ProfileActivityWallRenderer;
 use Forwext\App\Web\Profile\ProfileCommentsHandler;
 use Forwext\App\Web\Profile\ProfileContentHandler;
 use Forwext\App\Web\Profile\ProfileMediaHandler;
+use Forwext\App\Web\Profile\AccountAvatarHandler;
+use Forwext\App\Web\Profile\AccountIdentityHandler;
+use Forwext\App\Web\Profile\AccountPublicProfileHandler;
 use Forwext\App\Web\Profile\ProfileMusicHandler;
 use Forwext\App\Web\Profile\ProfilePostReactionHandler;
 use Forwext\App\Web\Profile\ProfilePostsHandler;
+use Forwext\App\Web\Profile\ProfileRecentActivityRenderer;
 use Forwext\App\Web\Profile\ProfileUrlSettingsHandler;
 use Forwext\App\Web\Profile\ProfileViewHandler;
 use Forwext\App\Web\Promotion\PromotionManageHandler;
@@ -158,6 +183,7 @@ use Forwext\App\Web\Referral\ReferralRedirectHandler;
 use Forwext\App\Web\Social\BookmarkListHandler;
 use Forwext\App\Web\Social\InteractionCsrfTokenHandler;
 use Forwext\App\Web\Social\PostBookmarkHandler;
+use Forwext\App\Web\Social\ReactionReceivedHandler;
 use Forwext\App\Web\Social\RelationshipAccountHandler;
 use Forwext\App\Web\Social\PostReactionHandler;
 use Forwext\App\Web\Social\UserRelationshipHandler;
@@ -176,6 +202,7 @@ use Forwext\App\Web\Giveaway\GiveawayProofHandler;
 use Forwext\App\Web\CommunityGroup\CommunityGroupIndexHandler;
 use Forwext\App\Web\CommunityGroup\CommunityGroupMineHandler;
 use Forwext\App\Web\CommunityGroup\CommunityGroupDetailHandler;
+use Forwext\App\Web\CommunityGroup\CommunityGroupCoverHandler;
 use Forwext\App\Web\Support\MyTicketsHandler;
 use Forwext\App\Web\Support\SupportAttachmentDownloadHandler;
 use Forwext\App\Web\Support\SupportStaffDashboardHandler;
@@ -210,9 +237,14 @@ use Forwext\Core\Admin\Dashboard\AdminActionQueueService;
 use Forwext\Core\Admin\Integration\GeneratedConfigStore;
 use Forwext\Core\Admin\Integration\SystemIntegrationCatalog;
 use Forwext\Core\Admin\Integration\SystemIntegrationService;
+use Forwext\Core\Discord\DiscordBotApiClient;
+use Forwext\Core\Discord\DiscordIntegrationAdminService;
+use Forwext\Core\Discord\DiscordRoleSyncService;
+use Forwext\Core\Discord\DiscordForumNotifier;
 use Forwext\Core\Admin\Operations\SystemBackupService;
 use Forwext\Core\Admin\Operations\SystemLogReader;
 use Forwext\Core\Admin\Operations\SystemMaintenanceSchedulerCatalog;
+use Forwext\Core\Staff\CommunityStaffLifecycleService;
 use Forwext\Core\Admin\Operations\SystemOperationsService;
 use Forwext\Core\Admin\Navigation\AdminNavigationRegistry;
 use Forwext\Core\Admin\Navigation\DatabaseAdminNavigationPreferenceRepository;
@@ -230,6 +262,7 @@ use Forwext\Core\Audit\DatabaseAuditEventStore;
 use Forwext\Core\Capability\CapabilityResolver;
 use Forwext\Core\Capability\DatabaseServerCapabilityProbe;
 use Forwext\Core\Conversation\DatabaseDirectConversationRepository;
+use Forwext\Core\Conversation\DirectConversationRepository;
 use Forwext\Core\Auth\AuthenticationFingerprint;
 use Forwext\Core\Auth\Challenge\DatabaseAuthChallengeTokenStore;
 use Forwext\Core\Auth\Credential\DatabaseCredentialStore;
@@ -241,6 +274,7 @@ use Forwext\Core\Auth\Login\DatabaseAuthenticationRateLimiter;
 use Forwext\Core\Auth\Login\DatabaseLoginHistoryRecorder;
 use Forwext\Core\Auth\Mfa\Challenge\MfaChallengeStore;
 use Forwext\Core\Auth\Mfa\MfaFactorAvailability;
+use Forwext\Core\Auth\Mfa\Email\DatabaseMfaEmailCodeService;
 use Forwext\Core\Auth\Mfa\Enrollment\PendingMfaEnrollmentService;
 use Forwext\Core\Auth\Mfa\Policy\DatabaseMfaPolicyResolver;
 use Forwext\Core\Auth\Mfa\Policy\DatabaseMfaUserGroupProvider;
@@ -251,6 +285,7 @@ use Forwext\Core\Auth\Mfa\Passkey\WebAuthnLibEngine;
 use Forwext\Core\Auth\Mfa\Recovery\RecoveryCodeService;
 use Forwext\Core\Auth\Mfa\Totp\DatabaseTotpService;
 use Forwext\Core\Auth\Mfa\TrustedDevice\TrustedDeviceService;
+use Forwext\Core\Auth\Mfa\Duo\DuoUniversalPromptClient;
 use Forwext\Core\Auth\OAuth\DatabaseConnectedAccountStore;
 use Forwext\Core\Auth\OAuth\DatabaseOAuthTransactionStore;
 use Forwext\Core\Auth\OAuth\NativeOAuthHttpClient;
@@ -328,9 +363,12 @@ use Forwext\Core\Forum\Moderation\DatabaseContentModerationRepository;
 use Forwext\Core\Forum\Moderation\DatabaseModerationAuditStore;
 use Forwext\Core\Forum\Node\DatabaseForumNodeRepository;
 use Forwext\Core\Forum\Post\DatabasePostRepository;
+use Forwext\Core\Forum\Metadata\DatabaseForumMetadataRepository;
+use Forwext\Core\Forum\Metadata\DatabaseTagSeoContentRepository;
 use Forwext\Core\Forum\State\DatabaseDiscussionStateRepository;
 use Forwext\Core\Forum\Stats\ForumStatsService;
 use Forwext\Core\Forum\Thread\DatabaseThreadRepository;
+use Forwext\Core\Forum\Thread\DatabaseThreadSolutionRepository;
 use Forwext\Core\Forum\Thread\ThreadTypeRegistry;
 use Forwext\Core\Giveaway\DatabaseGiveawayDrawRepository;
 use Forwext\Core\Giveaway\DatabaseGiveawayEligibilityContextProvider;
@@ -385,6 +423,8 @@ use Forwext\Core\Marketplace\MarketplaceExternalSaleService;
 use Forwext\Core\Marketplace\MarketplaceExternalSaleUrlPolicy;
 use Forwext\Core\Marketplace\MarketplacePurchaseNotifier;
 use Forwext\Core\Marketplace\MarketplacePurchaseService;
+use Forwext\Core\Marketplace\MarketplaceSellerLedgerService;
+use Forwext\Core\Marketplace\MarketplaceSellerPayoutService;
 use Forwext\Core\Marketplace\MarketplaceService;
 use Forwext\Core\Marketplace\MarketplaceMediaService;
 use Forwext\Core\Marketplace\Search\MarketplaceSearchAccessScopeProvider;
@@ -402,9 +442,21 @@ use Forwext\Core\Moderation\Discipline\DatabaseDisciplineAuthenticationAvailabil
 use Forwext\Core\Moderation\Discipline\DatabaseDisciplineRepository;
 use Forwext\Core\Payment\DatabasePaymentRepository;
 use Forwext\Core\Payment\PaymentProviderRegistry;
+use Forwext\Core\Payment\IyzicoCheckoutProvider;
+use Forwext\Core\Payment\PayPalCheckoutProvider;
+use Forwext\Core\Payment\PayTrCheckoutProvider;
+use Forwext\Core\Payment\WalletLedgerService;
+use Forwext\Core\Payment\WalletTopUpService;
+use Forwext\Core\Payment\StripeCheckoutProvider;
 use Forwext\Core\Payment\PaymentService;
+use Forwext\Core\Payment\PaymentReconciliationReportService;
 use Forwext\Core\CommunityGroup\DatabaseCommunityGroupRepository;
+use Forwext\Core\CommunityGroup\DatabaseCommunityGroupEventRepository;
+use Forwext\Core\CommunityGroup\DatabaseCommunityGroupDiscussionRepository;
+use Forwext\Core\CommunityGroup\CommunityGroupEventService;
+use Forwext\Core\CommunityGroup\CommunityGroupDiscussionService;
 use Forwext\Core\CommunityGroup\CommunityGroupService;
+use Forwext\Core\CommunityGroup\CommunityGroupCoverService;
 use Forwext\Core\Portfolio\DatabasePortfolioRepository;
 use Forwext\Core\Portfolio\PortfolioMediaService;
 use Forwext\Core\Portfolio\PortfolioService;
@@ -427,6 +479,7 @@ use Forwext\Core\Profile\Music\ProfileMusicExternalPolicy;
 use Forwext\Core\Profile\Music\ProfileMusicService;
 use Forwext\Core\Profile\OwnerSafeProfileAccessPolicy;
 use Forwext\Core\Profile\ProfileDirectoryReader;
+use Forwext\Core\Profile\MemberRankingReader;
 use Forwext\Core\Profile\ProfileMediaKind;
 use Forwext\Core\Profile\ProfileMediaService;
 use Forwext\Core\Profile\ProfileService;
@@ -453,6 +506,7 @@ use Forwext\Core\Registration\DatabaseEmailVerificationTokenStore;
 use Forwext\Core\Registration\DatabaseLegalAcceptanceStore;
 use Forwext\Core\Registration\DatabaseRegistrationInviteStore;
 use Forwext\Core\Registration\DatabaseRegistrationRateLimiter;
+use Forwext\Core\Registration\DatabaseRegistrationAccessProvisioner;
 use Forwext\Core\Registration\DomainSetDisposableEmailChecker;
 use Forwext\Core\Registration\EmailVerificationService;
 use Forwext\Core\Registration\LegalDocumentRequirement;
@@ -479,6 +533,7 @@ use Forwext\Core\Search\Discovery\ThreadDiscoveryService;
 use Forwext\Core\Search\Lifecycle\CoreSearchContentSources;
 use Forwext\Core\Search\Lifecycle\DatabaseSearchIndexChangeStore;
 use Forwext\Core\Search\Lifecycle\SearchIndexLifecycleService;
+use Forwext\Core\Search\Lifecycle\SearchIndexWorker;
 use Forwext\Core\Search\NativeDatabaseSearchDriver;
 use Forwext\Core\Search\ResilientSearchDriver;
 use Forwext\Core\Search\PermissionAwareSearchService;
@@ -530,6 +585,7 @@ use Forwext\Core\Webhook\WebhookSecretManager;
 use Forwext\Core\Webhook\WebhookWorker;
 use Forwext\Core\Trophy\TrophyNotifier;
 use RuntimeException;
+use Throwable;
 
 final readonly class WebApplicationFactory
 {
@@ -607,7 +663,33 @@ final readonly class WebApplicationFactory
             $database,
             $config->requireInt('mfa.challenge_ttl_seconds'),
         );
-        $mfaFactorAvailability = new MfaFactorAvailability($database);
+        $mailTransport = $this->mailTransport($config, $secretStore);
+        $mfaEmailPepper = hash_hmac('sha256', 'forwext:mfa-email-code:v1', $masterKey->bytesForCrypto(), true);
+        $mfaEmailCodes = new DatabaseMfaEmailCodeService(
+            $database,
+            $mailTransport,
+            $mfaEmailPepper,
+            $config->requireString('site.name'),
+        );
+        $duoClientId = $config->get('mfa.duo.client_id');
+        $duoApiHost = $config->get('mfa.duo.api_host');
+        $duoSecret = $secretStore->get('mfa.duo.client_secret');
+        $duoCanonicalParts = parse_url(RuntimeCanonicalUrlResolver::resolve($config->requireString('routing.canonical_url')));
+        $duoEnabled = $config->get('mfa.duo.enabled', false) === true
+            && is_string($duoClientId) && $duoClientId !== ''
+            && is_string($duoApiHost) && $duoApiHost !== ''
+            && is_string($duoSecret) && $duoSecret !== ''
+            && is_array($duoCanonicalParts) && ($duoCanonicalParts['scheme'] ?? null) === 'https'
+            && is_string($duoCanonicalParts['host'] ?? null);
+        $duoClient = null;
+        if ($duoEnabled) {
+            $duoBasePath = $this->basePath($config);
+            $duoOrigin = 'https://' . $duoCanonicalParts['host']
+                . (isset($duoCanonicalParts['port']) ? ':' . $duoCanonicalParts['port'] : '');
+            $duoCallbackUrl = $duoOrigin . $duoBasePath->prepend('/mfa/duo/callback');
+            $duoClient = new DuoUniversalPromptClient($duoClientId, $duoSecret, $duoApiHost, $duoCallbackUrl);
+        }
+        $mfaFactorAvailability = new MfaFactorAvailability($database, $mfaEmailCodes, $duoEnabled);
         $mfaLoginGate = new DatabaseMfaLoginGate(
             new DatabaseMfaPolicyResolver(
                 $database,
@@ -616,6 +698,7 @@ final readonly class WebApplicationFactory
             $mfaFactorAvailability,
             $trustedDevices,
             $mfaChallenges,
+            $mfaEmailCodes,
         );
         $loginHistory = new DatabaseLoginHistoryRecorder($database);
         $canonicalUrl = RuntimeCanonicalUrlResolver::resolve(
@@ -669,6 +752,9 @@ final readonly class WebApplicationFactory
             $trustedDevices,
             $loginHistory,
             availability: $mfaFactorAvailability,
+            emailCodes: $mfaEmailCodes,
+            duo: $duoClient,
+            users: $users,
         );
         $mfaEnrollment = new PendingMfaEnrollmentService(
             $mfaChallenges,
@@ -700,6 +786,13 @@ final readonly class WebApplicationFactory
         }
         $oauthRegistry = OAuthProviderRegistryFactory::fromConfig($oauthConfig);
         $oauthAccounts = new DatabaseConnectedAccountStore($database);
+        $discordRoleSync = new DiscordRoleSyncService(
+            $config,
+            $database,
+            $oauthAccounts,
+            $secretStore,
+            new DiscordBotApiClient(),
+        );
         $oauthService = new OAuthConnectedAccountService(
             $oauthRegistry,
             new NativeOAuthHttpClient(
@@ -717,7 +810,7 @@ final readonly class WebApplicationFactory
         $oauthRedirectUris = [];
         $oauthProviderEnabled = [];
         $oauthProviderLabels = [];
-        foreach (['google'=>'Google','discord'=>'Discord'] as $providerId => $providerLabel) {
+        foreach (['google'=>'Google','discord'=>'Discord','github'=>'GitHub','microsoft'=>'Microsoft','twitch'=>'Twitch'] as $providerId => $providerLabel) {
             [, $providerConfig] = $oauthRegistry->resolve($providerId);
             $callback = rtrim($canonicalUrl, '/') . '/oauth/' . $providerId . '/callback';
             $oauthRedirectUris[$providerId] = $callback;
@@ -730,7 +823,6 @@ final readonly class WebApplicationFactory
             }
         }
 
-        $mailTransport = $this->mailTransport($config, $secretStore);
         $authLinkDelivery = new MailAuthLinkDelivery(
             $mailTransport,
             RuntimeCanonicalUrlResolver::resolve($config->requireString('routing.canonical_url')),
@@ -787,8 +879,10 @@ final readonly class WebApplicationFactory
             new DatabaseLegalAcceptanceStore($database),
             $verificationTokens,
             new PasswordCredentialProvisioner($credentials, $passwordHasher),
+            new DatabaseRegistrationAccessProvisioner($database),
         );
-        $emailVerification = new EmailVerificationService($database, $users, $verificationTokens);
+        $registrationAccess = new DatabaseRegistrationAccessProvisioner($database);
+        $emailVerification = new EmailVerificationService($database, $users, $verificationTokens, $registrationAccess);
         $storage = $runtime->storageDriver();
         $firstPartyModuleRegistry = FirstPartyModuleRegistry::withCoreDefaults();
         $firstPartyModuleRepository = new DatabaseFirstPartyModuleRepository($database);
@@ -799,6 +893,8 @@ final readonly class WebApplicationFactory
             new FirstPartyModuleDataPurger($database, $firstPartyModuleRepository, $storage),
             $authorizer,
             new CoreAuditRecorder($database, new DatabaseAuditEventStore($database)),
+            $registrationAccess,
+            $discordRoleSync,
         );
         $firstPartyModuleRouteMiddleware = new FirstPartyModuleRouteMiddleware(
             $firstPartyModuleRegistry,
@@ -856,6 +952,7 @@ final readonly class WebApplicationFactory
             $config->requireString('authentication.session.cookie_name'),
             $config->requireInt('authentication.session.ttl_seconds'),
             $oauthRedirectUris,
+            $discordRoleSync,
         );
         $accountSecurityHandler = new AccountSecurityHandler(
             $oauthService,
@@ -863,6 +960,7 @@ final readonly class WebApplicationFactory
             $viewerResolver,
             $basePath,
             $oauthProviderEnabled,
+            $discordRoleSync,
         );
         $turnstileSiteKey = $config->get('registration.captcha.site_key');
         if ($turnstileSiteKey !== null && !is_string($turnstileSiteKey)) {
@@ -910,6 +1008,7 @@ final readonly class WebApplicationFactory
                 $editorLinks,
                 new UserMentionResolver($users, $basePath),
                 new SafeLinkEmbedResolver($editorLinks),
+                $basePath,
             ),
             new EditorLimits(),
         );
@@ -1065,6 +1164,8 @@ final readonly class WebApplicationFactory
         ));
         $forumStats = new ForumStatsService($database, $forumScopeProvider);
         $forumPublicReader = new DatabaseForumPublicReader($database);
+        $tagSeoContent = new DatabaseTagSeoContentRepository($database);
+        $tagDiscoveryHandler = new TagDiscoveryHandler($nodes, $forumPublicReader, $basePath, $tagSeoContent);
         $discussionState = new DatabaseDiscussionStateRepository($database);
         $forumIndexHandler = new ForumIndexHandler(
             $nodes,
@@ -1073,6 +1174,7 @@ final readonly class WebApplicationFactory
             $authorizer,
             $presence,
             $basePath,
+            new MemberRankingReader($database),
         );
         $forumViewHandler = new ForumViewHandler(
             $nodes,
@@ -1081,6 +1183,7 @@ final readonly class WebApplicationFactory
             $viewerResolver,
             $authorizer,
             $basePath,
+            $users,
         );
         $adminCommunity = new AdminCommunityService(
             $database,
@@ -1091,6 +1194,7 @@ final readonly class WebApplicationFactory
             $nodes,
             $authorizer,
             new CoreAuditRecorder($database, new DatabaseAuditEventStore($database)),
+            $registrationAccess,
         );
         $searchChanges = new DatabaseSearchIndexChangeStore($database);
         $contentGovernanceAudit = new CoreAuditRecorder($database, new DatabaseAuditEventStore($database));
@@ -1166,6 +1270,16 @@ final readonly class WebApplicationFactory
 
         $groupRepository = new DatabaseCommunityGroupRepository($database);
         $groups = new CommunityGroupService($groupRepository, $authorizer);
+        $groupCovers = new CommunityGroupCoverService($groupRepository, $groups, $storage);
+        $groupEvents = new CommunityGroupEventService(
+            new DatabaseCommunityGroupEventRepository($database),
+            $groups,
+            $authorizer,
+        );
+        $groupDiscussions = new CommunityGroupDiscussionService(
+            new DatabaseCommunityGroupDiscussionRepository($database),
+            $groups,
+        );
 
         $portfolioRepository = new DatabasePortfolioRepository($database);
         $portfolio = new PortfolioService(
@@ -1193,6 +1307,11 @@ final readonly class WebApplicationFactory
         $marketplacePurchaseNotifications = new NotificationRegistry();
         MarketplacePurchaseNotifier::registerDefinitions($marketplacePurchaseNotifications);
         $marketplacePurchaseRepository = new DatabaseMarketplacePurchaseRepository($database);
+        $marketplaceSellerLedger = new MarketplaceSellerLedgerService($database,$marketplacePurchaseRepository);
+        $marketplaceSellerPayouts = new MarketplaceSellerPayoutService(
+            $database,$authorizer,new SecretCipher($masterKey),new CoreAuditRecorder($database,new DatabaseAuditEventStore($database)),
+        );
+        $walletLedger = new WalletLedgerService($database);
         $marketplaceDeliveryRepository = new DatabaseMarketplaceDeliveryRepository($database);
         $marketplaceDelivery = new MarketplaceDeliveryService(
             $database,
@@ -1204,6 +1323,7 @@ final readonly class WebApplicationFactory
             $attachmentInspector,
             $this->marketplaceDeliverySecretProtector($config),
             new CoreAuditRecorder($database,new DatabaseAuditEventStore($database)),
+            $marketplaceSellerLedger,
         );
         $marketplacePurchases = new MarketplacePurchaseService(
             $database,
@@ -1216,7 +1336,7 @@ final readonly class WebApplicationFactory
             )),
             $marketplaceDelivery,
         );
-        $paymentProviderRegistry=$this->paymentProviders??new PaymentProviderRegistry();
+        $paymentProviderRegistry=$this->paymentProviders??$this->paymentProviderRegistry($config,$secretStore);
         $subscriptionRepository=new DatabaseSubscriptionRepository($database);
         $subscriptionService=new SubscriptionService(
             $database,
@@ -1225,14 +1345,18 @@ final readonly class WebApplicationFactory
             $authorizer,
             new CoreAuditRecorder($database,new DatabaseAuditEventStore($database)),
         );
+        $paymentRepository=new DatabasePaymentRepository($database);
+        $walletTopUps=new WalletTopUpService($database,$paymentRepository,$paymentProviderRegistry,$walletLedger,$authorizer);
         $payments=new PaymentService(
             $database,
-            new DatabasePaymentRepository($database),
+            $paymentRepository,
             $paymentProviderRegistry,
             $marketplacePurchaseRepository,
             $authorizer,
             new CoreAuditRecorder($database,new DatabaseAuditEventStore($database)),
             $marketplaceDelivery,
+            $marketplaceSellerLedger,
+            $walletTopUps,
         );
 
         $rewardRepository = new DatabaseRewardRepository($database);
@@ -1246,6 +1370,7 @@ final readonly class WebApplicationFactory
             $rewardProviders,
             $authorizer,
             new CoreAuditRecorder($database, new DatabaseAuditEventStore($database)),
+            $discordRoleSync,
         );
 
         $promotionRepository = new DatabasePromotionRepository($database);
@@ -1398,6 +1523,13 @@ final readonly class WebApplicationFactory
             $marketplace,
             $socialRepository,
             $profileActivityWall,
+            new ProfileDirectoryReader($database),
+            $authorizer,
+            new ProfileRecentActivityRenderer(
+                $profileForumContent,
+                $basePath,
+                new DateTimeZone($config->requireString('site.timezone')),
+            ),
         );
         $searchService = new PermissionAwareSearchService(
             $runtime->searchDriver(),
@@ -1514,6 +1646,9 @@ final readonly class WebApplicationFactory
             $attachmentQuota,
             $authorizer,
         );
+        $threadSolutions = new DatabaseThreadSolutionRepository($database);
+        $forumMetadata = new DatabaseForumMetadataRepository($database);
+        $forumMetadataAudit = new CoreAuditRecorder($database, new DatabaseAuditEventStore($database));
         $threadViewHandler = new ThreadViewHandler(
             $threads,
             $nodes,
@@ -1524,6 +1659,10 @@ final readonly class WebApplicationFactory
             $viewerResolver,
             $authorizer,
             $basePath,
+            $users,
+            $threadSolutions,
+            $forumMetadata,
+            new ProfileDirectoryReader($database),
         );
         $threadCreateHandler = new ThreadCreateHandler(
             $database,
@@ -1535,7 +1674,10 @@ final readonly class WebApplicationFactory
             $authorizer,
             $contentManagerPipeline,
             $attachmentServices,
+            $discussionState,
+            $forumMetadata,
             $basePath,
+            new DiscordForumNotifier($config, $secretStore, new DiscordBotApiClient(), $canonicalUrl, $basePath),
         );
         $threadReplyHandler = new ThreadReplyHandler(
             $nodes,
@@ -1547,6 +1689,16 @@ final readonly class WebApplicationFactory
             $contentManagerPipeline,
             $attachmentServices,
             $basePath,
+        );
+        $postEditHandler = new PostEditHandler(
+            $posts,
+            $threads,
+            $nodes,
+            $viewerResolver,
+            $authorizer,
+            $contentManagerPipeline,
+            $basePath,
+            $threadTypes,
         );
         $supportTickets = new DatabaseSupportTicketRepository($database);
         $supportIntake = new DatabaseSupportTicketIntakeRepository($database);
@@ -1566,46 +1718,46 @@ final readonly class WebApplicationFactory
             new MarketplaceOrderSupportContextResolver($marketplacePurchaseRepository, $authorizer),
         ]);
 
-        $attachmentCsrf = $this->attachmentCsrfMiddleware($config);
-        $supportCsrf = $this->supportCsrfMiddleware($config);
-        $bugCsrf = $this->bugCsrfMiddleware($config);
-        $faqCsrf = $this->faqCsrfMiddleware($config);
-        $portfolioCsrf = $this->portfolioCsrfMiddleware($config);
-        $groupCsrf = $this->groupCsrfMiddleware($config);
-        $referralCsrf = $this->referralCsrfMiddleware($config);
-        $giveawayCsrf = $this->giveawayCsrfMiddleware($config);
-        $easterEggCsrf = $this->easterEggCsrfMiddleware($config);
-        $trophyCsrf = $this->trophyCsrfMiddleware($config);
-        $rewardCsrf = $this->rewardCsrfMiddleware($config);
-        $promotionCsrf = $this->promotionCsrfMiddleware($config);
-        $marketplaceCategoryCsrf = $this->marketplaceCategoryCsrfMiddleware($config);
-        $marketplaceCsrf = $this->marketplaceCsrfMiddleware($config);
-        $paymentCsrf = $this->paymentCsrfMiddleware($config);
-        $subscriptionCsrf = $this->subscriptionCsrfMiddleware($config);
-        $advertisingCsrf = $this->advertisingCsrfMiddleware($config);
-        $adminNavigationCsrf = $this->adminNavigationCsrfMiddleware($config);
-        $publicNavigationCsrf = $this->publicNavigationCsrfMiddleware($config);
-        $adminCommunityCsrf = $this->adminCommunityCsrfMiddleware($config);
-        $moduleManagerCsrf = $this->moduleManagerCsrfMiddleware($config);
-        $systemIntegrationCsrf = $this->systemIntegrationCsrfMiddleware($config);
-        $systemOperationsCsrf = $this->systemOperationsCsrfMiddleware($config);
-        $analyticsReportCsrf = $this->analyticsReportCsrfMiddleware($config);
-        $layoutBuilderCsrf = $this->layoutBuilderCsrfMiddleware($config);
-        $themeCsrf = $this->themeCsrfMiddleware($config);
-        $interactionCsrf = $this->interactionCsrfMiddleware($config);
-        $conversationCsrf = $this->conversationCsrfMiddleware($config);
-        $profileActivityCsrf = $this->profileActivityCsrfMiddleware($config);
-        $profileSettingsCsrf = $this->profileSettingsCsrfMiddleware($config);
-        $accountPreferencesCsrf = $this->accountPreferencesCsrfMiddleware($config);
-        $notificationInboxCsrf = $this->notificationInboxCsrfMiddleware($config);
-        $notificationSoundCsrf = $this->notificationSoundCsrfMiddleware($config);
-        $spellcheckDictionaryCsrf = $this->spellcheckDictionaryCsrfMiddleware($config);
-        $contentManagerCsrf = $this->contentManagerCsrfMiddleware($config);
-        $authCsrf = $this->authCsrfMiddleware($config);
-        $accountSessionCsrf = $this->accountSessionCsrfMiddleware($config);
-        $forumCsrf = $this->forumCsrfMiddleware($config);
-        $freshnessCsrf = $this->freshnessCsrfMiddleware($config);
-        $minecraftServerCsrf = $this->minecraftServerCsrfMiddleware($config);
+        $attachmentCsrf = $this->csrfMiddleware($config, 'attachment');
+        $supportCsrf = $this->csrfMiddleware($config, 'support-ticket');
+        $bugCsrf = $this->csrfMiddleware($config, 'bug-report');
+        $faqCsrf = $this->csrfMiddleware($config, 'faq');
+        $portfolioCsrf = $this->csrfMiddleware($config, 'portfolio');
+        $groupCsrf = $this->csrfMiddleware($config, 'groups');
+        $referralCsrf = $this->csrfMiddleware($config, 'referral');
+        $giveawayCsrf = $this->csrfMiddleware($config, 'giveaway');
+        $easterEggCsrf = $this->csrfMiddleware($config, 'easteregg');
+        $trophyCsrf = $this->csrfMiddleware($config, 'trophy');
+        $rewardCsrf = $this->csrfMiddleware($config, 'reward');
+        $promotionCsrf = $this->csrfMiddleware($config, 'promotion');
+        $marketplaceCategoryCsrf = $this->csrfMiddleware($config, 'marketplace-category');
+        $marketplaceCsrf = $this->csrfMiddleware($config, 'marketplace');
+        $paymentCsrf = $this->csrfMiddleware($config, 'payment');
+        $subscriptionCsrf = $this->csrfMiddleware($config, 'subscription');
+        $advertisingCsrf = $this->csrfMiddleware($config, 'advertising');
+        $adminNavigationCsrf = $this->csrfMiddleware($config, 'admin-navigation');
+        $publicNavigationCsrf = $this->csrfMiddleware($config, 'public-navigation');
+        $adminCommunityCsrf = $this->csrfMiddleware($config, 'admin-community');
+        $moduleManagerCsrf = $this->csrfMiddleware($config, 'module-manager');
+        $systemIntegrationCsrf = $this->csrfMiddleware($config, 'system-integration');
+        $systemOperationsCsrf = $this->csrfMiddleware($config, 'system-operations');
+        $analyticsReportCsrf = $this->csrfMiddleware($config, 'analytics-report');
+        $layoutBuilderCsrf = $this->csrfMiddleware($config, 'layout-builder');
+        $themeCsrf = $this->csrfMiddleware($config, 'theme-management');
+        $interactionCsrf = $this->csrfMiddleware($config, 'interaction');
+        $conversationCsrf = $this->csrfMiddleware($config, 'conversation');
+        $profileActivityCsrf = $this->csrfMiddleware($config, 'profile-activity');
+        $profileSettingsCsrf = $this->csrfMiddleware($config, 'profile-settings');
+        $accountPreferencesCsrf = $this->csrfMiddleware($config, 'account-preferences');
+        $notificationInboxCsrf = $this->csrfMiddleware($config, 'notification-inbox');
+        $notificationSoundCsrf = $this->csrfMiddleware($config, 'notification-sound');
+        $spellcheckDictionaryCsrf = $this->csrfMiddleware($config, 'spellcheck-dictionary');
+        $contentManagerCsrf = $this->csrfMiddleware($config, 'content-manager');
+        $authCsrf = $this->csrfMiddleware($config, 'auth-entry');
+        $accountSessionCsrf = $this->csrfMiddleware($config, 'account-session');
+        $forumCsrf = $this->csrfMiddleware($config, 'forum-write');
+        $freshnessCsrf = $this->csrfMiddleware($config, 'thread-freshness');
+        $minecraftServerCsrf = $this->csrfMiddleware($config, 'minecraft-server');
 
         $routes = new RouteCollection();
         $routes->add(new Route(
@@ -1613,6 +1765,12 @@ final readonly class WebApplicationFactory
             [HttpMethod::Get],
             new PathTemplate('/health'),
             new HealthHandler($systemHealth, $config->requireBool('health.public_details')),
+        ));
+        $routes->add(new Route(
+            'pwa.manifest',
+            [HttpMethod::Get],
+            new PathTemplate('/manifest.webmanifest'),
+            new PwaManifestHandler($basePath),
         ));
         ApiV1RouteRegistrar::register(
             $routes,
@@ -1629,6 +1787,12 @@ final readonly class WebApplicationFactory
             new PathTemplate('/login'),
             $loginHandler,
             [$authCsrf],
+        ));
+        $routes->add(new Route(
+            'auth.mfa.duo.callback',
+            [HttpMethod::Get],
+            new PathTemplate('/mfa/duo/callback'),
+            new DuoMfaCallbackHandler($loginHandler),
         ));
         $routes->add(new Route(
             'auth.logout',
@@ -1675,14 +1839,14 @@ final readonly class WebApplicationFactory
         $routes->add(new Route(
             'auth.oauth.start',
             [HttpMethod::Get, HttpMethod::Post],
-            new PathTemplate('/oauth/{provider}/start', ['provider'=>'google|discord']),
+            new PathTemplate('/oauth/{provider}/start', ['provider'=>'google|discord|github|microsoft|twitch']),
             $oauthStartHandler,
             [$authCsrf],
         ));
         $routes->add(new Route(
             'auth.oauth.callback',
             [HttpMethod::Get, HttpMethod::Post],
-            new PathTemplate('/oauth/{provider}/callback', ['provider'=>'google|discord']),
+            new PathTemplate('/oauth/{provider}/callback', ['provider'=>'google|discord|github|microsoft|twitch']),
             $oauthCallbackHandler,
             [$authCsrf],
         ));
@@ -1697,7 +1861,19 @@ final readonly class WebApplicationFactory
             'account.index',
             [HttpMethod::Get],
             new PathTemplate('/account'),
-            new AccountDashboardHandler($viewerResolver, $basePath),
+            new AccountDashboardHandler(
+                $viewerResolver,
+                $users,
+                $profileService,
+                $basePath,
+                $activityFeed,
+                $directConversationRepository,
+                $notificationInbox,
+                $notificationSound,
+                $mfaFactorAvailability,
+                $authorizer,
+                new ProfileDirectoryReader($database),
+            ),
         ));
         $routes->add(new Route(
             'account.preferences',
@@ -1750,7 +1926,6 @@ final readonly class WebApplicationFactory
         ));
         $routes->add(new Route('home', [HttpMethod::Get], new PathTemplate('/'), $forumIndexHandler));
         foreach ([
-            ['help.index','/help'],
             ['help.contact','/help/contact'],
             ['help.terms','/help/terms'],
             ['help.privacy','/help/privacy'],
@@ -1768,6 +1943,12 @@ final readonly class WebApplicationFactory
             ));
         }
         $routes->add(new Route('forum.index', [HttpMethod::Get], new PathTemplate('/forums'), $forumIndexHandler));
+        $routes->add(new Route(
+            'forum.tag',
+            [HttpMethod::Get],
+            new PathTemplate('/tags/{tag}'),
+            $tagDiscoveryHandler,
+        ));
         $routes->add(new Route(
             'thread.create',
             [HttpMethod::Get, HttpMethod::Post],
@@ -1812,10 +1993,31 @@ final readonly class WebApplicationFactory
             [$forumCsrf],
         ));
         $routes->add(new Route(
+            'thread.viewers',
+            [HttpMethod::Get],
+            new PathTemplate('/threads/{threadId}/viewers', ['threadId'=>'[a-f0-9]{32}']),
+            $threadViewHandler,
+            [$forumCsrf],
+        ));
+        $routes->add(new Route(
             'thread.view',
             [HttpMethod::Get],
             new PathTemplate('/threads/{threadId}', ['threadId'=>'[a-f0-9]{32}']),
             $threadViewHandler,
+            [$forumCsrf],
+        ));
+        $routes->add(new Route(
+            'thread.solution',
+            [HttpMethod::Post],
+            new PathTemplate('/threads/{threadId}/solution', ['threadId'=>'[a-f0-9]{32}']),
+            new ThreadSolutionHandler(
+                $threads,
+                $nodes,
+                $threadSolutions,
+                $viewerResolver,
+                $authorizer,
+                $basePath,
+            ),
             [$forumCsrf],
         ));
         $routes->add(new Route(
@@ -1838,6 +2040,13 @@ final readonly class WebApplicationFactory
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/threads/{threadId}/reply', ['threadId'=>'[a-f0-9]{32}']),
             $threadReplyHandler,
+            [$forumCsrf],
+        ));
+        $routes->add(new Route(
+            'post.edit',
+            [HttpMethod::Get, HttpMethod::Post],
+            new PathTemplate('/posts/{postId}/edit', ['postId'=>'[a-f0-9]{32}']),
+            $postEditHandler,
             [$forumCsrf],
         ));
         $routes->add(new Route(
@@ -1943,92 +2152,92 @@ final readonly class WebApplicationFactory
             'server.index',
             [HttpMethod::Get],
             new PathTemplate('/servers'),
-            new MinecraftServerDirectoryHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerDirectoryHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'server.compare',
             [HttpMethod::Get],
             new PathTemplate('/servers/compare'),
-            new MinecraftServerCompareHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerCompareHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'server.seasons',
             [HttpMethod::Get],
             new PathTemplate('/servers/seasons'),
-            new MinecraftServerSeasonsHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerSeasonsHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'server.manage.index',
-            [HttpMethod::Get],
+            [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/manage'),
-            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath),
+            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'server.edit',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/{serverId}/edit', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath),
+            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'server.transfer',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/{serverId}/transfer', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath),
+            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'server.manage',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/{serverId}/manage', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath),
+            new MinecraftServerManageHandler($minecraftServers, $users, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'server.verify',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/{serverId}/verify', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerClaimHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerClaimHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'server.claim',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/{serverId}/claim', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerClaimHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerClaimHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'server.updates',
             [HttpMethod::Get],
             new PathTemplate('/servers/{serverId}/updates', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerUpdatesHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerUpdatesHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'server.stats',
             [HttpMethod::Get],
             new PathTemplate('/servers/{serverId}/stats', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerStatisticsHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerStatisticsHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'server.statistics',
             [HttpMethod::Get],
             new PathTemplate('/servers/{serverId}/statistics', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerStatisticsHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerStatisticsHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'server.team',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/{serverId}/team', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerTeamHandler($minecraftServers, $users, $viewerResolver, $basePath),
+            new MinecraftServerTeamHandler($minecraftServers, $users, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'server.vote-settings',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/servers/{serverId}/vote-settings', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerVoteSettingsHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerVoteSettingsHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
@@ -2048,26 +2257,32 @@ final readonly class WebApplicationFactory
             'server.detail',
             [HttpMethod::Get],
             new PathTemplate('/servers/{serverId}', ['serverId'=>'[0-9a-f]{32}']),
-            new MinecraftServerDetailHandler($minecraftServers, $viewerResolver, $basePath),
+            new MinecraftServerDetailHandler($minecraftServers, $viewerResolver, $basePath, $authorizer),
             [$minecraftServerCsrf],
         ));
         $routes->add(new Route(
             'faq.index',
             [HttpMethod::Get],
             new PathTemplate('/faq'),
-            new FaqIndexHandler($faq, $viewerResolver, $basePath),
+            new FaqIndexHandler($faq, $viewerResolver, $basePath, '/faq', $authorizer),
+        ));
+        $routes->add(new Route(
+            'help.index',
+            [HttpMethod::Get],
+            new PathTemplate('/help'),
+            new FaqIndexHandler($faq, $viewerResolver, $basePath, '/help', $authorizer),
         ));
         $routes->add(new Route(
             'marketplace.index',
             [HttpMethod::Get],
             new PathTemplate('/marketplace'),
-            new MarketplaceBrowseHandler($marketplace,$viewerResolver,$basePath),
+            new MarketplaceBrowseHandler($marketplace,$viewerResolver,$basePath,$authorizer),
         ));
         $routes->add(new Route(
             'marketplace.detail',
             [HttpMethod::Get],
             new PathTemplate('/marketplace/listings/{listingId}',['listingId'=>'[0-9a-f]{32}']),
-            new MarketplaceDetailHandler($marketplace,$marketplaceExternalSales,$marketplacePurchases,$users,$viewerResolver,$basePath),
+            new MarketplaceDetailHandler($marketplace,$marketplaceExternalSales,$marketplacePurchases,$users,$viewerResolver,$basePath,$authorizer,$profileService,$accessPolicy),
             [$marketplaceCsrf],
         ));
         $routes->add(new Route(
@@ -2096,13 +2311,13 @@ final readonly class WebApplicationFactory
             'marketplace.seller',
             [HttpMethod::Get],
             new PathTemplate('/marketplace/sellers/{username}'),
-            new MarketplaceSellerHandler($marketplace,$users,$viewerResolver,$basePath),
+            new MarketplaceSellerHandler($marketplace,$users,$viewerResolver,$basePath,$authorizer,$profileService,$accessPolicy),
         ));
         $routes->add(new Route(
             'marketplace.manage',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/marketplace/manage'),
-            new MarketplaceManageHandler($marketplace,$users,$viewerResolver,$basePath),
+            new MarketplaceManageHandler($marketplace,$marketplacePurchases,$users,$viewerResolver,$basePath,$authorizer),
             [$marketplaceCsrf],
         ));
         $routes->add(new Route(
@@ -2130,7 +2345,27 @@ final readonly class WebApplicationFactory
             'marketplace.orders',
             [HttpMethod::Get],
             new PathTemplate('/marketplace/orders'),
-            new MarketplaceOrdersHandler($marketplacePurchases,$viewerResolver,$basePath),
+            new MarketplaceOrdersHandler($marketplacePurchases,$marketplaceSellerLedger,$viewerResolver,$basePath),
+            [$marketplaceCsrf],
+        ));
+        $routes->add(new Route(
+            'marketplace.wallet',
+            [HttpMethod::Get,HttpMethod::Post],
+            new PathTemplate('/marketplace/wallet'),
+            new MarketplaceWalletHandler($walletLedger,$walletTopUps,$viewerResolver,$basePath),
+            [$marketplaceCsrf],
+        ));
+        $routes->add(new Route(
+            'marketplace.wallet.summary',
+            [HttpMethod::Get],
+            new PathTemplate('/marketplace/wallet/summary'),
+            new MarketplaceWalletSummaryHandler($walletLedger,$viewerResolver),
+        ));
+        $routes->add(new Route(
+            'marketplace.payouts',
+            [HttpMethod::Get,HttpMethod::Post],
+            new PathTemplate('/marketplace/payouts'),
+            new MarketplaceSellerPayoutHandler($marketplaceSellerPayouts,$viewerResolver,$basePath),
             [$marketplaceCsrf],
         ));
         $routes->add(new Route(
@@ -2180,7 +2415,7 @@ final readonly class WebApplicationFactory
             'payment.webhook',
             [HttpMethod::Post],
             new PathTemplate('/payments/webhooks/{providerKey}',['providerKey'=>'[a-z][a-z0-9._-]{1,63}']),
-            new PaymentWebhookHandler($payments),
+            new PaymentWebhookHandler($payments,$basePath),
         ));
         $routes->add(new Route(
             'marketplace.internal.manage',
@@ -2238,14 +2473,21 @@ final readonly class WebApplicationFactory
             'marketplace.category.manage',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/marketplace/categories'),
-            new MarketplaceCategoryManageHandler($marketplace, $viewerResolver, $basePath),
+            new MarketplaceCategoryManageHandler($marketplace, $viewerResolver, $basePath, $this->projectRoot),
             [$marketplaceCategoryCsrf],
         ));
         $routes->add(new Route(
             'payment.manage',
             [HttpMethod::Get,HttpMethod::Post],
             new PathTemplate('/admin/payments'),
-            new PaymentManageHandler($payments,$viewerResolver,$basePath),
+            new PaymentManageHandler($payments,new PaymentReconciliationReportService($database),$viewerResolver,$basePath,$authorizer),
+            [$paymentCsrf],
+        ));
+        $routes->add(new Route(
+            'payment.marketplace-payouts',
+            [HttpMethod::Get,HttpMethod::Post],
+            new PathTemplate('/admin/marketplace/payouts'),
+            new MarketplaceSellerPayoutManageHandler($marketplaceSellerPayouts,$viewerResolver,$authorizer,$basePath),
             [$paymentCsrf],
         ));
         $routes->add(new Route(
@@ -2266,7 +2508,7 @@ final readonly class WebApplicationFactory
             'trophy.manage',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/trophies'),
-            new TrophyManageHandler($trophies, $users, $viewerResolver, $basePath),
+            new TrophyManageHandler($trophies, $users, $viewerResolver, $basePath, $this->projectRoot),
             [$trophyCsrf],
         ));
         $routes->add(new Route(
@@ -2280,14 +2522,14 @@ final readonly class WebApplicationFactory
             'faq.manage',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/faq/manage'),
-            new FaqManageHandler($faq, $viewerResolver, $basePath),
+            new FaqManageHandler($faq, $viewerResolver, $basePath, $authorizer),
             [$faqCsrf],
         ));
         $routes->add(new Route(
             'faq.manage.support-drafts',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/faq/manage/support-drafts'),
-            new FaqSupportDraftHandler($faq, $faqSupportBridge, $viewerResolver, $basePath),
+            new FaqSupportDraftHandler($faq, $faqSupportBridge, $viewerResolver, $basePath, $authorizer),
             [$faqCsrf],
         ));
         $routes->add(new Route(
@@ -2306,7 +2548,7 @@ final readonly class WebApplicationFactory
                     'slug'=>'[a-z0-9][a-z0-9-]{1,159}',
                 ],
             ),
-            new FaqArticleHandler($faq, $viewerResolver, $basePath),
+            new FaqArticleHandler($faq, $viewerResolver, $basePath, $authorizer),
             [$faqCsrf],
         ));
         $routes->add(new Route(
@@ -2357,6 +2599,19 @@ final readonly class WebApplicationFactory
             ),
         ));
         $routes->add(new Route(
+            'admin.support.dashboard',
+            [HttpMethod::Get],
+            new PathTemplate('/admin/support'),
+            new SupportStaffDashboardHandler(
+                $supportTickets,
+                $supportReporting,
+                $viewerResolver,
+                $authorizer,
+                $basePath,
+                true,
+            ),
+        ));
+        $routes->add(new Route(
             'support.ticket.detail',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/support/tickets/{ticketId}', ['ticketId'=>'[0-9a-f]{32}']),
@@ -2376,6 +2631,26 @@ final readonly class WebApplicationFactory
             [$supportCsrf],
         ));
         $routes->add(new Route(
+            'admin.support.ticket.detail',
+            [HttpMethod::Get, HttpMethod::Post],
+            new PathTemplate('/admin/support/tickets/{ticketId}', ['ticketId'=>'[0-9a-f]{32}']),
+            new SupportTicketDetailHandler(
+                $database,
+                $supportTickets,
+                $supportIntake,
+                $supportConversation,
+                $faqSupportBridge,
+                $viewerResolver,
+                $authorizer,
+                $users,
+                $supportNotifier,
+                $basePath,
+                $supportAudit,
+                true,
+            ),
+            [$supportCsrf],
+        ));
+        $routes->add(new Route(
             'support.ticket.attachment',
             [HttpMethod::Get],
             new PathTemplate(
@@ -2390,6 +2665,24 @@ final readonly class WebApplicationFactory
                 $viewerResolver,
                 $authorizer,
                 new AttachmentDownloadResponseFactory(),
+            ),
+        ));
+        $routes->add(new Route(
+            'admin.support.ticket.attachment',
+            [HttpMethod::Get],
+            new PathTemplate(
+                '/admin/support/tickets/{ticketId}/attachments/{attachmentId}',
+                ['ticketId'=>'[0-9a-f]{32}','attachmentId'=>'[0-9a-f]{32}'],
+            ),
+            new SupportAttachmentDownloadHandler(
+                $database,
+                $supportTickets,
+                $supportIntake,
+                $storage,
+                $viewerResolver,
+                $authorizer,
+                new AttachmentDownloadResponseFactory(),
+                true,
             ),
         ));
         $routes->add(new Route(
@@ -2456,6 +2749,18 @@ final readonly class WebApplicationFactory
             [$referralCsrf],
         ));
         $routes->add(new Route(
+            'account.invites',
+            [HttpMethod::Get, HttpMethod::Post],
+            new PathTemplate('/account/invites'),
+            new ReferralAccountHandler(
+                $referrals,
+                $viewerResolver,
+                $basePath,
+                RuntimeCanonicalUrlResolver::resolve($config->requireString('routing.canonical_url')),
+            ),
+            [$referralCsrf],
+        ));
+        $routes->add(new Route(
             'referral.manage',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/referrals/manage'),
@@ -2466,21 +2771,33 @@ final readonly class WebApplicationFactory
             'group.index',
             [HttpMethod::Get],
             new PathTemplate('/groups'),
-            new CommunityGroupIndexHandler($groups, $viewerResolver, $basePath),
+            new CommunityGroupIndexHandler($groups, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'group.mine',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/groups/mine'),
-            new CommunityGroupMineHandler($groups, $viewerResolver, $basePath),
+            new CommunityGroupMineHandler($groups, $viewerResolver, $basePath, $authorizer),
             [$groupCsrf],
         ));
         $routes->add(new Route(
             'group.detail',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/groups/{groupId}', ['groupId'=>'[0-9a-f]{32}']),
-            new CommunityGroupDetailHandler($groups, $users, $viewerResolver, $basePath),
+            new CommunityGroupDetailHandler($groups, $groupEvents, $groupDiscussions, $users, $viewerResolver, $basePath, $groupCovers, $authorizer),
             [$groupCsrf],
+        ));
+        $routes->add(new Route(
+            'group.cover',
+            [HttpMethod::Get],
+            new PathTemplate('/groups/{groupId}/cover', ['groupId'=>'[0-9a-f]{32}']),
+            new CommunityGroupCoverHandler($groupCovers, 'cover'),
+        ));
+        $routes->add(new Route(
+            'group.icon',
+            [HttpMethod::Get],
+            new PathTemplate('/groups/{groupId}/icon', ['groupId'=>'[0-9a-f]{32}']),
+            new CommunityGroupCoverHandler($groupCovers, 'icon'),
         ));
         $routes->add(new Route(
             'portfolio.index',
@@ -2518,7 +2835,7 @@ final readonly class WebApplicationFactory
             'portfolio.project',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/portfolio/{projectId}', ['projectId'=>'[0-9a-f]{32}']),
-            new PortfolioProjectHandler($portfolio, $viewerResolver, $basePath),
+            new PortfolioProjectHandler($portfolio, $users, $viewerResolver, $basePath),
             [$portfolioCsrf],
         ));
         $threadDiscoveryHandler = new ThreadDiscoveryHandler(
@@ -2526,6 +2843,9 @@ final readonly class WebApplicationFactory
             $viewerResolver,
             $basePath,
             new DateTimeZone($config->requireString('site.timezone')),
+            $forumStats,
+            $presence,
+            $activityFeed,
         );
         $routes->add(new Route(
             'activity.threads',
@@ -2537,6 +2857,18 @@ final readonly class WebApplicationFactory
             'activity.threads.mode',
             [HttpMethod::Get],
             new PathTemplate('/activity/threads/{mode}', ['mode'=>'new|unread|trending|featured|no-replies|mine|participated|recent']),
+            $threadDiscoveryHandler,
+        ));
+        $routes->add(new Route(
+            'whats-new',
+            [HttpMethod::Get],
+            new PathTemplate('/whats-new'),
+            $threadDiscoveryHandler,
+        ));
+        $routes->add(new Route(
+            'whats-new.mode',
+            [HttpMethod::Get],
+            new PathTemplate('/whats-new/{mode}', ['mode'=>'new|unread|trending|featured|no-replies|mine|participated|recent']),
             $threadDiscoveryHandler,
         ));
         $routes->add(new Route(
@@ -2565,13 +2897,13 @@ final readonly class WebApplicationFactory
         $routes->add(new Route(
             'moderation.freshness', [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/moderation/freshness'),
-            new ThreadFreshnessReviewHandler($freshness, $viewerResolver, $basePath),
+            new ThreadFreshnessReviewHandler($freshness, $viewerResolver, $basePath, $authorizer),
             [$freshnessCsrf],
         ));
         $routes->add(new Route(
             'moderation.freshness.policy', [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/moderation/freshness/policy'),
-            new ThreadFreshnessPolicyHandler($freshness, $nodes, $viewerResolver, $basePath),
+            new ThreadFreshnessPolicyHandler($freshness, $nodes, $viewerResolver, $basePath, $authorizer),
             [$freshnessCsrf],
         ));
         $routes->add(new Route('editor.preview', [HttpMethod::Post], new PathTemplate('/editor/preview'), new EditorPreviewHandler($editorPreview, $viewerResolver)));
@@ -2619,6 +2951,23 @@ final readonly class WebApplicationFactory
             new BookmarkListHandler($socialInteractions, $viewerResolver, $basePath), [$interactionCsrf],
         ));
         $routes->add(new Route(
+            'account.reactions', [HttpMethod::Get], new PathTemplate('/account/reactions'),
+            new ReactionReceivedHandler($socialInteractions, $viewerResolver, $basePath), [$interactionCsrf],
+        ));
+        $routes->add(new Route(
+            'account.watched.index', [HttpMethod::Get], new PathTemplate('/account/watched'),
+            new WatchedContentHandler(
+                $discussionState,
+                $nodes,
+                $threads,
+                $viewerResolver,
+                $authorizer,
+                $basePath,
+                new DateTimeZone($config->requireString('site.timezone')),
+                null,
+            ),
+        ));
+        $routes->add(new Route(
             'account.watched.threads', [HttpMethod::Get], new PathTemplate('/account/watched/threads'),
             new WatchedContentHandler(
                 $discussionState,
@@ -2651,6 +3000,8 @@ final readonly class WebApplicationFactory
                 $viewerResolver,
                 $basePath,
                 new DateTimeZone($config->requireString('site.timezone')),
+                new ProfileDirectoryReader($database),
+                $accessPolicy,
             ),
         ));
         $routes->add(new Route(
@@ -2687,6 +3038,18 @@ final readonly class WebApplicationFactory
             new ProfileActivityDeleteHandler($profileActivity, $viewerResolver, true), [$profileActivityCsrf],
         ));
         $routes->add(new Route(
+            'account.avatar', [HttpMethod::Get], new PathTemplate('/account/avatar'),
+            new AccountAvatarHandler($users, $mediaService, $viewerResolver),
+        ));
+        $routes->add(new Route(
+            'account.identity', [HttpMethod::Get], new PathTemplate('/account/identity'),
+            new AccountIdentityHandler($users, $viewerResolver),
+        ));
+        $routes->add(new Route(
+            'account.public-profile', [HttpMethod::Get], new PathTemplate('/account/public-profile'),
+            new AccountPublicProfileHandler($users, $viewerResolver, $basePath),
+        ));
+        $routes->add(new Route(
             'account.profile-settings', [HttpMethod::Get, HttpMethod::Post], new PathTemplate('/account/profile'),
             new ProfileSettingsHandler($users, $profileService, $mediaService, $viewerResolver, $basePath),
             [$profileSettingsCsrf],
@@ -2720,7 +3083,13 @@ final readonly class WebApplicationFactory
 
         $routes->add(new Route(
             'account.discipline', [HttpMethod::Get], new PathTemplate('/account/discipline'),
-            new DisciplineAccountHandler($discipline, $disciplineAccountViewerResolver, $basePath),
+            new DisciplineAccountHandler($discipline, $disciplineAccountViewerResolver, $basePath, $database),
+            [$accountSessionCsrf],
+        ));
+        $routes->add(new Route(
+            'account.discipline.appeal', [HttpMethod::Post], new PathTemplate('/account/discipline/{action_id}/appeal', ['action_id'=>'[a-f0-9]{32}']),
+            new DisciplineAccountHandler($discipline, $disciplineAccountViewerResolver, $basePath, $database),
+            [$accountSessionCsrf],
         ));
 
         $routes->add(new Route(
@@ -2785,7 +3154,12 @@ final readonly class WebApplicationFactory
             'members.online',
             [HttpMethod::Get],
             new PathTemplate('/members/online'),
-            new OnlineUsersHandler($presence, $viewerResolver, $basePath),
+            new OnlineUsersHandler(
+                $presence,
+                $viewerResolver,
+                $basePath,
+                new ProfileDirectoryReader($database),
+            ),
         ));
         $routes->add(new Route(
             'forum.stats',
@@ -2810,10 +3184,34 @@ final readonly class WebApplicationFactory
             'members.staff',
             [HttpMethod::Get],
             new PathTemplate('/members/staff'),
-            new StaffDirectoryHandler(new ProfileDirectoryReader($database), $basePath),
+            new StaffDirectoryHandler(new ProfileDirectoryReader($database), $viewerResolver, $basePath, $authorizer),
         ));
-        $routes->add(new Route('members.index', [HttpMethod::Get], new PathTemplate('/members'), new MemberDirectoryHandler(new ProfileDirectoryReader($database), $basePath)));
-        $routes->add(new Route('members.profile', [HttpMethod::Get], new PathTemplate('/members/{username}'), $profilePage));
+        $routes->add(new Route('members.index', [HttpMethod::Get], new PathTemplate('/members'), new MemberDirectoryHandler(new ProfileDirectoryReader($database), $viewerResolver, $basePath, $authorizer)));
+        $routes->add(new Route('members.leaderboard', [HttpMethod::Get], new PathTemplate('/members/leaderboard'), new MemberLeaderboardHandler(new MemberRankingReader($database), $viewerResolver, $basePath)));
+        // Register the same-origin preview endpoint before the generic profile route.
+        // The endpoint must remain part of every release that ships the shared card script.
+        $routes->add(new Route(
+            'members.hover-card',
+            [HttpMethod::Get],
+            new PathTemplate('/members/{username}/card'),
+            new MemberHoverCardHandler(
+                $users,
+                $profileService,
+                $accessPolicy,
+                $viewerResolver,
+                new ProfileDirectoryReader($database),
+                $basePath,
+                $socialRepository,
+                $trophyRepository,
+                $authorizer,
+            ),
+        ));
+        $routes->add(new Route(
+            'members.profile',
+            [HttpMethod::Get],
+            new PathTemplate('/members/{username}', ['username' => '(?!(?i:leaderboard|online|staff)$)[^/]+']),
+            $profilePage,
+        ));
         $routes->add(new Route(
             'members.profile-content',
             [HttpMethod::Get],
@@ -2825,6 +3223,8 @@ final readonly class WebApplicationFactory
                 $profileForumContent,
                 $basePath,
                 new DateTimeZone($config->requireString('site.timezone')),
+                new ProfileDirectoryReader($database),
+                $accessPolicy,
             ),
         ));
         $routes->add(new Route('members.avatar', [HttpMethod::Get], new PathTemplate('/members/{username}/avatar'), new ProfileMediaHandler($users, $mediaService, $viewerResolver, ProfileMediaKind::Avatar)));
@@ -2838,31 +3238,31 @@ final readonly class WebApplicationFactory
             'analytics.dashboard',
             [HttpMethod::Get],
             new PathTemplate('/admin/analytics'),
-            new ForumAnalyticsHandler($forumAnalytics, $viewerResolver, $basePath),
+            new ForumAnalyticsHandler($forumAnalytics, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'analytics.content',
             [HttpMethod::Get],
             new PathTemplate('/admin/analytics/content'),
-            new ContentEngagementHandler($contentEngagement, $viewerResolver, $basePath),
+            new ContentEngagementHandler($contentEngagement, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'analytics.operations',
             [HttpMethod::Get],
             new PathTemplate('/admin/analytics/operations'),
-            new OperationsAnalyticsHandler($operationsAnalytics, $viewerResolver, $basePath),
+            new OperationsAnalyticsHandler($operationsAnalytics, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'analytics.commerce',
             [HttpMethod::Get],
             new PathTemplate('/admin/analytics/commerce'),
-            new CommerceAnalyticsHandler($commerceAnalytics, $viewerResolver, $basePath),
+            new CommerceAnalyticsHandler($commerceAnalytics, $viewerResolver, $basePath, $authorizer),
         ));
         $routes->add(new Route(
             'analytics.reports',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/analytics/reports'),
-            new AnalyticsReportBuilderHandler($analyticsReports, $viewerResolver, $basePath),
+            new AnalyticsReportBuilderHandler($analyticsReports, $viewerResolver, $basePath, $authorizer),
             [$analyticsReportCsrf],
         ));
         $routes->add(new Route(
@@ -2875,7 +3275,7 @@ final readonly class WebApplicationFactory
             'admin.dashboard',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin'),
-            new AdminDashboardHandler($adminInformation, $viewerResolver, $basePath),
+            new AdminDashboardHandler($adminInformation, $viewerResolver, $authorizer, $basePath),
             [$adminNavigationCsrf],
         ));
         $routes->add(new Route(
@@ -2888,7 +3288,7 @@ final readonly class WebApplicationFactory
             'admin.navigation',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/navigation'),
-            new PublicNavigationHandler($publicNavigation, $viewerResolver, $basePath),
+            new PublicNavigationHandler($publicNavigation, $viewerResolver, $basePath, $authorizer),
             [$publicNavigationCsrf],
         ));
         foreach (AdminCommunitySection::cases() as $adminSection) {
@@ -2896,22 +3296,51 @@ final readonly class WebApplicationFactory
                 'admin.community.' . $adminSection->value,
                 [HttpMethod::Get, HttpMethod::Post],
                 new PathTemplate($adminSection->path()),
-                new AdminCommunityHandler($adminCommunity, $viewerResolver, $basePath, $adminSection),
+                new AdminCommunityHandler(
+                    $adminCommunity,
+                    $viewerResolver,
+                    $basePath,
+                    $adminSection,
+                    $this->projectRoot,
+                    $nodes,
+                    $forumMetadata,
+                    $authorizer,
+                    $forumMetadataAudit,
+                ),
                 [$adminCommunityCsrf],
             ));
         }
         $routes->add(new Route(
+            'admin.tags',
+            [HttpMethod::Get, HttpMethod::Post],
+            new PathTemplate('/admin/tags'),
+            new AdminTagSeoHandler(
+                $tagSeoContent,
+                $viewerResolver,
+                $basePath,
+                $authorizer,
+                new CoreAuditRecorder($database, new DatabaseAuditEventStore($database)),
+            ),
+            [$adminCommunityCsrf],
+        ));
+        $routes->add(new Route(
             'admin.modules',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/modules'),
-            new AdminModuleManagerHandler($firstPartyModuleService, $viewerResolver, $basePath),
+            new AdminModuleManagerHandler($firstPartyModuleService, $viewerResolver, $basePath, $authorizer),
             [$moduleManagerCsrf],
         ));
         $routes->add(new Route(
             'admin.integrations',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/integrations'),
-            new SystemIntegrationHandler($systemIntegrations, $viewerResolver, $basePath),
+            new SystemIntegrationHandler(
+                $systemIntegrations,
+                $viewerResolver,
+                $basePath,
+                $authorizer,
+                new DiscordIntegrationAdminService($config, $secretStore, new DiscordBotApiClient()),
+            ),
             [$systemIntegrationCsrf],
         ));
         $routes->add(new Route(
@@ -2921,6 +3350,7 @@ final readonly class WebApplicationFactory
             new SystemOperationsHandler(
                 $systemOperations,
                 $viewerResolver,
+                $authorizer,
                 $basePath,
                 $this->projectRoot . '/storage/update/incoming',
             ),
@@ -2930,13 +3360,38 @@ final readonly class WebApplicationFactory
             'appearance.guide',
             [HttpMethod::Get],
             new PathTemplate('/admin/appearance'),
-            new AppearanceGuideHandler($appearanceGuide, $viewerResolver, $basePath),
+            new AppearanceGuideHandler($appearanceGuide, $viewerResolver, $authorizer, $basePath),
+        ));
+        $routes->add(new Route(
+            'appearance.background.manage',
+            [HttpMethod::Get, HttpMethod::Post],
+            new PathTemplate('/admin/appearance/background'),
+            new SiteBackgroundManageHandler($database, $viewerResolver, $authorizer, $basePath, $storage),
+            [$themeCsrf],
+        ));
+        $routes->add(new Route(
+            'appearance.brand.logo',
+            [HttpMethod::Get],
+            new PathTemplate('/site-brand-logo/{filename}', ['filename' => '[a-f0-9]{64}\\.(?:jpg|png|webp)']),
+            new SiteBrandLogoHandler($storage),
+        ));
+        $routes->add(new Route(
+            'appearance.background.image',
+            [HttpMethod::Get],
+            new PathTemplate('/site-background-image/{filename}', ['filename' => '[a-f0-9]{64}\\.(?:jpg|png|webp)']),
+            new SiteBackgroundImageHandler($storage),
+        ));
+        $routes->add(new Route(
+            'appearance.background.css',
+            [HttpMethod::Get],
+            new PathTemplate('/site-background.css'),
+            new SiteBackgroundCssHandler($database),
         ));
         $routes->add(new Route(
             'appearance.layout.builder',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/appearance/layout'),
-            new LayoutBuilderHandler($layoutBuilder, $viewerResolver, $basePath),
+            new LayoutBuilderHandler($layoutBuilder, $viewerResolver, $authorizer, $basePath),
             [$layoutBuilderCsrf],
         ));
         $routes->add(new Route(
@@ -2949,7 +3404,7 @@ final readonly class WebApplicationFactory
             'appearance.themes.manage',
             [HttpMethod::Get, HttpMethod::Post],
             new PathTemplate('/admin/appearance/themes'),
-            new ThemeManageHandler($themeService, $viewerResolver, $basePath),
+            new ThemeManageHandler($themeService, $viewerResolver, $authorizer, $basePath),
             [$themeCsrf],
         ));
         $routes->add(new Route(
@@ -2991,19 +3446,27 @@ final readonly class WebApplicationFactory
 
         $routes->add(new Route(
             'account.profile-url', [HttpMethod::Get, HttpMethod::Post], new PathTemplate('/account/profile-url'),
-            new ProfileUrlSettingsHandler($profileUrlService, $viewerResolver, $basePath), [$this->profileUrlCsrfMiddleware($config)],
+            new ProfileUrlSettingsHandler($profileUrlService, $viewerResolver, $basePath, $authorizer), [$this->csrfMiddleware($config, 'profile-url')],
         ));
 
         return new Router(
             $routes,
             $basePath,
             [
+                new StaffShortcutsMiddleware($viewerResolver, $authorizer, $basePath),
+                new AdminAccessMiddleware(
+                    $viewerResolver,
+                    $authorizer,
+                    AdminNavigationRegistry::withCoreDefaults($authorizer),
+                    $basePath,
+                ),
                 $firstPartyModuleRouteMiddleware,
                 $moduleEasterEggMiddleware,
                 $moduleAdvertisingMiddleware,
                 $moduleAnalyticsMiddleware,
+                new PublicErrorResponseMiddleware($basePath),
             ],
-            new ApiV1RoutingErrorResponder(),
+            new ApiV1RoutingErrorResponder(new PublicRoutingErrorResponder($basePath)),
         );
     }
 
@@ -3049,6 +3512,25 @@ final readonly class WebApplicationFactory
                 $queue,
             ),
         );
+    }
+
+    public function createSearchIndexWorker(): SearchIndexWorker
+    {
+        $config = $this->config();
+        $database = $this->database($config);
+        $sources = CoreSearchContentSources::create($database);
+        $lifecycle = new SearchIndexLifecycleService(
+            new NativeDatabaseSearchDriver($database),
+            $sources,
+            new DatabaseSearchIndexChangeStore($database),
+        );
+
+        return new SearchIndexWorker($lifecycle, $sources);
+    }
+
+    public function createCommunityStaffLifecycleService(): CommunityStaffLifecycleService
+    {
+        return new CommunityStaffLifecycleService($this->database($this->config()));
     }
 
     public function decorateLegacyEasterEgg(Request $request, Response $response): Response
@@ -3111,8 +3593,103 @@ final readonly class WebApplicationFactory
         $sources = ["'self'"];
         foreach ($this->externalMusicPolicy($this->config())->allowedHosts() as $host) $sources[] = 'https://' . $host;
         return "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            . "img-src 'self' data:; media-src " . implode(' ', $sources) . "; connect-src 'self'; "
+            . "img-src 'self' data: https:; media-src " . implode(' ', $sources) . "; connect-src 'self'; "
             . "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+    }
+
+    public function decorateAuthenticationRequired(Request $request, Response $response): Response
+    {
+        return (new AuthenticationRequiredResponseDecorator($this->basePath($this->config())))
+            ->decorate($request, $response);
+    }
+
+    /** Apply staff shortcuts to standard HTML pages handled by the sibling app factories. */
+    public function decorateStaffShortcuts(Request $request, Response $response, bool $handledByWeb = false): Response
+    {
+        $contentType = $response->headers()->first('Content-Type') ?? '';
+        $body = $response->body();
+        // The primary router already runs StaffShortcutsMiddleware. Keep the
+        // front controller decorator for sibling applications only, while
+        // still completing an ACP sidebar that was rendered without a viewer.
+        $hasStaffNavigation = !$handledByWeb && StaffShortcutsMiddleware::hasUtilityNavigation($body);
+        $hasAdminNavigation = str_contains($body, 'data-acp-navigation-list')
+            && !str_contains($body, 'data-acp-navigation-fallback="true"');
+        if (!str_contains(strtolower($contentType), 'text/html') || (!$hasStaffNavigation && !$hasAdminNavigation)) {
+            return $response;
+        }
+
+        try {
+            $config = $this->config();
+            $database = $this->database($config);
+            $masterKey = $this->masterKey($config);
+            $secretStore = new EncryptedFileSecretStore(
+                $this->projectPath($config->requireString('security.secret_store_path')),
+                new SecretCipher($masterKey),
+            );
+            $runtime = new AdvancedRuntimeFactory($config, $database, $secretStore, $this->projectRoot);
+            $credentials = new DatabaseCredentialStore($database);
+            $users = new DatabaseUserRepository($database);
+            $sessions = new AuthSessionManager(
+                $runtime->sessionStore(),
+                $credentials,
+                $config->requireInt('authentication.session.ttl_seconds'),
+                index: new DatabaseAuthSessionIndex($database),
+            );
+            $viewerResolver = new AuthSessionProfileViewerResolver(
+                $sessions,
+                $users,
+                $config->requireString('authentication.session.cookie_name'),
+                new DatabaseDisciplineAuthenticationAvailability($database),
+            );
+            $authorizer = $this->permissionAuthorizer($database);
+            $middleware = new StaffShortcutsMiddleware(
+                $viewerResolver,
+                $authorizer,
+                $this->basePath($config),
+            );
+            $decorated = $middleware->process(
+                $request,
+                new CallableRequestHandler(static fn (Request $_request): Response => $response),
+            );
+            if (!$hasAdminNavigation) {
+                return $decorated;
+            }
+
+            $actorId = $viewerResolver->resolve($request);
+            $navigation = ProfileHtml::adminNavigationFallback(
+                $actorId,
+                $authorizer,
+                $this->basePath($config),
+            );
+            $content = $decorated->body();
+            $content = preg_replace_callback(
+                '/(<div\b(?=[^>]*\bdata-acp-navigation-list\b)(?=[^>]*\baria-busy="true")[^>]*>)(?:<p\b[^>]*>.*?<\/p>)?(?:<div\b[^>]*class="acp-app-nav-skeleton"[^>]*>.*?<\/div>)?<\/div>/s',
+                static function (array $match) use ($navigation): string {
+                    $rendered = $navigation !== ''
+                        ? $navigation
+                        : '<p class="acp-app-nav-loading" role="status">Yönetim menüsü bu hesap için kullanılamıyor.</p>';
+                    $opening = preg_replace('/\baria-busy="true"/', 'aria-busy="false" data-acp-navigation-fallback="true"', $match[1]) ?? $match[1];
+                    return $opening . $rendered . '</div>';
+                },
+                $content,
+                1,
+            ) ?? $content;
+            if ($content !== $decorated->body() && $navigation !== '') {
+                $content = preg_replace_callback(
+                    '/<input\b(?=[^>]*\bdata-acp-navigation-search\b)[^>]*>/i',
+                    static fn (array $match): string => preg_replace('/\sdisabled(?:="disabled")?/i', '', $match[0]) ?? $match[0],
+                    $content,
+                    1,
+                ) ?? $content;
+            }
+
+            return new Response($content, $decorated->status(), $decorated->headers());
+        } catch (Throwable $failure) {
+            // An auxiliary navigation lookup must not break a sibling page or
+            // leave previously rendered actor-specific links in its response.
+            error_log('Forwext global staff shortcut decoration unavailable (' . $failure::class . ').');
+            return StaffShortcutsMiddleware::failClosed($response);
+        }
     }
 
     private function permissionAuthorizer(DatabaseConnection $database): PermissionAuthorizer
@@ -3292,214 +3869,51 @@ final readonly class WebApplicationFactory
             $config->requireInt('registration.email_verification_ttl_seconds'),
         );
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
-    private function authCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
+    private function csrfMiddleware(ConfigRepository $config, string $purpose, ?string $context = null): CsrfMiddleware
     {
-        return $this->csrfMiddleware($config, 'auth-entry', 'forwext.csrf.auth-entry.v1');
-    }
-
-    private function accountSessionCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'account-session', 'forwext.csrf.account-session.v1');
-    }
-
-    private function forumCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'forum-write', 'forwext.csrf.forum-write.v1');
-    }
-
-    private function freshnessCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'thread-freshness', 'forwext.csrf.thread-freshness.v1');
-    }
-
-    private function minecraftServerCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'minecraft-server', 'forwext.csrf.minecraft-server.v1');
-    }
-
-    private function contentManagerCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'content-manager', 'forwext.csrf.content-manager.v1');
-    }
-
-    private function spellcheckDictionaryCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'spellcheck-dictionary', 'forwext.csrf.spellcheck-dictionary.v1');
-    }
-
-    private function profileUrlCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'profile-url', 'forwext.csrf.profile-url.v1');
-    }
-
-    private function attachmentCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'attachment', 'forwext.csrf.attachment.v1');
-    }
-
-    private function supportCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'support-ticket', 'forwext.csrf.support-ticket.v1');
-    }
-
-    private function bugCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'bug-report', 'forwext.csrf.bug-report.v1');
-    }
-
-    private function faqCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'faq', 'forwext.csrf.faq.v1');
-    }
-
-    private function portfolioCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'portfolio', 'forwext.csrf.portfolio.v1');
-    }
-
-    private function groupCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'groups', 'forwext.csrf.groups.v1');
-    }
-
-    private function referralCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'referral', 'forwext.csrf.referral.v1');
-    }
-
-    private function giveawayCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'giveaway', 'forwext.csrf.giveaway.v1');
-    }
-
-    private function easterEggCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'easteregg', 'forwext.csrf.easteregg.v1');
-    }
-
-    private function trophyCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'trophy', 'forwext.csrf.trophy.v1');
-    }
-
-    private function rewardCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'reward', 'forwext.csrf.reward.v1');
-    }
-
-    private function promotionCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'promotion', 'forwext.csrf.promotion.v1');
-    }
-
-    private function marketplaceCategoryCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'marketplace-category', 'forwext.csrf.marketplace-category.v1');
-    }
-
-    private function marketplaceCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'marketplace', 'forwext.csrf.marketplace.v1');
-    }
-
-    private function paymentCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'payment', 'forwext.csrf.payment.v1');
-    }
-
-    private function subscriptionCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'subscription', 'forwext.csrf.subscription.v1');
-    }
-
-    private function advertisingCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'advertising', 'forwext.csrf.advertising.v1');
-    }
-
-    private function publicNavigationCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'public-navigation', 'forwext.csrf.public-navigation.v1');
-    }
-
-    private function adminCommunityCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'admin-community', 'forwext.csrf.admin-community.v1');
-    }
-
-    private function adminNavigationCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'admin-navigation', 'forwext.csrf.admin-navigation.v1');
-    }
-
-    private function moduleManagerCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'module-manager', 'forwext.csrf.module-manager.v1');
-    }
-
-    private function systemIntegrationCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'system-integration', 'forwext.csrf.system-integration.v1');
-    }
-
-    private function systemOperationsCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'system-operations', 'forwext.csrf.system-operations.v1');
-    }
-
-    private function themeCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'theme-management', 'forwext.csrf.theme-management.v1');
-    }
-
-    private function layoutBuilderCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'layout-builder', 'forwext.csrf.layout-builder.v1');
-    }
-
-    private function analyticsReportCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'analytics-report', 'forwext.csrf.analytics-report.v1');
-    }
-
-    private function interactionCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'interaction', 'forwext.csrf.interaction.v1');
-    }
-
-    private function conversationCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'conversation', 'forwext.csrf.conversation.v1');
-    }
-
-    private function profileActivityCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'profile-activity', 'forwext.csrf.profile-activity.v1');
-    }
-
-    private function profileSettingsCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'profile-settings', 'forwext.csrf.profile-settings.v1');
-    }
-
-    private function accountPreferencesCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'account-preferences', 'forwext.csrf.account-preferences.v1');
-    }
-
-    private function notificationInboxCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'notification-inbox', 'forwext.csrf.notification-inbox.v1');
-    }
-
-    private function notificationSoundCsrfMiddleware(ConfigRepository $config): CsrfMiddleware
-    {
-        return $this->csrfMiddleware($config, 'notification-sound', 'forwext.csrf.notification-sound.v1');
-    }
-
-    private function csrfMiddleware(ConfigRepository $config, string $purpose, string $context): CsrfMiddleware
-    {
+        $context ??= 'forwext.csrf.' . $purpose . '.v1';
         $derived = hash_hmac('sha256', $context, $this->masterKey($config)->bytesForCrypto(), true);
         return new CsrfMiddleware(
             new CsrfTokenManager(SecretKey::fromBase64(base64_encode($derived)), $config->requireInt('http_security.csrf.token_ttl_seconds')),
@@ -3621,6 +4035,51 @@ final readonly class WebApplicationFactory
         $path = parse_url($canonicalUrl, PHP_URL_PATH);
         if ($path === false) throw new RuntimeException('Canonical URL path is invalid.');
         return new BasePath(is_string($path) ? rtrim($path, '/') : '');
+    }
+
+    private function paymentProviderRegistry(ConfigRepository $config,SecretStore $secrets):PaymentProviderRegistry
+    {
+        $providers=[];
+        $canonical=$config->get('routing.canonical_url');
+        $stripeKey=$secrets->get('payments.stripe.secret_key');
+        $stripeWebhook=$secrets->get('payments.stripe.webhook_secret');
+        if($config->get('payments.stripe.enabled',false)===true
+            &&is_string($canonical)&&is_string($stripeKey)&&$stripeKey!==''
+            &&is_string($stripeWebhook)&&$stripeWebhook!==''){
+            $providers[]=new StripeCheckoutProvider($stripeKey,$stripeWebhook,$canonical);
+        }
+        $paypalId=$secrets->get('payments.paypal.client_id');
+        $paypalSecret=$secrets->get('payments.paypal.client_secret');
+        $paypalWebhook=$secrets->get('payments.paypal.webhook_id');
+        if($config->get('payments.paypal.enabled',false)===true
+            &&is_string($canonical)&&is_string($paypalId)&&$paypalId!==''
+            &&is_string($paypalSecret)&&$paypalSecret!==''&&is_string($paypalWebhook)&&$paypalWebhook!==''){
+            $providers[]=new PayPalCheckoutProvider(
+                $paypalId,$paypalSecret,$paypalWebhook,$canonical,$config->get('payments.paypal.test_mode',true)===true
+            );
+        }
+        $iyzicoApiKey=$secrets->get('payments.iyzico.api_key');
+        $iyzicoSecret=$secrets->get('payments.iyzico.secret_key');
+        if($config->get('payments.iyzico.enabled',false)===true
+            &&is_string($canonical)&&is_string($iyzicoApiKey)&&$iyzicoApiKey!==''
+            &&is_string($iyzicoSecret)&&$iyzicoSecret!==''){
+            $providers[]=new IyzicoCheckoutProvider(
+                $iyzicoApiKey,$iyzicoSecret,$canonical,$config->get('payments.iyzico.test_mode',true)===true
+            );
+        }
+        $paytrMerchantId=$secrets->get('payments.paytr.merchant_id');
+        $paytrMerchantKey=$secrets->get('payments.paytr.merchant_key');
+        $paytrMerchantSalt=$secrets->get('payments.paytr.merchant_salt');
+        if($config->get('payments.paytr.enabled',false)===true
+            &&is_string($canonical)&&is_string($paytrMerchantId)&&$paytrMerchantId!==''
+            &&is_string($paytrMerchantKey)&&$paytrMerchantKey!==''
+            &&is_string($paytrMerchantSalt)&&$paytrMerchantSalt!==''){
+            $providers[]=new PayTrCheckoutProvider(
+                $paytrMerchantId,$paytrMerchantKey,$paytrMerchantSalt,$canonical,
+                $config->get('payments.paytr.test_mode',true)===true
+            );
+        }
+        return new PaymentProviderRegistry($providers);
     }
 
     private function projectPath(string $path): string

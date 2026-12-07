@@ -7,6 +7,7 @@ namespace Forwext\App\Web\Profile;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\Core\Http\HttpMethod;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -21,6 +22,7 @@ final readonly class ProfileUrlSettingsHandler implements RequestHandlerInterfac
         private ProfileUrlService $urls,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -79,6 +81,7 @@ final readonly class ProfileUrlSettingsHandler implements RequestHandlerInterfac
             $this->basePath,
             authenticated: true,
             viewerId: $viewerId->value(),
+            staffAuthorizer: $this->staffAuthorizer,
         ))
             ->withHeader('Cache-Control', 'private, no-store');
     }

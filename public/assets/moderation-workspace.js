@@ -7,6 +7,12 @@
       return;
     }
 
+    const confirmation = form.dataset.confirm;
+    if (confirmation && !window.confirm(confirmation)) {
+      event.preventDefault();
+      return;
+    }
+
     event.preventDefault();
     const submitter = form.querySelector('button[type="submit"]');
     if (submitter instanceof HTMLButtonElement) {
@@ -20,7 +26,11 @@
           body.append(key, value);
         }
       }
-      const response = await fetch(form.action, {
+      const actionUrl = form.getAttribute('action');
+      if (!actionUrl) {
+        throw new Error('Moderation form action is missing');
+      }
+      const response = await fetch(actionUrl, {
         method: 'POST',
         credentials: 'same-origin',
         headers: {

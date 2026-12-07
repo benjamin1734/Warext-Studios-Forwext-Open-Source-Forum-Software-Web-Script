@@ -19,7 +19,7 @@ use InvalidArgumentException;
 
 final readonly class ThemeService
 {
-    private const MANAGE_PERMISSION = 'appearance.manage';
+    private const MANAGE_PERMISSION = 'appearance.theme.manage';
     private const ADVANCED_PERMISSION = 'appearance.advanced';
 
     public function __construct(

@@ -51,69 +51,172 @@ final readonly class AdminNavigationRegistry
                 'admin.users',
                 'Kullanıcı Yönetimi',
                 'Kullanıcı arama, hesap geçmişi ve doğrudan grup/rol atamaları.',
-                AdminNavigationSection::ModerationSupport,
+                AdminNavigationSection::UsersAccess,
                 '/admin/users',
-                ['acp.manage'],
+                ['acp.users.manage'],
                 ['user', 'kullanıcı', 'account', 'group', 'role', 'history'],
             ),
             new AdminNavigationItem(
                 'admin.access',
                 'Gruplar, Roller ve Yetkiler',
-                'User groups, staff/custom roles, role banner görünümü ve permission analyzer.',
-                AdminNavigationSection::ModerationSupport,
+                'Üye grupları, ekip rolleri, profil rozetleri ve yetki denetimi.',
+                AdminNavigationSection::UsersAccess,
                 '/admin/access',
-                ['acp.manage'],
+                ['acp.permissions.manage'],
                 ['group', 'role', 'banner', 'permission', 'analyzer', 'yetki'],
             ),
             new AdminNavigationItem(
                 'admin.forums',
-                'Forum ve Node Yönetimi',
-                'Kategori, forum, page/link node hiyerarşisi ve forum davranış ayarları.',
-                AdminNavigationSection::ModerationSupport,
+                'Forum Yapısı',
+                'Kategori, forum, sayfa ve bağlantıları düzenle; forum ayarlarını yönet.',
+                AdminNavigationSection::ForumContent,
                 '/admin/forums',
-                ['acp.manage'],
+                ['acp.forums.manage'],
                 ['forum', 'node', 'category', 'visibility', 'approval'],
+            ),
+            new AdminNavigationItem(
+                'admin.tags',
+                'Etiketler ve SEO',
+                'Forum etiketlerini ekle ve düzenle; arama sonucu başlıklarını, açıklamaları ve rehber içeriklerini yönet.',
+                AdminNavigationSection::ForumContent,
+                '/admin/tags',
+                ['acp.forums.manage'],
+                ['tag', 'etiket', 'seo', 'arama motoru', 'index'],
             ),
             new AdminNavigationItem(
                 'admin.content',
                 'İçerik Yönetimi',
-                'Thread/post özetleri, approval queue, content manager ve freshness araçları.',
-                AdminNavigationSection::ModerationSupport,
+                'Konuları ve mesajları incele; onay bekleyen içerikleri ve güncellik durumunu yönet.',
+                AdminNavigationSection::ForumContent,
                 '/admin/content',
-                ['acp.manage'],
+                ['acp.content.view'],
                 ['content', 'thread', 'post', 'approval', 'freshness'],
             ),
             new AdminNavigationItem(
+                'admin.content.manager',
+                'Kullanıcı içerik yöneticisi',
+                'İzin kapsamındaki konu ve mesaj işlemlerini önizle, kuyruğa al ve takip et.',
+                AdminNavigationSection::ForumContent,
+                '/content-manager',
+                ['content_manager.execute'],
+                ['bulk', 'toplu işlem', 'content manager', 'içerik yöneticisi'],
+            ),
+            new AdminNavigationItem(
+                'admin.faq',
+                'SSS ve yardım içeriği',
+                'Yardım merkezi kategorilerini, makaleleri ve destek taslaklarını yönet.',
+                AdminNavigationSection::ForumContent,
+                '/faq/manage',
+                ['faq.manage'],
+                ['faq', 'sss', 'yardım merkezi', 'bilgi tabanı', 'destek taslakları'],
+            ),
+            new AdminNavigationItem(
                 'admin.moderation',
-                'Moderasyon Çalışma Alanı',
-                'Raporlar, onay kuyruğu, disiplin, anti-abuse, görevler ve bağımsız denetim.',
-                AdminNavigationSection::ModerationSupport,
+                'Moderasyon Özeti',
+                'Rapor, uyarı ve denetim sayılarını görüntüle; işlemleri ilgili moderasyon ekranlarında aç.',
+                AdminNavigationSection::Moderation,
                 '/admin/moderation',
-                ['acp.manage'],
-                ['report', 'approval', 'warning', 'ban', 'audit', 'oversight', 'abuse', 'görev'],
+                ['acp.moderation.view'],
+                ['report', 'approval', 'warning', 'ban', 'audit', 'oversight', 'abuse', 'görev', 'özet', 'summary'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.workspace',
+                'Moderasyon çalışma alanı',
+                'Raporları, onay kuyruğunu ve moderasyon görevlerini tek çalışma alanında aç.',
+                AdminNavigationSection::Moderation,
+                '/moderation',
+                ['moderation.access'],
+                ['moderasyon', 'rapor', 'görev', 'iş kuyruğu'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.approvals',
+                'Onay kuyruğu',
+                'Onay bekleyen konu ve içerikleri incele.',
+                AdminNavigationSection::Moderation,
+                '/moderation/approval',
+                ['moderation.manage'],
+                ['onay', 'approval', 'kuyruk', 'bekleyen içerik'],
+                ['moderation.access'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.freshness',
+                'Konu güncellik incelemeleri',
+                'Güncellik eşiğine ulaşan konuları ve bakım kuyruğunu incele.',
+                AdminNavigationSection::Moderation,
+                '/moderation/freshness',
+                ['forum.thread.freshness.review'],
+                ['freshness', 'stale', 'konu güncelliği', 'bakım kuyruğu'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.freshness.policy',
+                'Konu güncellik politikaları',
+                'Forum bazında otomatik güncellik ve moderatör inceleme eşiklerini ayarla.',
+                AdminNavigationSection::Moderation,
+                '/moderation/freshness/policy',
+                ['forum.thread.freshness.manage_policy'],
+                ['freshness policy', 'güncellik politikası', 'stale eşikleri'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.discipline',
+                'Uyarılar ve kısıtlamalar',
+                'Üyelere ait uyarı, kısıtlama ve yasaklama kayıtlarını yönet.',
+                AdminNavigationSection::Moderation,
+                '/moderation/discipline',
+                ['moderation.discipline.view'],
+                ['disiplin', 'uyarı', 'yasak', 'kısıtlama'],
+                ['moderation.access'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.abuse',
+                'Spam ve kötüye kullanım',
+                'Otomatik koruma kurallarını ve kötüye kullanım olaylarını incele.',
+                AdminNavigationSection::Moderation,
+                '/moderation/abuse',
+                ['moderation.abuse.view'],
+                ['spam', 'anti-abuse', 'kötüye kullanım', 'koruma'],
+                ['moderation.access'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.audit',
+                'Moderasyon denetim kayıtları',
+                'Yetkili işlemlerinin denetim akışını görüntüle.',
+                AdminNavigationSection::Moderation,
+                '/moderation/audit',
+                ['audit.view'],
+                ['audit', 'denetim', 'işlem geçmişi'],
+            ),
+            new AdminNavigationItem(
+                'admin.moderation.oversight',
+                'Bağımsız moderasyon denetimi',
+                'Denetim vakalarını ve inceleme bayraklarını yönet.',
+                AdminNavigationSection::Moderation,
+                '/moderation/oversight',
+                ['audit.view'],
+                ['bağımsız denetim', 'oversight', 'vaka', 'inceleme'],
             ),
             new AdminNavigationItem(
                 'admin.support',
                 'Destek Talepleri',
-                'Aktif destek kuyruğu, atamalar, SLA ve personel raporlaması.',
-                AdminNavigationSection::ModerationSupport,
-                '/support/staff',
+                'Açık destek taleplerini, sorumlu atamalarını ve yanıt sürelerini takip et.',
+                AdminNavigationSection::Support,
+                '/admin/support',
                 ['support.ticket.view_all'],
                 ['ticket', 'destek', 'sla', 'talep', 'assignment'],
+                ['acp.access', 'support.ticket.management_team'],
             ),
             new AdminNavigationItem(
                 'admin.bugs',
                 'Hata Bildirimleri',
-                'Hata kuyruğu, atama, duplicate yönetimi, export ve audit görünümü.',
-                AdminNavigationSection::ModerationSupport,
+                'Hata kayıtlarını sınıflandır, sorumlu ata ve tekrar eden bildirimleri birleştir.',
+                AdminNavigationSection::Support,
                 '/bugs/staff',
                 ['bug.report.view_all'],
                 ['bug', 'hata', 'duplicate', 'severity', 'report'],
             ),
             new AdminNavigationItem(
                 'admin.marketplace.categories',
-                'Marketplace Kategorileri',
-                'Marketplace kategori, alt kategori ve custom field yapılandırması.',
+                'Pazar yeri kategorileri',
+                'İlan kategorilerini, alt kategorileri ve ek alanları yapılandır.',
                 AdminNavigationSection::Commerce,
                 '/admin/marketplace/categories',
                 ['marketplace.category.manage'],
@@ -122,7 +225,7 @@ final readonly class AdminNavigationRegistry
             new AdminNavigationItem(
                 'admin.payments',
                 'Ödemeler',
-                'Ödeme denemeleri, provider durumu ve yetkili refund işlemleri.',
+                'Ödeme denemelerini ve sağlayıcı durumunu izle; yetkili iadeleri yönet.',
                 AdminNavigationSection::Commerce,
                 '/admin/payments',
                 ['payment.manage'],
@@ -130,8 +233,8 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.subscriptions',
-                'Abonelikler ve User Upgrades',
-                'Planlar, süreler, rol/yetki bağları, grant, renewal ve expiry yönetimi.',
+                'Abonelikler ve Üyelik Yükseltmeleri',
+                'Üyelik planlarını, sürelerini, rol bağlantılarını, yenileme ve bitiş tarihlerini yönet.',
                 AdminNavigationSection::Commerce,
                 '/admin/subscriptions',
                 ['subscription.manage_all'],
@@ -139,8 +242,8 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.advertising',
-                'Reklam ve Notice',
-                'Placement, hedefleme, kampanya, notice ve performans görünümü.',
+                'Reklamlar ve Duyurular',
+                'Reklam alanlarını, hedeflemeyi, kampanyaları ve duyuru performansını yönet.',
                 AdminNavigationSection::Commerce,
                 '/admin/advertising',
                 ['ads.manage', 'notice.manage'],
@@ -148,7 +251,7 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.analytics',
-                'Forum Analytics',
+                'Forum İstatistikleri',
                 'Forum büyümesi, aktif kullanıcılar, içerik ve ana forum metrikleri.',
                 AdminNavigationSection::Analytics,
                 '/admin/analytics',
@@ -157,8 +260,8 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.analytics.content',
-                'İçerik ve Engagement',
-                'İçerik performansı, etkileşimler ve arama davranışı analizleri.',
+                'İçerik ve Etkileşim',
+                'İçerik performansını, tepkileri ve arama kullanımını incele.',
                 AdminNavigationSection::Analytics,
                 '/admin/analytics/content',
                 ['analytics.view_site', 'analytics.view_content'],
@@ -176,7 +279,7 @@ final readonly class AdminNavigationRegistry
             new AdminNavigationItem(
                 'admin.analytics.commerce',
                 'Ticaret Analizleri',
-                'Marketplace, gelir, referral ve kampanya dönüşüm metrikleri.',
+                'Pazar yeri, gelir, yönlendirme ve kampanya dönüşüm verilerini incele.',
                 AdminNavigationSection::Analytics,
                 '/admin/analytics/commerce',
                 ['analytics.view_site', 'analytics.view_commerce'],
@@ -184,8 +287,8 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.analytics.reports',
-                'Rapor Builder',
-                'Filtrelenebilir, kaydedilebilir ve yetki kontrollü analytics raporları.',
+                'Rapor Oluşturucu',
+                'Filtrelenebilir ve kaydedilebilir istatistik raporları hazırla.',
                 AdminNavigationSection::Analytics,
                 '/admin/analytics/reports',
                 ['analytics.view_site', 'analytics.report.use'],
@@ -193,17 +296,17 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.navigation',
-                'Navigasyon Yönetimi',
-                'Ana navigasyon bağlantıları, sıralama, hedef kitle, görünürlük ve özel bağlantılar.',
+                'Gezinme menüsü yönetimi',
+                'Ana menü bağlantılarını, sıralamayı, hedef kitleyi, görünürlüğü ve özel bağlantıları yönet.',
                 AdminNavigationSection::Appearance,
                 '/admin/navigation',
-                ['acp.manage'],
+                ['acp.navigation.manage'],
                 ['navigation', 'navigasyon', 'menu', 'menü', 'link', 'navbar'],
             ),
             new AdminNavigationItem(
                 'admin.appearance',
-                'Appearance Studio',
-                'Basit/Gelişmiş görünüm, güvenli presetler, arama, preview ve setup assistant.',
+                'Görünüm Stüdyosu',
+                'Hazır tasarım ayarlarını ara, önizle ve görünümü adım adım düzenle.',
                 AdminNavigationSection::Appearance,
                 '/admin/appearance',
                 ['appearance.manage'],
@@ -212,16 +315,25 @@ final readonly class AdminNavigationRegistry
             new AdminNavigationItem(
                 'admin.themes',
                 'Tema, Şablon ve Dil',
-                'Base/child theme, staging, phrase, custom CSS/JS, diff ve revision yönetimi.',
+                'Temaları, metinleri ve özel CSS/JavaScript kodlarını sürümleyerek düzenle.',
                 AdminNavigationSection::Appearance,
                 '/admin/appearance/themes',
-                ['appearance.manage'],
+                ['appearance.theme.manage'],
                 ['theme', 'tema', 'template', 'şablon', 'language', 'phrase', 'css'],
             ),
             new AdminNavigationItem(
+                'admin.appearance.background',
+                'Arka plan görseli',
+                'Site genelindeki arka plan görselini yükle, değiştir veya kaldır.',
+                AdminNavigationSection::Appearance,
+                '/admin/appearance/background',
+                ['appearance.manage'],
+                ['background', 'arka plan', 'görsel', 'kapak'],
+            ),
+            new AdminNavigationItem(
                 'admin.layout',
-                'Layout Builder',
-                'Widget slotları, device/audience koşulları, taslak ve yayınlanan layout.',
+                'Sayfa Düzeni Tasarımcısı',
+                'Bileşenleri sayfa alanlarına yerleştir; cihaz ve hedef kitleye göre önizle.',
                 AdminNavigationSection::Appearance,
                 '/admin/appearance/layout',
                 ['appearance.manage'],
@@ -229,9 +341,9 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.modules',
-                'First-party Modüller',
-                'Enabled/disabled/uninstalled lifecycle, dependency graph, scoped settings ve keep/delete data politikası.',
-                AdminNavigationSection::Community,
+                'Forwext Modülleri',
+                'Modülleri etkinleştir, ayarlarını yönet ve kaldırırken verilerin nasıl ele alınacağını seç.',
+                AdminNavigationSection::System,
                 '/admin/modules',
                 ['module.manage'],
                 ['module', 'modül', 'lifecycle', 'dependency', 'conflict', 'uninstall', 'scope'],
@@ -239,7 +351,7 @@ final readonly class AdminNavigationRegistry
             new AdminNavigationItem(
                 'admin.integrations',
                 'Sistem ve Entegrasyonlar',
-                'Mail, OAuth, Turnstile, AI, storage, cache, queue, search, realtime, API/webhook hazırlığı ve secret yönetimi.',
+                'E-posta, OAuth, bot koruması, yapay zekâ, dosya saklama, önbellek, arama, API ve webhook ayarları.',
                 AdminNavigationSection::System,
                 '/admin/integrations',
                 ['integration.manage'],
@@ -248,7 +360,7 @@ final readonly class AdminNavigationRegistry
             new AdminNavigationItem(
                 'admin.system.operations',
                 'Sistem Operasyon Merkezi',
-                'Health/capabilities, logs, failed jobs, cron, integrity, backups, maintenance ve repair araçları.',
+                'Sistem sağlığını, kayıtları, zamanlanmış işleri, bütünlük denetimini, yedekleri ve onarımı yönet.',
                 AdminNavigationSection::System,
                 '/admin/system/operations',
                 [
@@ -263,26 +375,35 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.rewards',
-                'Ödül Provider Sistemi',
-                'Ortak reward tanımları, provider hedefleri, binding ve retry işlemleri.',
-                AdminNavigationSection::Community,
+                'Ödül Sağlayıcıları',
+                'Ödül türlerini ve sağlayıcı bağlantılarını tanımla; başarısız işlemleri yeniden dene.',
+                AdminNavigationSection::Commerce,
                 '/admin/rewards',
                 ['reward.manage'],
                 ['reward', 'ödül', 'provider', 'grant', 'binding'],
             ),
             new AdminNavigationItem(
+                'admin.referrals',
+                'Referans kampanyaları',
+                'Davet kampanyalarını, hak edişleri ve risk inceleme kuyruğunu yönet.',
+                AdminNavigationSection::Commerce,
+                '/referrals/manage',
+                ['referral.manage'],
+                ['referans', 'davet', 'campaign', 'anti-fraud', 'attribution'],
+            ),
+            new AdminNavigationItem(
                 'admin.promotions',
-                'User Promotions',
-                'Kural bazlı otomatik kullanıcı yükseltmeleri ve ödül bağları.',
-                AdminNavigationSection::Community,
+                'Kullanıcı Terfileri',
+                'Kurallara göre üyelik grubu yükseltmelerini ve ödül atamalarını otomatikleştir.',
+                AdminNavigationSection::UsersAccess,
                 '/admin/promotions',
                 ['promotion.manage'],
                 ['promotion', 'terfi', 'otomatik', 'rule', 'reward'],
             ),
             new AdminNavigationItem(
                 'admin.trophies',
-                'Trophy, Rozet ve Başarım',
-                'Kural tabanlı trophy tanımları, değerlendirme ve manuel award araçları.',
+                'Kupalar, Rozetler ve Başarımlar',
+                'Başarım kurallarını tanımla, değerlendir ve gerektiğinde üyeye elle ver.',
                 AdminNavigationSection::Community,
                 '/admin/trophies',
                 ['trophy.manage', 'trophy.award'],
@@ -290,12 +411,21 @@ final readonly class AdminNavigationRegistry
             ),
             new AdminNavigationItem(
                 'admin.easter-eggs',
-                'Easter Egg',
-                'Tetikleyici, tarih, route, grup görünürlüğü ve güvenli global kapatma.',
+                'Sürpriz İçerikler',
+                'Sürpriz içeriklerin tetikleyicilerini, tarihlerini ve hangi üyelere görüneceğini ayarla.',
                 AdminNavigationSection::Community,
                 '/admin/easter-eggs',
                 ['easteregg.manage'],
                 ['easter egg', 'trigger', 'route', 'badge', 'animation'],
+            ),
+            new AdminNavigationItem(
+                'admin.giveaways',
+                'Çekiliş yönetimi',
+                'Çekilişleri, katılım koşullarını, kazanan seçimini ve kanıt kayıtlarını yönet.',
+                AdminNavigationSection::Community,
+                '/giveaways/manage',
+                ['giveaway.manage', 'giveaway.create'],
+                ['çekiliş', 'giveaway', 'kazanan', 'ödül'],
             ),
         ]);
     }
@@ -327,10 +457,29 @@ final readonly class AdminNavigationRegistry
     }
 
     /** @return list<AdminNavigationItem> */
+    public function visibleAdminItems(EntityId $actor): array
+    {
+        return array_values(array_filter(
+            $this->items,
+            fn (AdminNavigationItem $item): bool => $this->isAdminPath($item)
+                && $this->isAccessible($actor, $item),
+        ));
+    }
+
+    /** @return list<AdminNavigationItem> */
     public function search(EntityId $actor, string $query): array
     {
         return array_values(array_filter(
             $this->visible($actor),
+            static fn (AdminNavigationItem $item): bool => $item->matches($query),
+        ));
+    }
+
+    /** @return list<AdminNavigationItem> */
+    public function searchAdminItems(EntityId $actor, string $query): array
+    {
+        return array_values(array_filter(
+            $this->visibleAdminItems($actor),
             static fn (AdminNavigationItem $item): bool => $item->matches($query),
         ));
     }
@@ -340,6 +489,15 @@ final readonly class AdminNavigationRegistry
         $item = $this->find($key);
 
         return $item !== null && $this->isAccessible($actor, $item) ? $item : null;
+    }
+
+    public function accessibleAdminItem(EntityId $actor, string $key): ?AdminNavigationItem
+    {
+        $item = $this->find($key);
+
+        return $item !== null && $this->isAdminPath($item) && $this->isAccessible($actor, $item)
+            ? $item
+            : null;
     }
 
     public function find(string $key): ?AdminNavigationItem
@@ -353,8 +511,61 @@ final readonly class AdminNavigationRegistry
         return null;
     }
 
+    /**
+     * Resolves the most specific ACP navigation entry that owns a request path.
+     * Child routes inherit the same feature permission as their parent page.
+     */
+    public function forPath(string $path): ?AdminNavigationItem
+    {
+        if ($path === '/admin/sidebar-navigation') {
+            $path = '/admin/navigation';
+        }
+        if ($path === '/admin' || $path === '/admin/') {
+            return null;
+        }
+        $match = null;
+        foreach ($this->items as $item) {
+            if ($path !== $item->path && !str_starts_with($path, rtrim($item->path, '/') . '/')) {
+                continue;
+            }
+            if ($match === null || strlen($item->path) > strlen($match->path)) {
+                $match = $item;
+            }
+        }
+
+        return $match;
+    }
+
+    public function hasAccessibleItems(EntityId $actor): bool
+    {
+        foreach ($this->items as $item) {
+            if ($this->isAccessible($actor, $item)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Returns true only when the actor can open at least one ACP module. */
+    public function hasAccessibleAdminItems(EntityId $actor): bool
+    {
+        return $this->visibleAdminItems($actor) !== [];
+    }
+
+    public function allowsItem(EntityId $actor, AdminNavigationItem $item): bool
+    {
+        return $this->isAccessible($actor, $item);
+    }
+
     private function isAccessible(EntityId $actor, AdminNavigationItem $item): bool
     {
+        foreach ($item->requiredAllPermissions as $permission) {
+            if (!$this->authorizer->allows($actor, PermissionKey::fromString($permission))) {
+                return false;
+            }
+        }
+
         foreach ($item->requiredAnyPermissions as $permission) {
             if ($this->authorizer->allows($actor, PermissionKey::fromString($permission))) {
                 return true;
@@ -363,4 +574,10 @@ final readonly class AdminNavigationRegistry
 
         return false;
     }
+
+    private function isAdminPath(AdminNavigationItem $item): bool
+    {
+        return str_starts_with($item->path, '/admin/');
+    }
 }
+

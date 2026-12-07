@@ -37,7 +37,7 @@ final readonly class GdAttachmentThumbnailGenerator implements AttachmentThumbna
         $height = max(1, (int) floor($inspection->imageHeight * $ratio));
         $thumbnail = imagecreatetruecolor($width, $height);
         if ($thumbnail === false) {
-            imagedestroy($source);
+            unset($source);
             throw new RuntimeException('Attachment thumbnail canvas could not be created.');
         }
 
@@ -61,9 +61,9 @@ final readonly class GdAttachmentThumbnailGenerator implements AttachmentThumbna
             $inspection->imageWidth,
             $inspection->imageHeight,
         );
-        imagedestroy($source);
+        unset($source);
         if (!$resampled) {
-            imagedestroy($thumbnail);
+            unset($thumbnail);
             throw new RuntimeException('Attachment thumbnail could not be resampled.');
         }
 
@@ -72,7 +72,7 @@ final readonly class GdAttachmentThumbnailGenerator implements AttachmentThumbna
             ? (function_exists('imagepng') && imagepng($thumbnail, null, 6))
             : (function_exists('imagejpeg') && imagejpeg($thumbnail, null, 82));
         $contents = ob_get_clean();
-        imagedestroy($thumbnail);
+        unset($thumbnail);
         if (!$written || !is_string($contents) || $contents === '') {
             throw new RuntimeException('Attachment thumbnail encoding failed.');
         }

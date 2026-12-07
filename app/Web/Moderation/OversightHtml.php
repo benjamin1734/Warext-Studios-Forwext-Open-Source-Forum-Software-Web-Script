@@ -21,6 +21,7 @@ final class OversightHtml
         BasePath $basePath,
         OversightCapabilities $capabilities,
         array $reviewers = [],
+        bool $canViewWorkspace = true,
     ): string {
         $verification = $overview->verification === null
             ? '<p><a href="' . self::e($basePath->prepend('/moderation/oversight?verify=1')) . '">Tüm hash zincirini doğrula</a></p>'
@@ -63,7 +64,7 @@ final class OversightHtml
         $content = '<section class="moderation-subpage discovery-page"><header class="surface-head moderation-subpage-head"><div>'
             . '<span class="forum-eyebrow">DENETİM</span><h1>Bağımsız Moderasyon Denetimi</h1>'
             . '<p>Append-only hash zinciri, review case ve anomaly flag kayıtlarını incele.</p></div></header>'
-            . ModerationNavigationHtml::render($basePath, 'oversight', true)
+            . ModerationNavigationHtml::render($basePath, 'oversight', true, canViewWorkspace: $canViewWorkspace)
             . '<section class="surface-panel oversight-reviewer-panel"><header><div><h2>Denetçi havuzu</h2>'
             . '<p>Etkin audit.review yetkisi gerçek permission çözümlemesiyle hesaplanır.</p></div><span>'
             . count($reviewers) . '</span></header><div class="oversight-reviewer-grid">' . $reviewerRows . '</div></section>'
@@ -76,13 +77,14 @@ final class OversightHtml
             . count($overview->flags) . '</span></header><div class="moderation-list">' . $flags . '</div></section>'
             . $script . '</section>';
 
-        return ProfileHtml::page('Bağımsız Moderasyon Denetimi', $content, $basePath, authenticated: true);
+        return ProfileHtml::page('Bağımsız Moderasyon Denetimi', $content, $basePath, breadcrumbs: $canViewWorkspace ? \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon', '/moderation', 'Bağımsız denetim') : null, authenticated: true);
     }
 
     public static function caseDetail(
         OversightCaseDetail $detail,
         BasePath $basePath,
         OversightCapabilities $capabilities,
+        bool $canViewWorkspace = true,
     ): string {
         $case = $detail->case;
         $source = $detail->source;
@@ -106,7 +108,7 @@ final class OversightHtml
             . '<span class="forum-eyebrow">BAĞIMSIZ DENETİM · VAKA</span><h1>' . self::e($case->summary) . '</h1>'
             . '<p>Vaka kimliği ' . self::e($case->caseId->value()) . ' · ' . self::e($state) . '</p></div>'
             . '<a class="fx-btn" href="' . self::e($basePath->prepend('/moderation/oversight')) . '">Denetime dön</a></header>'
-            . ModerationNavigationHtml::render($basePath, 'oversight', true)
+            . ModerationNavigationHtml::render($basePath, 'oversight', true, canViewWorkspace: $canViewWorkspace)
             . '<div class="oversight-case-grid"><section class="surface-panel oversight-case-card"><span class="moderation-row-type">VAKA</span>'
             . '<h2>İnceleme kaydı</h2><dl><div><dt>Durum</dt><dd>' . self::e($state) . '</dd></div>'
             . '<div><dt>Açan</dt><dd>' . self::e($case->openedByUserId->value()) . '</dd></div>'
@@ -121,7 +123,7 @@ final class OversightHtml
             . '<script src="' . self::e($basePath->prepend('/assets/moderation-workspace.js')) . '" defer></script>'
             . '</section>';
 
-        return ProfileHtml::page('Denetim vakası', $content, $basePath, authenticated: true);
+        return ProfileHtml::page('Denetim vakası', $content, $basePath, breadcrumbs: $canViewWorkspace ? \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon', '/moderation', 'Denetim vakası') : null, authenticated: true);
     }
 
     private static function entry(OversightEntry $entry, BasePath $basePath, bool $canReview): string

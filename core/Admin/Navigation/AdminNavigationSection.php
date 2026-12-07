@@ -6,7 +6,10 @@ namespace Forwext\Core\Admin\Navigation;
 
 enum AdminNavigationSection: string
 {
-    case ModerationSupport = 'moderation-support';
+    case UsersAccess = 'users-access';
+    case ForumContent = 'forum-content';
+    case Moderation = 'moderation';
+    case Support = 'support';
     case Commerce = 'commerce';
     case Analytics = 'analytics';
     case Appearance = 'appearance';
@@ -16,7 +19,10 @@ enum AdminNavigationSection: string
     public function label(): string
     {
         return match ($this) {
-            self::ModerationSupport => 'Moderasyon ve Destek',
+            self::UsersAccess => 'Kullanıcılar ve Erişim',
+            self::ForumContent => 'Forumlar ve İçerik',
+            self::Moderation => 'Moderasyon',
+            self::Support => 'Destek ve Hata Bildirimleri',
             self::Commerce => 'Ticaret ve Gelir',
             self::Analytics => 'Analiz ve Raporlama',
             self::Appearance => 'Görünüm',
@@ -28,12 +34,15 @@ enum AdminNavigationSection: string
     public function sortOrder(): int
     {
         return match ($this) {
-            self::ModerationSupport => 10,
-            self::Commerce => 20,
-            self::Analytics => 30,
-            self::Appearance => 40,
-            self::Community => 50,
-            self::System => 60,
+            self::UsersAccess => 5,
+            self::ForumContent => 10,
+            self::Moderation => 20,
+            self::Support => 25,
+            self::Commerce => 30,
+            self::Analytics => 40,
+            self::Appearance => 50,
+            self::Community => 60,
+            self::System => 70,
         };
     }
 }

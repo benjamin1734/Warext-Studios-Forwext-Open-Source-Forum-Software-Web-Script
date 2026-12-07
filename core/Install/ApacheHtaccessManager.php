@@ -27,6 +27,8 @@ final readonly class ApacheHtaccessManager
 
     private function ensureRouting(string $block, bool $rootLayout): void
     {
+        $block = rtrim($block, "\r\n");
+
         if (is_link($this->path)) {
             throw new RuntimeException('Managed .htaccess may not be a symbolic link.');
         }
@@ -47,7 +49,7 @@ final readonly class ApacheHtaccessManager
             && $this->hasLegacyRouting($existing)
             && !$this->alreadyHasLegacyForwextRouting($existing, true)
         ) {
-            $suffix = ltrim($existing);
+            $suffix = trim($existing, "\r\n");
             $updated = $block . ($suffix === '' ? '' : PHP_EOL . PHP_EOL . $suffix) . PHP_EOL;
         } elseif ($this->alreadyHasLegacyForwextRouting($existing, $rootLayout)) {
             return;
@@ -74,7 +76,7 @@ final readonly class ApacheHtaccessManager
 
         $end += strlen(self::END_MARKER);
         $before = rtrim(substr($existing, 0, $begin));
-        $after = ltrim(substr($existing, $end));
+        $after = rtrim(ltrim(substr($existing, $end)), "\r\n");
 
         $parts = [];
         if ($before !== '') {
@@ -94,10 +96,16 @@ final readonly class ApacheHtaccessManager
             return false;
         }
 
-        return !$rootLayout
-            || (
+        if (!$rootLayout) {
+            return str_contains($existing, 'AddType application/xslt+xml .xsl');
+        }
+
+        return (
                 str_contains($existing, 'RewriteRule ^assets/(.*)$ public/assets/$1 [L,NC]')
+                && str_contains($existing, 'RewriteRule ^uploads/(.*)$ public/uploads/$1 [L,NC]')
                 && str_contains($existing, 'RewriteRule ^storage/(.*)$ public/storage/$1 [L,NC]')
+                && str_contains($existing, 'RewriteRule ^manifest\\.webmanifest$ index.php [L,QSA]')
+                && str_contains($existing, 'AddType application/xslt+xml .xsl')
             );
     }
 
@@ -149,8 +157,14 @@ final readonly class ApacheHtaccessManager
 Options -Indexes
 DirectoryIndex index.php
 
+<IfModule mod_mime.c>
+    AddType application/xslt+xml .xsl
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule ^manifest\.webmanifest$ index.php [L,QSA]
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [L,QSA]
@@ -166,9 +180,16 @@ HTACCESS;
 Options -Indexes
 DirectoryIndex index.php
 
+<IfModule mod_mime.c>
+    AddType application/xslt+xml .xsl
+    AddType application/manifest+json .webmanifest
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule ^manifest\.webmanifest$ index.php [L,QSA]
     RewriteRule ^assets/(.*)$ public/assets/$1 [L,NC]
+    RewriteRule ^uploads/(.*)$ public/uploads/$1 [L,NC]
     RewriteRule ^storage/(.*)$ public/storage/$1 [L,NC]
     RewriteRule ^(?:app|core|database|docs|frontend|modules|packages|resources|storage|tests|themes|tools|vendor)(?:/|$) - [F,L,NC]
     RewriteRule ^config(?:/|$) - [F,L,NC]

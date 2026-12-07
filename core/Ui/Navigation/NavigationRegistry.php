@@ -23,6 +23,11 @@ final class NavigationRegistry
             placement: NavigationPlacement::Primary,
         ));
         $registry->register(new NavigationItem(
+            'whats-new', 'Neler yeni?', '/whats-new', 75,
+            NavigationAudience::Member,
+            placement: NavigationPlacement::Primary,
+        ));
+        $registry->register(new NavigationItem(
             'search', 'Ara', '/search', 100,
             placement: NavigationPlacement::Utility,
         ));
@@ -41,6 +46,9 @@ final class NavigationRegistry
         $registry->register(new NavigationItem(
             'members.staff', 'Yetkili Ekip', '/members/staff', 220,
             placement: NavigationPlacement::Utility,
+        ));        $registry->register(new NavigationItem(
+            'members.leaderboard', 'Üye sıralamaları', '/members/leaderboard', 225,
+            placement: NavigationPlacement::More,
         ));
         $registry->register(new NavigationItem(
             'portfolio', 'Portfolyo', '/portfolio', 230,
@@ -103,6 +111,14 @@ final class NavigationRegistry
             'Kaydedilenler',
             '/account/bookmarks',
             262,
+            NavigationAudience::Member,
+            placement: NavigationPlacement::Utility,
+        ));
+        $registry->register(new NavigationItem(
+            'reactions.received.own',
+            'Alınan reaksiyonlar',
+            '/account/reactions',
+            263,
             NavigationAudience::Member,
             placement: NavigationPlacement::Utility,
         ));
@@ -175,6 +191,30 @@ final class NavigationRegistry
             'Upgrades',
             '/account/upgrades',
             265,
+            NavigationAudience::Member,
+            placement: NavigationPlacement::Utility,
+        ));
+        $registry->register(new NavigationItem(
+            'marketplace.orders.own',
+            'Siparişlerim',
+            '/marketplace/orders',
+            266,
+            NavigationAudience::Member,
+            placement: NavigationPlacement::Utility,
+        ));
+        $registry->register(new NavigationItem(
+            'reports.own',
+            'Raporlarım',
+            '/account/reports',
+            267,
+            NavigationAudience::Member,
+            placement: NavigationPlacement::Utility,
+        ));
+        $registry->register(new NavigationItem(
+            'discipline.own',
+            'Uyarılarım',
+            '/account/discipline',
+            267,
             NavigationAudience::Member,
             placement: NavigationPlacement::Utility,
         ));

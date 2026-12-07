@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Forwext\Database\Migrations\Core;
 
 use Forwext\Core\Database\CompiledQuery;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class CreateFirstPartyModuleManager implements Migration
+final readonly class CreateFirstPartyModuleManager implements Migration, CompatibleMigrationFingerprint
 {
+    private const LEGACY_V189_FINGERPRINT = '327ca05ea857bbc543eefc4fb984e2e99350637868971bb937ff84d972d42874';
+
     private const MODULE_KEYS = [
         'support',
         'faq',
@@ -53,6 +56,11 @@ final readonly class CreateFirstPartyModuleManager implements Migration
     public function isTransactional(): bool
     {
         return false;
+    }
+
+    public function compatibleFingerprints(): array
+    {
+        return [self::LEGACY_V189_FINGERPRINT];
     }
 
     public function up(MigrationContext $context): void
@@ -145,8 +153,17 @@ final readonly class CreateFirstPartyModuleManager implements Migration
             . "AND TABLE_NAME IN ('forwext_first_party_modules','forwext_first_party_module_settings',"
             . "'forwext_first_party_module_purge_objects')",
         ));
+        $modulePlaceholders = [];
+        $moduleParameters = [];
+        foreach (self::MODULE_KEYS as $index => $moduleKey) {
+            $name = 'module_' . $index;
+            $modulePlaceholders[] = ':' . $name;
+            $moduleParameters[$name] = $moduleKey;
+        }
         $modules = (int) $context->fetchValue(new CompiledQuery(
-            'SELECT COUNT(*) FROM forwext_first_party_modules',
+            'SELECT COUNT(*) FROM forwext_first_party_modules WHERE module_key IN ('
+            . implode(', ', $modulePlaceholders) . ')',
+            $moduleParameters,
         ));
         $permission = (int) $context->fetchValue(new CompiledQuery(
             "SELECT COUNT(*) FROM forwext_permissions WHERE permission_key='module.manage' AND value_type='flag'",

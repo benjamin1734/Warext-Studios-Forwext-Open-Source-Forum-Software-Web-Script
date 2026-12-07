@@ -24,6 +24,7 @@ final class DirectConversationHtml
         int $page,
         bool $hasMore,
         string $filter = 'all',
+        ?string $recipientUsername = null,
     ): string {
         $list = '';
         foreach ($conversations as $conversation) {
@@ -31,18 +32,26 @@ final class DirectConversationHtml
             $href = self::e($basePath->prepend($conversationPath));
             $starAction = self::e($basePath->prepend($conversationPath));
             $starred = $conversation->starred;
+            $otherUsername = $conversation->otherUsername;
+            $otherProfile = ProfileHtml::memberPath($basePath, $otherUsername);
+            $avatar = self::avatar($otherUsername, $basePath);
+            $username = self::e($otherUsername);
+            if ($otherUsername !== 'Silinmiş kullanıcı') {
+                $avatar = '<a class="conversation-profile-avatar" data-member-hovercard-trigger data-member-username="'
+                    . $username . '" href="' . self::e($otherProfile) . '">' . $avatar . '</a>';
+                $username = '<a data-member-hovercard-trigger data-member-username="' . $username . '" href="'
+                    . self::e($otherProfile) . '">' . $username . '</a>';
+            }
             $list .= '<article class="conversation-row-shell' . ($starred ? ' is-starred' : '') . '">'
-                . '<a class="conversation-row' . ($conversation->unreadCount > 0 ? ' is-unread' : '')
-                . '" href="' . $href . '">'
-                . '<span class="conversation-avatar" aria-hidden="true">'
-                . self::initial($conversation->otherUsername) . '</span>'
-                . '<span class="conversation-row-copy"><span><strong>' . self::e($conversation->otherUsername)
+                . '<div class="conversation-row' . ($conversation->unreadCount > 0 ? ' is-unread' : '') . '">'
+                . $avatar
+                . '<span class="conversation-row-copy"><span><strong>' . $username
                 . '</strong>' . ($conversation->unreadCount > 0
                     ? '<span class="conversation-unread">' . $conversation->unreadCount . '</span>'
-                    : '') . '</span><small class="conversation-preview">'
-                . self::e(self::preview($conversation->lastMessageBody)) . '</small></span>'
+                    : '') . '</span><a class="conversation-preview" href="' . $href . '" aria-label="Konuşmayı aç: '
+                . self::e($otherUsername) . '">' . self::e(self::preview($conversation->lastMessageBody)) . '</a></span>'
                 . '<time datetime="' . self::e($conversation->updatedAt->format(DATE_ATOM)) . '">'
-                . self::e(self::date($conversation->updatedAt, $timezone)) . '</time></a>'
+                . self::e(self::date($conversation->updatedAt, $timezone)) . '</time></div>'
                 . '<form class="conversation-row-action" method="post" action="' . $starAction . '">'
                 . self::csrf($csrfToken)
                 . '<input type="hidden" name="action" value="' . ($starred ? 'unstar' : 'star') . '">'
@@ -76,7 +85,8 @@ final class DirectConversationHtml
             . '<p>Bir kullanıcı adı ve ilk mesajı gir.</p>'
             . '<form method="post" action="' . $action . '">'
             . self::csrf($csrfToken) . '<input type="hidden" name="action" value="start">'
-            . '<label><span>Kullanıcı adı</span><input name="recipient_username" maxlength="32" autocomplete="off" required></label>'
+            . '<label><span>Kullanıcı adı</span><input name="recipient_username" maxlength="32" autocomplete="off" value="'
+            . self::e($recipientUsername ?? '') . '" required></label>'
             . '<label><span>Mesaj</span><textarea name="body" maxlength="10000" rows="6" required></textarea></label>'
             . '<button class="fx-btn fx-btn--primary" type="submit">Mesaj gönder</button>'
             . '</form></aside></div></section>';
@@ -101,11 +111,18 @@ final class DirectConversationHtml
         }
 
         $action = self::e($basePath->prepend('/account/conversations/' . rawurlencode($conversationId)));
-        $counterpart = self::e($view->summary->otherUsername);
+        $counterpartName = $view->summary->otherUsername;
+        $counterpart = self::e($counterpartName);
         if ($view->summary->otherUsername !== 'Silinmiş kullanıcı') {
-            $counterpart = '<a href="' . self::e(
-                $basePath->prepend('/members/' . rawurlencode($view->summary->otherUsername)),
-            ) . '">' . $counterpart . '</a>';
+            $counterpart = '<a data-member-hovercard-trigger data-member-username="' . self::e($counterpartName)
+                . '" href="' . self::e(ProfileHtml::memberPath($basePath, $counterpartName)) . '">'
+                . $counterpart . '</a>';
+        }
+        $counterpartAvatar = self::avatar($counterpartName, $basePath, 'conversation-avatar conversation-avatar--large');
+        if ($counterpartName !== 'Silinmiş kullanıcı') {
+            $counterpartAvatar = '<a class="conversation-profile-avatar" data-member-hovercard-trigger data-member-username="'
+                . self::e($counterpartName) . '" href="' . self::e(ProfileHtml::memberPath($basePath, $counterpartName))
+                . '">' . $counterpartAvatar . '</a>';
         }
         $starred = $view->summary->starred;
         $management = '<div class="conversation-actions">'
@@ -119,7 +136,8 @@ final class DirectConversationHtml
         $body = '<section class="conversation-page conversation-detail discovery-page">'
             . '<header class="surface-head conversation-head"><div>'
             . '<a class="surface-back-link" href="' . self::e($basePath->prepend('/account/conversations')) . '">← Mesajlar</a>'
-            . '<span class="forum-eyebrow">ÖZEL KONUŞMA</span><h1>' . $counterpart . '</h1>'
+            . '<div class="conversation-counterpart-heading">' . $counterpartAvatar
+            . '<div><span class="forum-eyebrow">ÖZEL KONUŞMA</span><h1>' . $counterpart . '</h1></div></div>'
             . '<p>Bu konuşmayı yalnız katılımcılar görüntüleyebilir.</p></div>' . $management . '</header>'
             . '<section class="surface-panel conversation-thread"><div class="conversation-message-list">'
             . $messages . '</div></section>'
@@ -144,13 +162,22 @@ final class DirectConversationHtml
         DateTimeZone $timezone,
     ): string {
         $own = $message->authorUserId?->equals($actorId) ?? false;
-        $author = self::e($message->authorUsername);
+        $authorName = $message->authorUsername;
+        $author = self::e($authorName);
         if ($message->authorUsername !== 'Silinmiş kullanıcı') {
-            $author = '<a href="' . self::e($basePath->prepend('/members/' . rawurlencode($message->authorUsername)))
-                . '">' . $author . '</a>';
+            $author = '<a data-member-hovercard-trigger data-member-username="' . self::e($authorName) . '" href="'
+                . self::e(ProfileHtml::memberPath($basePath, $authorName)) . '">' . $author . '</a>';
         }
 
-        return '<article class="conversation-message' . ($own ? ' is-own' : '') . '"><header><strong>'
+        $authorAvatar = self::avatar($authorName, $basePath, 'conversation-message-avatar');
+        if ($authorName !== 'Silinmiş kullanıcı') {
+            $authorAvatar = '<a class="conversation-profile-avatar" data-member-hovercard-trigger data-member-username="'
+                . self::e($authorName) . '" href="' . self::e(ProfileHtml::memberPath($basePath, $authorName))
+                . '">' . $authorAvatar . '</a>';
+        }
+
+        return '<article class="conversation-message' . ($own ? ' is-own' : '') . '"><header>'
+            . $authorAvatar . '<strong>'
             . $author . '</strong><time datetime="' . self::e($message->createdAt->format(DATE_ATOM)) . '">'
             . self::e(self::date($message->createdAt, $timezone)) . '</time></header><div>'
             . nl2br(self::e($message->body), false) . '</div></article>';
@@ -188,6 +215,19 @@ final class DirectConversationHtml
     private static function initial(string $username): string
     {
         return ProfileHtml::initial($username);
+    }
+
+    private static function avatar(string $username, BasePath $basePath, string $class = 'conversation-avatar'): string
+    {
+        $initial = self::initial($username);
+        if ($username === 'Silinmiş kullanıcı') {
+            return '<span class="' . self::e($class) . '" aria-hidden="true">' . $initial . '</span>';
+        }
+
+        $src = self::e(ProfileHtml::memberPath($basePath, $username) . '/avatar');
+        return '<span class="' . self::e($class) . ' conversation-avatar--image" aria-hidden="true">'
+            . '<img data-member-avatar-image src="' . $src . '" alt="" loading="lazy" decoding="async">'
+            . '<span data-avatar-fallback>' . $initial . '</span></span>';
     }
 
     private static function csrf(string $token): string

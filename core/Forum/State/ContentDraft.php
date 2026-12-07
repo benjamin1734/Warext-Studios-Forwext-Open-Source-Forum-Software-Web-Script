@@ -22,6 +22,7 @@ final readonly class ContentDraft
         private string $bodySource,
         private int $revision,
         private DateTimeImmutable $updatedAt,
+        private array $metadata = [],
     ) {
         UserId::assert($this->userId);
         match ($this->targetType) {
@@ -43,6 +44,9 @@ final readonly class ContentDraft
         if ($this->revision < 1) {
             throw new InvalidArgumentException('Persisted draft revision must be positive.');
         }
+        if (strlen(json_encode($this->metadata, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)) > 20000) {
+            throw new InvalidArgumentException('Draft metadata exceeds its storage limit.');
+        }
     }
 
     public function userId(): EntityId { return $this->userId; }
@@ -52,6 +56,8 @@ final readonly class ContentDraft
     public function bodySource(): string { return $this->bodySource; }
     public function revision(): int { return $this->revision; }
     public function updatedAt(): DateTimeImmutable { return $this->updatedAt->setTimezone(new DateTimeZone('UTC')); }
+    /** @return array<string, mixed> */
+    public function metadata(): array { return $this->metadata; }
 
     private static function containsUnsafeControl(string $value): bool
     {

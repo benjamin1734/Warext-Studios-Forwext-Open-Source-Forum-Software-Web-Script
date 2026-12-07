@@ -49,6 +49,10 @@ final readonly class AppearanceGuideService
             $actor,
             PermissionKey::fromString(self::ADVANCED_PERMISSION),
         );
+        $themeManagementAllowed = $this->authorizer->allows(
+            $actor,
+            PermissionKey::fromString('appearance.theme.manage'),
+        );
 
         $items = [];
         $access = [];
@@ -56,15 +60,26 @@ final readonly class AppearanceGuideService
             if ($mode === AppearanceGuideLevel::Basic && $item->level === AppearanceGuideLevel::Advanced) {
                 continue;
             }
+            if (
+                $item->path === '/admin/appearance/themes'
+                && (!$themeManagementAllowed
+                    || ($item->level === AppearanceGuideLevel::Advanced && !$advancedAllowed))
+            ) {
+                continue;
+            }
+            $allowed = $this->authorizer->allows(
+                $actor,
+                PermissionKey::fromString($item->requiredPermission),
+            );
+            if (!$allowed) {
+                continue;
+            }
             if (!$item->matches($search)) {
                 continue;
             }
 
             $items[] = $item;
-            $access[$item->key] = $this->authorizer->allows(
-                $actor,
-                PermissionKey::fromString($item->requiredPermission),
-            );
+            $access[$item->key] = true;
         }
 
         usort(
@@ -83,6 +98,7 @@ final readonly class AppearanceGuideService
             $items,
             $access,
             $advancedAllowed,
+            $themeManagementAllowed,
         );
     }
 
@@ -106,7 +122,7 @@ final readonly class AppearanceGuideService
                 'Tema oluştur, parent theme seç, staging revision kaydet ve yayınlamadan önce değişiklik geçmişini incele.',
                 AppearanceGuideLevel::Basic,
                 '/admin/appearance/themes',
-                self::MANAGE_PERMISSION,
+                'appearance.theme.manage',
                 ['tema', 'theme', 'template', 'şablon', 'language', 'dil', 'phrase', 'staging'],
                 true,
                 'Kalıcı değişiklikler revision geçmişi üzerinden staging rollback ile geri alınabilir.',

@@ -36,7 +36,7 @@ final readonly class DatabaseCommunityGroupRepository implements CommunityGroupR
         return array_map($this->hydrateGroup(...), $this->database->fetchAll(new CompiledQuery(
             $this->groupSelect() . ' WHERE ' . implode(' AND ', $where)
             . ' GROUP BY g.group_id,g.owner_user_id,g.slug,g.name,g.tagline,g.description,g.join_policy,g.state,'
-            . 'g.created_at_utc,g.updated_at_utc '
+            . 'g.created_at_utc,g.updated_at_utc,g.cover_path,g.icon_path '
             . 'ORDER BY active_member_count DESC,g.updated_at_utc DESC,g.group_id DESC '
             . 'LIMIT ' . $limit . ' OFFSET ' . $offset,
             $parameters,
@@ -54,7 +54,7 @@ final readonly class DatabaseCommunityGroupRepository implements CommunityGroupR
             . ' INNER JOIN forwext_group_members mine ON mine.group_id=g.group_id AND mine.user_id=:user_id '
             . "WHERE mine.state IN ('active','pending') "
             . 'GROUP BY g.group_id,g.owner_user_id,g.slug,g.name,g.tagline,g.description,g.join_policy,g.state,'
-            . 'g.created_at_utc,g.updated_at_utc,mine.role_key,mine.state '
+            . 'g.created_at_utc,g.updated_at_utc,g.cover_path,g.icon_path,mine.role_key,mine.state '
             . "ORDER BY (mine.role_key='owner') DESC,(mine.state='active') DESC,g.updated_at_utc DESC,g.group_id DESC "
             . 'LIMIT ' . $limit,
             ['user_id'=>$userId->value()],
@@ -66,7 +66,7 @@ final readonly class DatabaseCommunityGroupRepository implements CommunityGroupR
         $row = $this->database->fetchOne(new CompiledQuery(
             $this->groupSelect() . ' WHERE g.group_id=:group_id '
             . 'GROUP BY g.group_id,g.owner_user_id,g.slug,g.name,g.tagline,g.description,g.join_policy,g.state,'
-            . 'g.created_at_utc,g.updated_at_utc LIMIT 1',
+            . 'g.created_at_utc,g.updated_at_utc,g.cover_path,g.icon_path LIMIT 1',
             ['group_id'=>$groupId->value()],
         ));
         return $row === null ? null : $this->hydrateGroup($row);
@@ -77,7 +77,7 @@ final readonly class DatabaseCommunityGroupRepository implements CommunityGroupR
         $row = $this->database->fetchOne(new CompiledQuery(
             $this->groupSelect() . ' WHERE g.slug=:slug '
             . 'GROUP BY g.group_id,g.owner_user_id,g.slug,g.name,g.tagline,g.description,g.join_policy,g.state,'
-            . 'g.created_at_utc,g.updated_at_utc LIMIT 1',
+            . 'g.created_at_utc,g.updated_at_utc,g.cover_path,g.icon_path LIMIT 1',
             ['slug'=>$slug],
         ));
         return $row === null ? null : $this->hydrateGroup($row);
@@ -124,6 +124,42 @@ final readonly class DatabaseCommunityGroupRepository implements CommunityGroupR
                 true,
             ));
         });
+    }
+
+    public function update(CommunityGroup $group): void
+    {
+        $this->database->transaction(function (TransactionalQueryExecutor $database) use ($group): void {
+            $current = $database->fetchOne(new CompiledQuery(
+                'SELECT owner_user_id FROM forwext_groups WHERE group_id=:group_id FOR UPDATE',
+                ['group_id'=>$group->groupId->value()],
+            ));
+            if ($current === null || !hash_equals((string) $current['owner_user_id'], $group->ownerUserId->value())) {
+                throw new InvalidArgumentException('Community group owner or record changed during update.');
+            }
+            $database->execute(new CompiledQuery(
+                'UPDATE forwext_groups SET name=:name,tagline=:tagline,description=:description,'
+                . 'join_policy=:join_policy,updated_at_utc=:updated_at WHERE group_id=:group_id',
+                [
+                    'name'=>$group->name,
+                    'tagline'=>$group->tagline,
+                    'description'=>$group->description,
+                    'join_policy'=>$group->joinPolicy,
+                    'updated_at'=>self::format($group->updatedAt),
+                    'group_id'=>$group->groupId->value(),
+                ],
+                true,
+            ));
+        });
+    }
+
+    public function updateMediaPath(EntityId $groupId, string $kind, ?string $path, DateTimeImmutable $updatedAt): void
+    {
+        $column = match ($kind) { 'cover'=>'cover_path', 'icon'=>'icon_path', default=>throw new InvalidArgumentException('Community group media kind is invalid.') };
+        $this->database->execute(new CompiledQuery(
+            'UPDATE forwext_groups SET ' . $column . '=:path,updated_at_utc=:updated_at WHERE group_id=:group_id',
+            ['path'=>$path,'updated_at'=>self::format($updatedAt),'group_id'=>$groupId->value()],
+            true,
+        ));
     }
 
     public function members(EntityId $groupId, bool $includePending = false, int $limit = 200): array
@@ -276,7 +312,7 @@ final readonly class DatabaseCommunityGroupRepository implements CommunityGroupR
     private function groupSelect(): string
     {
         return 'SELECT g.group_id,g.owner_user_id,g.slug,g.name,g.tagline,g.description,g.join_policy,g.state,'
-            . 'g.created_at_utc,g.updated_at_utc,'
+            . 'g.created_at_utc,g.updated_at_utc,g.cover_path,g.icon_path,'
             . "COALESCE(SUM(CASE WHEN m.state='active' THEN 1 ELSE 0 END),0) AS active_member_count,"
             . "COALESCE(SUM(CASE WHEN m.state='pending' THEN 1 ELSE 0 END),0) AS pending_member_count "
             . 'FROM forwext_groups g LEFT JOIN forwext_group_members m ON m.group_id=g.group_id';
@@ -298,6 +334,8 @@ final readonly class DatabaseCommunityGroupRepository implements CommunityGroupR
             (int) $row['pending_member_count'],
             self::parse((string) $row['created_at_utc']),
             self::parse((string) $row['updated_at_utc']),
+            $row['cover_path'] === null ? null : (string) $row['cover_path'],
+            $row['icon_path'] === null ? null : (string) $row['icon_path'],
         );
     }
 

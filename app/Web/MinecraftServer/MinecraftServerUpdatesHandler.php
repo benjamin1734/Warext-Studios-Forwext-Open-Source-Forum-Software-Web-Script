@@ -6,6 +6,7 @@ namespace Forwext\App\Web\MinecraftServer;
 
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -22,6 +23,7 @@ final readonly class MinecraftServerUpdatesHandler implements RequestHandlerInte
         private MinecraftServerService $servers,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -56,6 +58,8 @@ final readonly class MinecraftServerUpdatesHandler implements RequestHandlerInte
                 $hasMore,
                 $this->basePath,
                 $actor !== null,
+                $actor?->value(),
+                $this->staffAuthorizer,
             ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=60' : 'private, no-store');
         } catch (InvalidArgumentException) {
             return Response::text('Bad Request', 400)->withHeader('Cache-Control', 'no-store');

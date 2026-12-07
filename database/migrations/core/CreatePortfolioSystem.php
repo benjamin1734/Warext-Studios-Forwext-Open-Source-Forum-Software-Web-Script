@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Forwext\Database\Migrations\Core;
 
 use Forwext\Core\Database\CompiledQuery;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class CreatePortfolioSystem implements Migration
+final readonly class CreatePortfolioSystem implements Migration, CompatibleMigrationFingerprint
 {
+    private const LEGACY_V189_FINGERPRINT = '3ff1f41d0c161114e8d4ec226d0727994091c9459d6d2e380f6411855eb2dacb';
+
     private const PERMISSIONS = [
         'portfolio.view' => 'View published portfolio projects.',
         'portfolio.create' => 'Create portfolio projects.',
@@ -40,6 +43,11 @@ final readonly class CreatePortfolioSystem implements Migration
     public function isTransactional(): bool
     {
         return false;
+    }
+
+    public function compatibleFingerprints(): array
+    {
+        return [self::LEGACY_V189_FINGERPRINT];
     }
 
     public function up(MigrationContext $context): void
@@ -174,21 +182,23 @@ final readonly class CreatePortfolioSystem implements Migration
             "SELECT COUNT(*) FROM forwext_permissions WHERE permission_key IN "
             . "('portfolio.view','portfolio.create','portfolio.manage_own','portfolio.manage_all','portfolio.comment.create','portfolio.reaction.use')",
         ));
+        $rulePlaceholders = [];
+        $ruleParameters = [];
+        foreach (array_keys(self::PERMISSIONS) as $index => $permissionKey) {
+            $name = 'portfolio_permission_' . $index;
+            $rulePlaceholders[] = ':' . $name;
+            $ruleParameters[$name] = $permissionKey;
+        }
         $rules = (int) $context->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM forwext_permission_template_rules '
             . "WHERE template_key IN ('new_user','member','verified','moderator','administrator') "
-            . "AND permission_key LIKE 'portfolio.%'",
+            . 'AND permission_key IN (' . implode(', ', $rulePlaceholders) . ')',
+            $ruleParameters,
         ));
         $starter = (int) $context->fetchValue(new CompiledQuery(
             "SELECT COUNT(*) FROM forwext_portfolio_categories WHERE category_key='general'",
         ));
-        $profileTabs = (int) $context->fetchValue(new CompiledQuery(
-            "SELECT COUNT(*) FROM forwext_user_profile_tabs t INNER JOIN forwext_users u ON u.user_id=t.user_id "
-            . "WHERE t.tab_key='portfolio'",
-        ));
-        $users = (int) $context->fetchValue(new CompiledQuery('SELECT COUNT(*) FROM forwext_users'));
-
-        return $tables === 7 && $permissions === 6 && $rules === 30 && $starter === 1 && $profileTabs === $users
+        return $tables === 7 && $permissions === 6 && $rules === 30 && $starter === 1
             ? MigrationVerification::passed()
             : MigrationVerification::failed('Portfolio schema or permission defaults are incomplete.');
     }

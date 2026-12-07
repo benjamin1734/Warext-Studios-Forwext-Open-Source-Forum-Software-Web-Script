@@ -80,7 +80,7 @@ final readonly class MarketplaceOrderDetailHandler implements RequestHandlerInte
             $isBuyer=$order->buyerUserId->equals($actor);
             $isManager=$this->purchases->canManageOrders($actor);
             $canCancel=$order->state===MarketplaceOrderState::Pending&&(
-                ($isBuyer&&in_array(
+                ($isBuyer&&$this->payments->canCancelOrderPayment($order)&&in_array(
                     $order->paymentState,
                     [
                         MarketplacePaymentState::Pending,

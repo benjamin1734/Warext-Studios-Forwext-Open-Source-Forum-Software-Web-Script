@@ -11,7 +11,7 @@ use InvalidArgumentException;
 
 final class StagedAttachmentInput
 {
-    private const MAX_ATTACHMENTS_PER_SUBMISSION = 20;
+    public const MAX_ATTACHMENTS_PER_SUBMISSION = 20;
 
     /** @return list<EntityId> */
     public static function fromRequest(Request $request): array

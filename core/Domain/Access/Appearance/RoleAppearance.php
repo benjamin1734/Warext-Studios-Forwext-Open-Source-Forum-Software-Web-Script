@@ -15,6 +15,7 @@ final readonly class RoleAppearance
     private ?RoleColor $gradientTo;
     private int $gradientAngle;
     private ?RoleAppearanceIcon $icon;
+    private ?string $customIcon;
     private ?string $bannerText;
     private ?RoleColor $bannerColor;
     private RoleAppearancePattern $pattern;
@@ -37,6 +38,7 @@ final readonly class RoleAppearance
         bool $showMobile = true,
         bool $showProfile = true,
         bool $showPosts = true,
+        ?string $customIcon = null,
     ) {
         if (($gradientFrom === null) !== ($gradientTo === null)) {
             throw new InvalidArgumentException('Role gradient requires both start and end colors.');
@@ -56,12 +58,22 @@ final readonly class RoleAppearance
             throw new InvalidArgumentException('Role banner text must contain at most 64 UTF-8 bytes and no control characters.');
         }
 
+        $customIcon = $customIcon === null ? null : trim($customIcon);
+        if ($customIcon === '') {
+            $customIcon = null;
+        }
+        if ($customIcon !== null && (strlen($customIcon) > 255 || preg_match('//u', $customIcon) !== 1
+            || preg_match('/[\x00-\x1F\x7F]/', $customIcon) === 1)) {
+            throw new InvalidArgumentException('Custom role icon must contain at most 255 UTF-8 bytes and no control characters.');
+        }
+
         $this->roleId = $roleId;
         $this->textColor = $textColor;
         $this->gradientFrom = $gradientFrom;
         $this->gradientTo = $gradientTo;
         $this->gradientAngle = $gradientAngle;
         $this->icon = $icon;
+        $this->customIcon = $customIcon;
         $this->bannerText = $bannerText;
         $this->bannerColor = $bannerColor;
         $this->pattern = $pattern;
@@ -99,6 +111,11 @@ final readonly class RoleAppearance
     public function icon(): ?RoleAppearanceIcon
     {
         return $this->icon;
+    }
+
+    public function customIcon(): ?string
+    {
+        return $this->customIcon;
     }
 
     public function bannerText(): ?string

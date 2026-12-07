@@ -11,6 +11,7 @@ use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -32,6 +33,7 @@ final readonly class LayoutBuilderHandler implements RequestHandlerInterface
     public function __construct(
         private LayoutBuilderService $builder,
         private ProfileViewerResolver $viewers,
+        private PermissionAuthorizer $authorizer,
         private BasePath $basePath,
     ) {
     }
@@ -67,13 +69,14 @@ final readonly class LayoutBuilderHandler implements RequestHandlerInterface
             );
 
             return Response::html(ProfileHtml::page(
-                'Layout Builder',
+                'Sayfa düzeni tasarımcısı',
                 $content,
                 $this->basePath,
-                breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Layout Builder'),
+                breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Sayfa düzeni tasarımcısı', 'Görünüm'),
                 authenticated: true,
                 viewerId: $actor->value(),
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
+                staffAuthorizer: $this->authorizer,
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');

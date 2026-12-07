@@ -9,6 +9,8 @@ use DateTimeZone;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -16,6 +18,7 @@ use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Http\Security\Csrf\CsrfMiddleware;
 use Forwext\Core\Payment\PaymentProviderException;
+use Forwext\Core\Payment\PaymentReconciliationReportService;
 use Forwext\Core\Payment\PaymentService;
 use Forwext\Core\Routing\BasePath;
 use InvalidArgumentException;
@@ -24,8 +27,10 @@ final readonly class PaymentManageHandler implements RequestHandlerInterface
 {
     public function __construct(
         private PaymentService $payments,
+        private PaymentReconciliationReportService $reconciliation,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private PermissionAuthorizer $authorizer,
     ){}
 
     public function handle(Request $request):Response
@@ -42,9 +47,11 @@ final readonly class PaymentManageHandler implements RequestHandlerInterface
 
             $csrf=$request->attribute(CsrfMiddleware::ATTRIBUTE_TOKEN);
             if(!is_string($csrf)||$csrf==='')return Response::text('Internal Server Error',500)->withHeader('Cache-Control','no-store');
+            $snapshot=$this->payments->managementSnapshot($actor,100);
+            $snapshot['reconciliation']=$this->reconciliation->snapshot();
             return Response::html(PaymentHtml::manage(
-                $this->payments->managementSnapshot($actor,100),$this->basePath,$csrf,
-                ($request->query()['updated']??null)==='1'
+                $snapshot,$this->basePath,$csrf,($request->query()['updated']??null)==='1',
+                $this->authorizer->allows($actor,PermissionKey::fromString('integration.manage'))
             ))->withHeader('Cache-Control','private, no-store')
                 ->withHeader('X-Robots-Tag','noindex,nofollow');
         }catch(PermissionDeniedException){

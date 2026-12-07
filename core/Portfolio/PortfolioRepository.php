@@ -22,5 +22,10 @@ interface PortfolioRepository
     public function setReaction(EntityId $actorUserId, EntityId $projectId, string $reactionKey): void;
     public function removeReaction(EntityId $actorUserId, EntityId $projectId): void;
     public function reactionSummary(EntityId $projectId): PortfolioReactionSummary;
+    /** @param list<EntityId> $projectIds @return array<string,PortfolioReactionSummary> Map keyed by project id. */
+    public function reactionSummaries(array $projectIds): array;
+    public function recordView(EntityId $projectId): void;
+    /** @param list<EntityId> $projectIds @return array<string,int> Map keyed by project id. */
+    public function viewCounts(array $projectIds): array;
     public function recordHistory(EntityId $projectId, EntityId $actorUserId, string $action, ?string $fromState, ?string $toState): void;
 }

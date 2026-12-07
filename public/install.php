@@ -9,27 +9,45 @@ use Forwext\Core\Install\InstallationPreflight;
 use Forwext\Core\Install\InstallationService;
 use Forwext\Core\Module\FirstParty\FirstPartyModuleRegistry;
 use Forwext\Core\Routing\RuntimeCanonicalUrlResolver;
+use Forwext\Core\Support\RuntimeRequirements;
 
 $root = dirname(__DIR__);
 $autoload = $root . '/vendor/autoload.php';
 
-if (PHP_VERSION_ID < 80400) {
+require_once $root . '/core/Support/RuntimeRequirements.php';
+
+if (!RuntimeRequirements::phpSupported()) {
+    $english = (($_GET['lang'] ?? null) === 'en') || (($_COOKIE['forwext_language'] ?? '') === 'en');
     http_response_code(500);
     header('Content-Type: text/html; charset=UTF-8');
     header('X-Content-Type-Options: nosniff');
     header('Referrer-Policy: no-referrer');
     header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
-    echo '<!doctype html><html lang="tr"><meta charset="utf-8"><title>Forwext kurulum gereksinimi</title>';
+    echo '<!doctype html><html lang="' . ($english ? 'en' : 'tr') . '"><meta charset="utf-8"><title>' . ($english ? 'Forwext installation requirement' : 'Forwext kurulum gereksinimi') . '</title>';
     echo '<body style="font:16px/1.55 system-ui,sans-serif;max-width:760px;margin:48px auto;padding:0 20px">';
-    echo '<h1>PHP 8.4 veya üzeri gerekli</h1>';
-    echo '<p>Kurulum başlatılamadı. Sunucuda çalışan PHP sürümü: <strong>'
+    echo '<nav><a href="?lang=tr">Türkçe</a> · <a href="?lang=en">English</a></nav>';
+    echo '<h1>' . ($english ? 'A supported PHP version is required' : 'Desteklenen PHP sürümü gerekli') . '</h1>';
+    echo '<p>' . ($english ? 'Installation could not start. PHP version running on the server:' : 'Kurulum başlatılamadı. Sunucuda çalışan PHP sürümü:') . ' <strong>'
         . htmlspecialchars(PHP_VERSION, ENT_QUOTES, 'UTF-8') . '</strong>.</p>';
-    echo '<p>cPanel kullanıyorsanız MultiPHP Manager üzerinden bu alan adını PHP 8.4 veya daha yeni bir sürüme alın.</p>';
+    echo '<p>' . ($english ? 'If you use cPanel, set this domain to PHP 8.4.26+ or PHP 8.5.11+ in MultiPHP Manager.' : 'cPanel kullanıyorsanız MultiPHP Manager üzerinden bu alan adını PHP 8.4.26+ veya PHP 8.5.11+ sürümüne alın.') . '</p>';
     echo '</body></html>';
     exit;
 }
 
 $secure = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off';
+$requestedLanguage = $_GET['lang'] ?? null;
+if (is_string($requestedLanguage) && in_array($requestedLanguage, ['tr', 'en'], true)) {
+    setcookie('forwext_language', $requestedLanguage, [
+        'expires' => time() + 60 * 60 * 24 * 365,
+        'path' => '/',
+        'secure' => $secure,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+$installerLanguage = is_string($requestedLanguage) && in_array($requestedLanguage, ['tr', 'en'], true)
+    ? $requestedLanguage
+    : (($_COOKIE['forwext_language'] ?? '') === 'en' ? 'en' : 'tr');
 
 session_set_cookie_params([
     'lifetime' => 0,
@@ -52,6 +70,7 @@ $error = null;
 $completed = false;
 $report = null;
 $health = null;
+$databaseReused = false;
 $installer = null;
 $modules = [];
 $preflightChecks = [[
@@ -115,6 +134,7 @@ if (!is_file($autoload)) {
                 );
                 $report = $installer->install($input);
                 $health = $installer->lastHealthReport();
+                $databaseReused = $installer->lastDatabaseReused();
                 unset($_SESSION['install_csrf']);
                 session_regenerate_id(true);
                 $completed = true;
@@ -146,6 +166,8 @@ $defaultUrl = ($secure ? 'https://' : 'http://')
 
 $selectedModules = selectedModulesForForm($modules);
 $cronCommand = 'php ' . escapeshellarg($root . '/bin/webhook-worker.php') . ' 25';
+$communityLifecycleCronCommand = '15 4 * * * php ' . escapeshellarg($root . '/bin/community-lifecycle-worker.php')
+    . ' >> ' . escapeshellarg($root . '/storage/logs/community-lifecycle.log') . ' 2>&1';
 
 function field(string $name, bool $trim = true): string
 {
@@ -213,9 +235,10 @@ function h(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
+ob_start();
 ?>
 <!doctype html>
-<html lang="tr">
+<html lang="<?= h($installerLanguage) ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -225,24 +248,36 @@ function h(string $value): string
 </head>
 <body><main class="wrap">
 <div class="brand">Forwext <span>Installer</span></div>
-<p class="sub">Warext Studios · PHP 8.4+ · cPanel-first web kurulumu · Composer/Node/SSH gerekmez</p>
+<nav aria-label="Language" style="display:flex;gap:12px;margin:6px 0"><a href="?lang=tr" lang="tr">Türkçe</a><a href="?lang=en" lang="en">English</a></nav>
+<p class="sub">Warext Studios · PHP 8.4.26+ (8.4) veya PHP 8.5.11+ · cPanel-first web kurulumu · Composer/Node/SSH gerekmez</p>
 
 <?php if ($error !== null): ?><div class="alert"><?= h($error) ?></div><?php endif; ?>
 
 <?php if ($completed): ?>
 <div class="card success">
 <h2>Kurulum tamamlandı</h2>
-<p>Veritabanı migration’ları, site ayarları, yönetici hesabı, modül/tema başlangıç durumu ve kurulum kilidi tamamlandı.</p>
+<?php if ($report !== null && $databaseReused): ?>
+<p>Mevcut Forwext veritabanı korundu. Eksik migration’lar tamamlandı; yönetici hesabı doğrulandı, mevcut içerik ve modül/tema tercihleri korundu.</p>
+<?php elseif ($report !== null): ?>
+<p>Veritabanı migration’ları, site ayarları, ilk yönetici hesabı, modül/tema başlangıç durumu ve kurulum kilidi tamamlandı.</p>
+<?php else: ?>
+<p>Forwext kurulu. Kurulum kilidi ve çalışma durumu doğrulandı.</p>
+<?php endif; ?>
 <?php if ($report !== null): ?><p class="meta">Migration batch: <?= (int) $report->batch ?> · Uygulanan: <?= count($report->applied) ?> · Atlanan: <?= count($report->skipped) ?></p><?php endif; ?>
 <?php if ($health !== null): ?><p class="meta">Post-install health: <strong class="<?= $health->status === HealthStatus::Healthy ? 'ok' : '' ?>"><?= h($health->status->value) ?></strong></p><?php endif; ?>
 <p><a href="./">Forwext’i aç →</a></p>
 </div>
 <div class="card">
 <h2>cPanel Cron Jobs</h2>
-<p class="hint">Terminal açmanız gerekmez. cPanel → Cron Jobs üzerinden aşağıdaki komutu dakikada bir çalışacak şekilde ekleyin. Hostinginizde CLI PHP komutu farklıysa yalnızca baştaki <code>php</code> bölümünü sağlayıcınızın PHP 8.4+ yolu ile değiştirin.</p>
+<p class="hint">Terminal açmanız gerekmez. cPanel → Cron Jobs üzerinden aşağıdaki komutu dakikada bir çalışacak şekilde ekleyin. Hostinginizde CLI PHP komutu farklıysa yalnızca baştaki <code>php</code> bölümünü sağlayıcınızın desteklenen PHP 8.4.26+ veya PHP 8.5.11+ yolu ile değiştirin.</p>
 <span class="pill">Önerilen sıklık: her dakika</span>
 <code class="cron"><?= h($cronCommand) ?></code>
 <p class="meta">Bu görev webhook teslimat kuyruğunu küçük ve güvenli batch’ler halinde işler; web kurulumu cron komutunu çalıştırmayı gerektirmez.</p>
+<h2><?= $installerLanguage === 'en' ? 'Daily community tasks' : 'Günlük topluluk görevleri' ?></h2>
+<p class="hint"><?= $installerLanguage === 'en'
+    ? 'Schedule this command daily at 04:15 UTC. It expires the seven-day New Member role, assigns five-year Veteran status, checks eligible retired staff, and creates weekly/monthly moderation summaries.'
+    : 'Bu komutu her gün 04:15 UTC’de çalıştırın. Yedi günlük Yeni Üye rolünü bitirir, beş yıllık Emektar rolünü verir, Emekli uygunluğunu kontrol eder ve haftalık/aylık moderasyon özetlerini üretir.' ?></p>
+<code class="cron"><?= h($communityLifecycleCronCommand) ?></code>
 </div>
 <?php else: ?>
 
@@ -270,7 +305,7 @@ function h(string $value): string
 
 <div class="card">
 <h2>3. MySQL / MariaDB</h2>
-<p class="hint">cPanel → MySQL Databases üzerinden oluşturduğunuz boş veritabanı ve kullanıcı bilgilerini girin.</p>
+<p class="hint">MySQL 8.0+ veya MariaDB 10.6+ kullanın. Kurulum, sürüm kontrolünü şema migration’larından önce yapar. Yeni kurulum için boş veritabanı kullanın. Mevcut Forwext veritabanını seçerseniz migration’lar sürdürülür; mevcut kullanıcılar, içerikler ve modül/tema tercihleri korunur. Var olan veritabanında etkin bir yönetici hesabı kullanıcı adı, e-posta ve parolasıyla doğrulanır.</p>
 <div class="grid">
 <div><label for="database_host">Sunucu</label><input id="database_host" name="database_host" required maxlength="191" value="<?= old('database_host', 'localhost') ?>"></div>
 <div><label for="database_port">Port</label><input id="database_port" name="database_port" type="number" min="1" max="65535" required value="<?= old('database_port', '3306') ?>"></div>
@@ -281,12 +316,12 @@ function h(string $value): string
 </div>
 
 <div class="card">
-<h2>4. İlk yönetici</h2>
-<p class="hint">Bu hesap aktif olarak oluşturulur ve migration’ların ürettiği güncel <code>administrator</code> yetki şablonu uygulanır.</p>
+<h2>4. Yönetici hesabı</h2>
+<p class="hint">Boş veritabanında bu bilgilerle ilk yönetici oluşturulur. Mevcut Forwext veritabanında var olan yönetici hesabı doğrulanır; hesap ve parolası değiştirilmez.</p>
 <div class="grid">
-<div><label for="admin_username">Kullanıcı adı</label><input id="admin_username" name="admin_username" required minlength="3" maxlength="32" value="<?= old('admin_username', 'administrator') ?>"></div>
-<div><label for="admin_email">E-posta</label><input id="admin_email" name="admin_email" type="email" required maxlength="254" value="<?= old('admin_email') ?>"></div>
-<div class="full"><label for="admin_password">Yönetici şifresi</label><input id="admin_password" name="admin_password" type="password" required minlength="12" maxlength="1024" autocomplete="new-password"><div class="meta">En az 12 karakter. Şifre modern PHP password hashing policy ile saklanır.</div></div>
+<div><label for="admin_username">Yönetici kullanıcı adı</label><input id="admin_username" name="admin_username" required minlength="3" maxlength="32" autocomplete="username" value="<?= old('admin_username', 'administrator') ?>"></div>
+<div><label for="admin_email">Yönetici e-postası</label><input id="admin_email" name="admin_email" type="email" required maxlength="254" autocomplete="email" value="<?= old('admin_email') ?>"></div>
+<div class="full"><label for="admin_password">Yönetici parolası</label><input id="admin_password" name="admin_password" type="password" required maxlength="1024" autocomplete="current-password"><div class="meta">Yeni yönetici için en az 12 karakter gerekir. Mevcut veritabanında mevcut yönetici parolası doğrulanır ve değiştirilmez.</div></div>
 </div>
 </div>
 
@@ -307,7 +342,7 @@ function h(string $value): string
 
 <div class="card">
 <h2>6. İlk modüller</h2>
-<p class="hint">İlk kurulum durumunu seçin. Bağımlı bir modülü açık bırakırken ihtiyaç duyduğu modülü kapatırsanız installer işlemi güvenli biçimde reddeder.</p>
+<p class="hint">Bu seçimler yalnızca yeni veritabanında uygulanır. Mevcut Forwext veritabanında modül ayarları korunur. Bağımlı modülü kapatırken kullanan modülü açık bırakırsanız kurulum güvenli biçimde reddedilir.</p>
 <div class="check-grid">
 <?php foreach ($modules as $module): ?>
 <label class="check"><input type="checkbox" name="enabled_modules[]" value="<?= h($module->key) ?>"<?= in_array($module->key, $selectedModules, true) ? ' checked' : '' ?>><span><strong><?= h($module->label) ?></strong><?= h($module->description) ?></span></label>
@@ -317,7 +352,7 @@ function h(string $value): string
 
 <div class="card">
 <h2>7. Tema başlangıcı</h2>
-<p class="hint">Seçim gerçek theme revision sisteminde ilk published tema kaydını oluşturur.</p>
+<p class="hint">Bu seçim yeni veritabanında ilk published tema kaydını oluşturur. Mevcut veritabanındaki tema ve görünüm ayarları korunur.</p>
 <label for="theme_preset">Başlangıç teması</label>
 <select id="theme_preset" name="theme_preset">
 <option value="balanced"<?= selected('theme_preset','balanced','balanced') ?>>Dengeli — güvenli varsayılan</option>
@@ -334,3 +369,10 @@ function h(string $value): string
 </form>
 <?php endif; ?>
 </main></body></html>
+<?php
+$installerHtml = (string) ob_get_clean();
+if ($installerLanguage === 'en' && class_exists(\Forwext\App\Web\Profile\SiteLanguage::class)) {
+    $installerHtml = \Forwext\App\Web\Profile\SiteLanguage::translateHtml($installerHtml, 'en');
+    $installerHtml = preg_replace('/<html lang="tr">/', '<html lang="en">', $installerHtml, 1) ?? $installerHtml;
+}
+echo $installerHtml;

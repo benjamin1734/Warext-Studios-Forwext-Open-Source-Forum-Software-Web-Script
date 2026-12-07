@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Social;
 
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
@@ -26,6 +27,15 @@ final readonly class BookmarkListHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
+            if ($this->wantsHtml($request)) {
+                return Response::html(AuthenticationRequiredHtml::page(
+                    'Kaydedilenler',
+                    'Kaydettiğin forum içeriklerini görmek için giriş yapmalısın.',
+                    $this->basePath,
+                ), 401)->withHeader('Cache-Control', 'private, no-store')
+                    ->withHeader('X-Robots-Tag', 'noindex,nofollow');
+            }
+
             return Response::json(['error' => 'authentication_required'], 401)
                 ->withHeader('Cache-Control', 'no-store');
         }

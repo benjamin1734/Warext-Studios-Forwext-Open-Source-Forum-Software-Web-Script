@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Conversation;
 
 use DateTimeZone;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Conversation\DirectConversationRepository;
 use Forwext\Core\Conversation\DirectConversationService;
@@ -13,6 +14,8 @@ use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Access\Permission\PermissionGate;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserRepository;
+use Forwext\Core\Domain\User\UserStatus;
+use Forwext\Core\Domain\User\Username;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
@@ -41,7 +44,12 @@ final readonly class DirectConversationHandler implements RequestHandlerInterfac
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Özel mesajlar',
+                'Özel konuşmalarını görmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         $service = new DirectConversationService(
@@ -92,6 +100,21 @@ final readonly class DirectConversationHandler implements RequestHandlerInterfac
                 array_pop($rows);
             }
 
+            $recipientUsername = null;
+            $rawRecipient = $request->query()['to'] ?? null;
+            if (is_string($rawRecipient)) {
+                try {
+                    $candidate = Username::fromString($rawRecipient);
+                    $recipient = $this->users->findByUsername($candidate);
+                    if ($recipient !== null && $recipient->status() === UserStatus::Active
+                        && !$recipient->id()->equals($actor)) {
+                        $recipientUsername = $recipient->username()->display();
+                    }
+                } catch (InvalidArgumentException) {
+                    $recipientUsername = null;
+                }
+            }
+
             return Response::html(DirectConversationHtml::inbox(
                 $rows,
                 $csrf,
@@ -100,6 +123,7 @@ final readonly class DirectConversationHandler implements RequestHandlerInterfac
                 $page,
                 $hasMore,
                 $filter,
+                $recipientUsername,
             ))->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         } catch (PermissionDeniedException) {

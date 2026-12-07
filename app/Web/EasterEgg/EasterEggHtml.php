@@ -37,13 +37,13 @@ final class EasterEggHtml
         );
 
         $notice = $updated
-            ? '<div class="notice success">Easter Egg ayarları kaydedildi.</div>'
+            ? '<div class="notice success">Sürpriz içerik ayarları kaydedildi.</div>'
             : '';
         $killState = $globalEnabled
             ? '<strong>Açık.</strong> Etkin tanımlar eşleşen sayfalarda gösterilebilir.'
-            : '<strong>Kapalı.</strong> Hiçbir Easter Egg kullanıcıya gösterilmez.';
+            : '<strong>Kapalı.</strong> Sürpriz içerikler kullanıcılara gösterilmez.';
 
-        $body = '<section class="card"><h1>Easter Egg Yönetimi</h1>'
+        $body = '<section class="card"><h1>Sürpriz içerik yönetimi</h1>'
             . '<p class="muted">Sürpriz mesajları tarih, route/path ve kullanıcı gruplarına göre yönetin. '
             . 'Global anahtar acil kapatma mekanizmasıdır.</p>'
             . $notice
@@ -52,12 +52,12 @@ final class EasterEggHtml
             . self::csrf($csrfToken)
             . '<input type="hidden" name="action" value="global_toggle">'
             . '<label><input type="checkbox" name="global_enabled" value="1"'
-            . ($globalEnabled ? ' checked' : '') . '> Easter Egg runtime’ını global olarak etkinleştir</label>'
+            . ($globalEnabled ? ' checked' : '') . '> Sürpriz içerik sistemini genel olarak etkinleştir</label>'
             . '<button type="submit">Global durumu kaydet</button></form></section>';
 
         $body .= '<section class="section"><h2>Tanımlar</h2>';
         if ($definitions === []) {
-            $body .= '<div class="empty">Henüz Easter Egg tanımı yok.</div>';
+            $body .= '<div class="empty">Henüz sürpriz içerik tanımı yok.</div>';
         } else {
             $body .= '<div class="search-results">';
             foreach ($definitions as $definition) {
@@ -93,7 +93,7 @@ final class EasterEggHtml
         }
 
         $body .= '<section class="section"><h2>'
-            . ($selected === null ? 'Yeni Easter Egg' : 'Tanımı düzenle')
+            . ($selected === null ? 'Yeni sürpriz içerik' : 'Tanımı düzenle')
             . '</h2><form method="post" action="' . $action . '" class="search-form">'
             . self::csrf($csrfToken)
             . '<input type="hidden" name="action" value="save">'
@@ -112,23 +112,23 @@ final class EasterEggHtml
             . self::e($selected?->badgeLabel ?? '') . '" placeholder="Sürpriz!"></label>'
             . '<label><span>Animasyon</span><select name="animation">'
             . self::option('none', 'Yok', $animation->value)
-            . self::option('pulse', 'Pulse', $animation->value)
-            . self::option('glow', 'Glow', $animation->value)
-            . self::option('confetti', 'Confetti', $animation->value)
+            . self::option('pulse', 'Nabız', $animation->value)
+            . self::option('glow', 'Parıltı', $animation->value)
+            . self::option('confetti', 'Konfeti', $animation->value)
             . '</select></label>'
             . '<label><span>Başlangıç (UTC, opsiyonel)</span><input type="datetime-local" name="starts_at" value="'
             . self::e($starts?->format('Y-m-d\TH:i') ?? '') . '"></label>'
             . '<label><span>Bitiş (UTC, opsiyonel)</span><input type="datetime-local" name="ends_at" value="'
             . self::e($ends?->format('Y-m-d\TH:i') ?? '') . '"></label>'
-            . '<label><span>Trigger</span><select name="trigger_type">'
+            . '<label><span>Tetikleyici</span><select name="trigger_type">'
             . self::option('automatic', 'Otomatik', $trigger->value)
-            . self::option('query_token', 'URL query token', $trigger->value)
+            . self::option('query_token', 'URL sorgu anahtarı', $trigger->value)
             . '</select></label>'
-            . '<label><span>Query token</span><input name="trigger_value" maxlength="64" value="'
+            . '<label><span>URL sorgu anahtarı</span><input name="trigger_value" maxlength="64" value="'
             . self::e($selected?->triggerValue ?? '') . '" placeholder="surpriz2026"></label>'
             . '<label><span>Route adı</span><input name="route_name" maxlength="128" value="'
             . self::e($selected?->routeName ?? '') . '" placeholder="giveaway.index"></label>'
-            . '<label><span>Path pattern</span><input name="path_pattern" maxlength="255" value="'
+            . '<label><span>Yol kalıbı</span><input name="path_pattern" maxlength="255" value="'
             . self::e($selected?->pathPattern ?? '') . '" placeholder="/giveaways/*"></label>'
             . '<p class="muted search-wide">Route ve path birlikte girilirse ikisi de eşleşmelidir. '
             . 'Path sonunda tek <code>*</code> prefix eşleşmesi için kullanılabilir. Query token bir parola değildir; URL içinde görünür.</p>'
@@ -141,7 +141,7 @@ final class EasterEggHtml
             . '</button><a href="' . self::e($basePath->prepend('/admin/easter-eggs')) . '">Yeni tanım</a></div>'
             . '</form></section></section>';
 
-        return ProfileHtml::page('Easter Egg Yönetimi', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Easter Egg Yönetimi'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
+        return ProfileHtml::page('Sürpriz içerik yönetimi', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Sürpriz içerik yönetimi', 'Topluluk Araçları'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
     }
 
     private static function csrf(string $token): string

@@ -21,6 +21,10 @@ interface CommunityGroupRepository
 
     public function create(CommunityGroup $group, CommunityGroupMember $owner): void;
 
+    public function update(CommunityGroup $group): void;
+
+    public function updateMediaPath(EntityId $groupId, string $kind, ?string $path, DateTimeImmutable $updatedAt): void;
+
     /** @return list<CommunityGroupMember> */
     public function members(EntityId $groupId, bool $includePending = false, int $limit = 200): array;
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Notification;
 
 use DateTimeZone;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Entity\EntityId;
@@ -34,7 +35,12 @@ final readonly class NotificationInboxHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Bildirimler',
+                'Bildirimlerini görmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {
@@ -86,7 +92,7 @@ final readonly class NotificationInboxHandler implements RequestHandlerInterface
             $items[] = [
                 'title' => $notification->title,
                 'preview' => self::compactText($notification->body),
-                'category' => $notification->categoryKey,
+                'category' => NotificationInboxHtml::categoryLabel($notification->categoryKey),
                 'href' => $this->basePath->prepend('/account/notifications'),
                 'updated_label' => $notification->updatedAt->setTimezone($this->timezone)->format('d.m.Y H:i'),
                 'unread' => $notification->readAt === null,

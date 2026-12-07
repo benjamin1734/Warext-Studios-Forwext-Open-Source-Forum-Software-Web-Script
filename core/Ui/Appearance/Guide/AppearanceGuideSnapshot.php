@@ -20,6 +20,7 @@ final readonly class AppearanceGuideSnapshot
         public array $items,
         public array $itemAccess,
         public bool $advancedAllowed,
+        public bool $themeManagementAllowed,
     ) {
     }
 

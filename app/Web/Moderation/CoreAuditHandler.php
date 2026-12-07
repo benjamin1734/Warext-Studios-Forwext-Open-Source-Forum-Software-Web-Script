@@ -17,6 +17,7 @@ final readonly class CoreAuditHandler
     public function __construct(
         private CoreAuditService $audit,
         private BasePath $basePath,
+        private bool $canViewWorkspace = true,
     ) {
     }
 
@@ -41,6 +42,7 @@ final readonly class CoreAuditHandler
             $this->basePath,
             $actor,
             $requestId,
+            $this->canViewWorkspace,
         ))->withHeader('Cache-Control', 'no-store')
             ->withHeader('X-Robots-Tag', 'noindex, nofollow');
     }

@@ -13,7 +13,7 @@ final readonly class StaticPublicDiscoverySource implements PublicDiscoverySourc
         }
 
         $entries = [
-            new PublicDiscoveryEntry('/', 'Forwext', 'Forwext — Open Source Forum Platform'),
+            new PublicDiscoveryEntry('/', 'Forwext', 'Forwext — Source-Available Forum Platform'),
             new PublicDiscoveryEntry('/members', 'Üyeler', 'Herkese açık Forwext üye dizini'),
             new PublicDiscoveryEntry('/help', 'Yardım', 'Forwext yardım, destek ve herkese açık referans merkezi'),
             new PublicDiscoveryEntry('/help/contact', 'İletişim ve destek', 'Forwext destek ve başvuru kanalları'),

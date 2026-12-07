@@ -7,11 +7,12 @@ namespace Forwext\App\Web\Analytics;
 use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\Core\Analytics\Dashboard\ForumAnalyticsSnapshot;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Routing\BasePath;
 
 final class ForumAnalyticsHtml
 {
-    public static function page(ForumAnalyticsSnapshot $snapshot, BasePath $basePath): string
+    public static function page(ForumAnalyticsSnapshot $snapshot, BasePath $basePath, string $viewerId, PermissionAuthorizer $authorizer): string
     {
         $base = self::e($basePath->prepend('/admin/analytics'));
         $content = self::e($basePath->prepend('/admin/analytics/content'));
@@ -21,7 +22,7 @@ final class ForumAnalyticsHtml
         $body = AnalyticsAdminNavHtml::header(
             $basePath,
             'overview',
-            'Forum Analiz Dashboardu',
+            'Forum analizleri',
             'Site geneli büyüme, aktif kullanıcı ve içerik üretim metrikleri. Saatler UTC tabanlıdır.',
             $snapshot->windowDays,
             '/admin/analytics',
@@ -30,12 +31,12 @@ final class ForumAnalyticsHtml
         $body .= '<div class="stats-grid acp-stack acp-stat-grid">'
             . self::stat('DAU', $snapshot->dau, 'Bugün benzersiz aktif hesap')
             . self::stat('MAU', $snapshot->mau, 'Son 30 gün benzersiz aktif hesap')
-            . self::stat('Aktif hesap', $snapshot->activeAccounts, 'Şu an active durumundaki hesaplar')
-            . self::stat('Çevrimiçi', $snapshot->onlineNow, 'Son 5 dakikada presence')
-            . self::stat('24s online peak', $snapshot->onlinePeak24h, '5 dakikalık benzersiz aktif bucket')
-            . self::stat('7g online peak', $snapshot->onlinePeak7d, '5 dakikalık benzersiz aktif bucket')
-            . self::stat('7g aktivite retention', self::rate($snapshot->retention7), '7 gün önce aktif olup bugün yeniden aktif olanlar')
-            . self::stat('30g aktivite retention', self::rate($snapshot->retention30), '30 gün önce aktif olup bugün yeniden aktif olanlar')
+            . self::stat('Aktif hesap', $snapshot->activeAccounts, 'Durumu etkin olan hesaplar')
+            . self::stat('Çevrimiçi', $snapshot->onlineNow, 'Son 5 dakikada etkin olanlar')
+            . self::stat('24 saatte en yüksek çevrimiçi sayısı', $snapshot->onlinePeak24h, 'Beş dakikalık aralıklarla ölçülür')
+            . self::stat('7 günde en yüksek çevrimiçi sayısı', $snapshot->onlinePeak7d, 'Beş dakikalık aralıklarla ölçülür')
+            . self::stat('7 günlük geri dönüş', self::rate($snapshot->retention7), '7 gün önce etkin olup bugün yeniden etkin olanlar')
+            . self::stat('30 günlük geri dönüş', self::rate($snapshot->retention30), '30 gün önce etkin olup bugün yeniden etkin olanlar')
             . '</div>';
 
         $body .= '<section class="card acp-stack acp-report-section"><h2>Büyüme</h2>'
@@ -68,7 +69,7 @@ final class ForumAnalyticsHtml
             . 'Bu ekran site-geneli BI izni olmadan açılamaz.</p>'
             . '<p class="muted">Üretildi: '.self::e($snapshot->generatedAt->format('Y-m-d H:i:s')).' UTC</p></section>';
 
-        return ProfileHtml::page('Forum Analiz Dashboardu', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Forum Analiz Dashboardu'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
+        return ProfileHtml::page('Forum analizleri', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Forum analizleri', 'Analiz ve Raporlama'), authenticated: true, viewerId: $viewerId, headAssets: AdminAssetsHtml::headAssets($basePath), staffAuthorizer: $authorizer);
     }
 
     private static function growth(string $label, int $current, int $previous): string

@@ -34,6 +34,8 @@ final readonly class PaymentService
         private PermissionAuthorizer $authorizer,
         private AuditRecorder $audit,
         private ?PaymentOrderPaidListener $paidListener=null,
+        private ?PaymentOrderRefundedListener $refundedListener=null,
+        private ?WalletTopUpService $walletTopUps=null,
     ){}
 
     /** @return list<string> */
@@ -52,6 +54,15 @@ final readonly class PaymentService
             [PaymentAttemptState::Pending,PaymentAttemptState::RequiresAction,PaymentAttemptState::Authorized],
             true
         );
+    }
+
+    public function canCancelOrderPayment(MarketplaceOrder $order):bool
+    {
+        $activeId=$order->receiptMetadata['payment_attempt_id']??null;
+        if(!is_string($activeId)||preg_match('/^[a-f0-9]{32}$/D',$activeId)!==1)return true;
+        $attempt=$this->payments->attempt(EntityId::fromString($activeId));
+        if($attempt===null||!$attempt->orderId->equals($order->orderId))return false;
+        return $this->providers->find($attempt->providerKey)?->capabilities()->cancellation??false;
     }
 
     public function canInitiate(EntityId $buyer,MarketplaceOrder $order):bool
@@ -93,11 +104,24 @@ final readonly class PaymentService
         string $returnPath,
         string $cancelPath,
         DateTimeImmutable $now,
+        ?string $clientIp=null,
+        ?string $identityNumber=null,
     ):PaymentAttempt{
         $this->require($buyer,'marketplace.purchase');
         self::assertIdempotencyKey($idempotencyKey);
         $provider=$this->providers->require($providerKey);
         $at=self::utc($now);
+        $paymentOrder=$this->orders->order($orderId)
+            ??throw new InvalidArgumentException('Marketplace order was not found.');
+        if(!$paymentOrder->buyerUserId->equals($buyer))throw new InvalidArgumentException('Marketplace order was not found.');
+        if($providerKey==='iyzico'&&($identityNumber===null||$paymentOrder->billing->phone===null
+            ||$paymentOrder->billing->city===null||$paymentOrder->billing->addressLine===null)){
+            throw new InvalidArgumentException('iyzico için kimlik numarası, telefon, şehir ve fatura adresi gerekli.');
+        }
+        if($providerKey==='paytr'&&($paymentOrder->billing->phone===null
+            ||$paymentOrder->billing->addressLine===null||$clientIp===null)){
+            throw new InvalidArgumentException('PayTR için telefon, fatura adresi ve geçerli bağlantı IP adresi gerekli.');
+        }
 
         $attempt=$this->database->transaction(function()use(
             $buyer,$orderId,$providerKey,$idempotencyKey,$at
@@ -145,11 +169,11 @@ final readonly class PaymentService
             $this->notifyPaid($attempt,$at);
             return $attempt;
         }
-
         try{
             $result=$provider->create(new PaymentCreateRequest(
                 $attempt->attemptId,$attempt->orderId,$attempt->buyerUserId,$attempt->amountMinor,$attempt->currency,
-                $attempt->idempotencyKey,$returnPath,$cancelPath
+                $attempt->idempotencyKey,$returnPath,$cancelPath,$paymentOrder->billing,
+                $this->orders->orderItems($paymentOrder->orderId),$clientIp,$identityNumber
             ));
         }catch(Throwable $exception){
             throw new PaymentProviderException('Payment provider initiation failed.',previous:$exception);
@@ -280,6 +304,9 @@ final readonly class PaymentService
             return $updated;
         });
         $this->notifyPaid($final,$request->receivedAt);
+        if($final->state===PaymentAttemptState::Refunded){
+            $this->notifyRefunded($final->orderId,$request->receivedAt);
+        }
         return $final;
     }
 
@@ -297,6 +324,9 @@ final readonly class PaymentService
         $refund=$this->database->transaction(function()use($actor,$attemptId,$idempotencyKey,$at):PaymentRefund{
             $attempt=$this->payments->attempt($attemptId,true)
                 ??throw new InvalidArgumentException('Payment attempt was not found.');
+            if($this->walletTopUps?->contains($attempt->orderId)){
+                throw new InvalidArgumentException('Wallet top-ups cannot be refunded through marketplace operations.');
+            }
             $existing=$this->payments->refundByIdempotency($attempt->attemptId,$idempotencyKey);
             if($existing!==null)return $existing;
 
@@ -320,7 +350,14 @@ final readonly class PaymentService
             $this->payments->insertRefund($created);
             return $created;
         });
-        if($refund->state!==PaymentRefundState::Pending||$refund->providerRefundReference!==null)return $refund;
+        if($refund->state!==PaymentRefundState::Pending||$refund->providerRefundReference!==null){
+            if($refund->state===PaymentRefundState::Succeeded){
+                $settledAttempt=$this->payments->attempt($refund->attemptId)
+                    ??throw new InvalidArgumentException('Payment attempt was not found.');
+                $this->notifyRefunded($settledAttempt->orderId,$at);
+            }
+            return $refund;
+        }
 
         $attempt=$this->payments->attempt($refund->attemptId)
             ??throw new InvalidArgumentException('Payment attempt was not found.');
@@ -344,7 +381,7 @@ final readonly class PaymentService
             ['state'=>$refund->state->value],['state'=>$result->state->value],$at
         );
 
-        return $this->audit->mutate($event,function()use($refund,$result,$actor,$at):PaymentRefund{
+        $final=$this->audit->mutate($event,function()use($refund,$result,$actor,$at):PaymentRefund{
             $currentRefund=$this->payments->refund($refund->refundId,true)
                 ??throw new InvalidArgumentException('Payment refund was not found.');
             if($currentRefund->state!==PaymentRefundState::Pending)return $currentRefund;
@@ -371,6 +408,10 @@ final readonly class PaymentService
             }
             return $updated;
         });
+        if($final->state===PaymentRefundState::Succeeded){
+            $this->notifyRefunded($attempt->orderId,$at);
+        }
+        return $final;
     }
 
     public function cancelForOrderBuyer(
@@ -532,6 +573,10 @@ final readonly class PaymentService
     private function syncOrderFromAttempt(
         PaymentAttempt $attempt,?EntityId $actor,DateTimeImmutable $at,string $action
     ):void{
+        if($this->walletTopUps?->contains($attempt->orderId)){
+            $this->walletTopUps->syncAttempt($attempt,$at);
+            return;
+        }
         $order=$this->orders->order($attempt->orderId,true)??throw new InvalidArgumentException('Marketplace order was not found.');
         if($order->totalMinor!==$attempt->amountMinor||!hash_equals($order->currency,$attempt->currency)
             ||!$order->buyerUserId->equals($attempt->buyerUserId)
@@ -606,9 +651,19 @@ final readonly class PaymentService
 
     private function notifyPaid(PaymentAttempt $attempt,DateTimeImmutable $at):void
     {
+        if($this->walletTopUps?->contains($attempt->orderId)){
+            $this->walletTopUps->syncAttempt($attempt,self::utc($at));
+            return;
+        }
         if($attempt->state===PaymentAttemptState::Paid&&$this->paidListener!==null){
             $this->paidListener->onOrderPaid($attempt->orderId,self::utc($at));
         }
+    }
+
+    private function notifyRefunded(EntityId $orderId,DateTimeImmutable $at):void
+    {
+        if($this->walletTopUps?->contains($orderId))return;
+        $this->refundedListener?->onOrderRefunded($orderId,self::utc($at));
     }
 
     private static function shouldApplyState(PaymentAttemptState $current,PaymentAttemptState $target):bool

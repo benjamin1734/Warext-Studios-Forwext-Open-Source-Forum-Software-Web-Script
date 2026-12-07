@@ -88,6 +88,13 @@ final readonly class TrophyService
         return $this->repository->activeForUser($userId,$limit);
     }
 
+    /** @return list<array{definition:TrophyDefinition,grant:TrophyGrant}> */
+    public function publicProfileAwards(EntityId $userId, int $limit = 12): array
+    {
+        UserId::assert($userId);
+        return $this->repository->activeForUser($userId, $limit);
+    }
+
     /** @return list<TrophyHistoryEntry> */
     public function history(EntityId $viewer, EntityId $userId, int $limit=100, int $offset=0): array
     {

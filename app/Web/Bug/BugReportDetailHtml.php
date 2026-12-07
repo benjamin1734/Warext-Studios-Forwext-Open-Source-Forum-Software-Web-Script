@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Bug;
 
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Bug\Conversation\BugReportConversationView;
 use Forwext\Core\Bug\Conversation\BugReportMessage;
 use Forwext\Core\Bug\Conversation\BugReportMessageRole;
@@ -15,6 +17,8 @@ use Forwext\Core\Bug\Report\BugReportHistoryEntry;
 use Forwext\Core\Bug\Report\BugReportSeverity;
 use Forwext\Core\Bug\Report\BugReportStatus;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Ui\Breadcrumb\BreadcrumbItem;
+use Forwext\Core\Ui\Breadcrumb\BreadcrumbTrail;
 
 final class BugReportDetailHtml
 {
@@ -31,6 +35,9 @@ final class BugReportDetailHtml
         string $categoryLabel,
         bool $updated=false,
         ?BugReportStaffContext $staffContext=null,
+        bool $hasAdminAccess=false,
+        ?EntityId $viewerId=null,
+        ?PermissionAuthorizer $staffAuthorizer=null,
     ): string {
         $report=$view->report;
         $notice=$updated?'<div class="notification-settings-notice" role="status">Hata bildirimi güncellendi.</div>':'';
@@ -214,7 +221,25 @@ final class BugReportDetailHtml
             .'<div class="bug-detail-primary-grid">'.$details.$conversation.'</div>'
             .'<div class="bug-detail-secondary-grid">'.$reply.$status.$staffControls.$history.'</div></section>';
 
-        return ProfileHtml::page('Hata bildirimi',$body,$basePath,authenticated:true);
+        $breadcrumbs = $view->staffView && $hasAdminAccess
+            ? new BreadcrumbTrail([
+                new BreadcrumbItem('Yönetim paneli', '/admin'),
+                new BreadcrumbItem('Hata bildirimleri'),
+                new BreadcrumbItem('Hata bildirimi'),
+            ])
+            : ($view->staffView
+                ? \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Destek', '/bugs/staff', 'Hata bildirimi')
+                : null);
+
+        return ProfileHtml::page(
+            'Hata bildirimi',
+            $body,
+            $basePath,
+            breadcrumbs:$breadcrumbs,
+            authenticated:true,
+            viewerId:$viewerId?->value(),
+            staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     private static function message(BugReportMessage $message):string

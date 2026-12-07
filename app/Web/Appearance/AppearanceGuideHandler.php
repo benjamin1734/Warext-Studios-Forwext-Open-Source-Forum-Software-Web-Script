@@ -8,6 +8,7 @@ use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -22,6 +23,7 @@ final readonly class AppearanceGuideHandler implements RequestHandlerInterface
     public function __construct(
         private AppearanceGuideService $guide,
         private ProfileViewerResolver $viewers,
+        private PermissionAuthorizer $authorizer,
         private BasePath $basePath,
     ) {
     }
@@ -48,13 +50,14 @@ final readonly class AppearanceGuideHandler implements RequestHandlerInterface
             $content = AppearanceGuideHtml::page($snapshot, $this->basePath);
 
             return Response::html(ProfileHtml::page(
-                'Appearance Studio',
+                'Görünüm stüdyosu',
                 $content,
                 $this->basePath,
-                breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Appearance Studio'),
+                breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Görünüm stüdyosu', 'Görünüm'),
                 authenticated: true,
                 viewerId: $actor->value(),
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
+                staffAuthorizer: $this->authorizer,
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');

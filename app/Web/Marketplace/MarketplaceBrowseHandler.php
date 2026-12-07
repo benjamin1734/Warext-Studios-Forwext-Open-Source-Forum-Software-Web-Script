@@ -6,6 +6,8 @@ namespace Forwext\App\Web\Marketplace;
 
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Marketplace\MarketplaceListingQuery;
 use Forwext\Core\Marketplace\MarketplaceListingSort;
 use Forwext\Core\Marketplace\MarketplaceService;
@@ -17,8 +19,14 @@ use InvalidArgumentException;
 
 final readonly class MarketplaceBrowseHandler implements RequestHandlerInterface
 {
-    private const PAGE_SIZE=24;
-    public function __construct(private MarketplaceService $marketplace,private ProfileViewerResolver $viewers,private BasePath $basePath){}
+    private const DEFAULT_PAGE_SIZE=15;
+    private const ALLOWED_PAGE_SIZES=[15,30,45,60];
+    public function __construct(
+        private MarketplaceService $marketplace,
+        private ProfileViewerResolver $viewers,
+        private BasePath $basePath,
+        private PermissionAuthorizer $authorizer,
+    ){}
     public function handle(Request $request):Response
     {
         $actor=$this->viewers->resolve($request);
@@ -47,11 +55,19 @@ final readonly class MarketplaceBrowseHandler implements RequestHandlerInterface
                 false,
             );
             $page=self::page($request->query());
-            $cards=$this->marketplace->browse($actor,$query,self::PAGE_SIZE,($page-1)*self::PAGE_SIZE);
+            $pageSize=self::pageSize($request->query());
             $total=$this->marketplace->browseCount($actor,$query);
+            $lastPage=max(1,(int)ceil($total/$pageSize));
+            $page=min($page,$lastPage);
+            $canCreateListing = $actor !== null && $this->authorizer->allows(
+                $actor,
+                PermissionKey::fromString('marketplace.listing.create'),
+            );
+            $cards=$this->marketplace->browse($actor,$query,$pageSize,($page-1)*$pageSize);
             return Response::html(MarketplaceHtml::browse(
-                $cards,$categories,$query,$view,$page,$total,$this->basePath,$actor!==null
-            ));
+                $cards,$categories,$query,$view,$page,$total,$this->basePath,$actor!==null,
+                $actor?->value(),$this->authorizer,$canCreateListing,$pageSize
+            ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=30' : 'private, no-store');
         }catch(PermissionDeniedException){
             return Response::text('Forbidden',403)->withHeader('Cache-Control','private, no-store');
         }catch(InvalidArgumentException){
@@ -79,5 +95,13 @@ final readonly class MarketplaceBrowseHandler implements RequestHandlerInterface
         $v=self::scalar($query,'page',4);if($v===null||$v==='')return 1;
         if(preg_match('/^[1-9][0-9]{0,3}$/D',$v)!==1||(int)$v>1000)throw new InvalidArgumentException('Marketplace page is invalid.');
         return (int)$v;
+    }
+    /** @param array<string,mixed> $query */
+    private static function pageSize(array $query):int
+    {
+        $value=self::scalar($query,'per_page',2);
+        if($value===null||$value==='')return self::DEFAULT_PAGE_SIZE;
+        if(!in_array($value,['15','30','45','60'],true))throw new InvalidArgumentException('Marketplace page size is invalid.');
+        return (int)$value;
     }
 }

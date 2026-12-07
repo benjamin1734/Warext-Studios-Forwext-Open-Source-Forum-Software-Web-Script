@@ -31,7 +31,7 @@ final class ReportModerationHtml
             . self::e($group->targetTitle) . '</h1><p>' . self::e($group->reasonLabel) . ' · '
             . self::e($group->status->label()) . ' · ' . $group->reportCount . ' rapor</p></div>'
             . '<a class="fx-btn" href="' . $back . '">Çalışma alanına dön</a></header>'
-            . ModerationNavigationHtml::render($basePath, 'reports', $canViewAudit)
+            . ModerationNavigationHtml::render($basePath, 'reports', $canViewAudit, canManage: $canManage)
             . '<section class="surface-panel moderation-report-meta"><div class="profile-stats">'
             . self::stat('Hedef', self::e($group->targetType . ' / ' . $group->targetId->value()))
             . self::stat('Durum', self::e($group->status->label()))
@@ -79,7 +79,7 @@ final class ReportModerationHtml
         }
 
         $content .= '<script src="' . self::e($basePath->prepend('/assets/moderation-workspace.js')) . '" defer></script></section>';
-        return ProfileHtml::page('Rapor inceleme', $content, $basePath, authenticated: true);
+        return ProfileHtml::page('Rapor inceleme', $content, $basePath, breadcrumbs: \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon', '/moderation', 'Rapor inceleme'), authenticated: true);
     }
 
     private static function managementForms(ReportGroup $group, BasePath $basePath): string

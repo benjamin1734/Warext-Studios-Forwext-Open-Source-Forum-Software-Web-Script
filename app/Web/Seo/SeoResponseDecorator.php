@@ -8,9 +8,12 @@ use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Faq\Seo\DatabaseFaqSeoReader;
 use Forwext\Core\Seo\Discovery\DatabasePublicProfileSeoReader;
+use Forwext\Core\Seo\Discovery\DatabaseForumContentSeoReader;
 use Forwext\Core\Seo\SeoContext;
 use Forwext\Core\Seo\SeoHeadRenderer;
 use Forwext\Core\Seo\SeoMetadata;
+use Forwext\Core\Forum\Metadata\TagName;
+use Forwext\Core\Forum\Metadata\DatabaseTagSeoContentRepository;
 
 final readonly class SeoResponseDecorator
 {
@@ -18,6 +21,8 @@ final readonly class SeoResponseDecorator
         private SeoContext $context,
         private ?DatabasePublicProfileSeoReader $profiles = null,
         private ?DatabaseFaqSeoReader $faq = null,
+        private ?DatabaseForumContentSeoReader $forumContent = null,
+        private ?DatabaseTagSeoContentRepository $tagSeo = null,
     ) {
     }
 
@@ -25,7 +30,12 @@ final readonly class SeoResponseDecorator
     {
         $path = self::requestPath($request);
         $routePath = $path === null ? null : $this->context->basePath()->strip($path);
-        $metadata = $response->status() === 200 && $routePath !== null
+        $query = $request->query();
+        $isLaterTagPage = $routePath !== null
+            && preg_match('#^/tags/[^/]+$#D', $routePath) === 1
+            && is_scalar($query['page'] ?? null)
+            && (int) $query['page'] > 1;
+        $metadata = $response->status() === 200 && $routePath !== null && !$isLaterTagPage
             ? $this->metadataFor($routePath)
             : null;
 
@@ -42,7 +52,7 @@ final readonly class SeoResponseDecorator
         if ($routePath === '/') {
             $url = $this->context->absolute('/');
             return new SeoMetadata(
-                $this->context->siteName() . ' — Open Source Forum Platform',
+                $this->context->siteName() . ' — Source-Available Forum Platform',
                 $this->context->siteDescription(),
                 $url,
                 true,
@@ -69,6 +79,93 @@ final readonly class SeoResponseDecorator
                     '@type' => 'CollectionPage',
                     'name' => 'Üyeler',
                     'url' => $url,
+                ]],
+            );
+        }
+
+        if (preg_match('#^/tags/([^/]+)$#D', $routePath, $matches) === 1) {
+            try {
+                $tag = TagName::fromString(rawurldecode($matches[1]));
+            } catch (\InvalidArgumentException) {
+                return null;
+            }
+            $canonicalPath = '/tags/' . rawurlencode($tag->value());
+            $url = $this->context->absolute($canonicalPath);
+            $curated = $this->tagSeo?->seoForName($tag);
+            if ($curated === null || !$curated['indexable'] || $curated['seo_title'] === ''
+                || $curated['seo_description'] === '' || $curated['intro_text'] === ''
+            ) {
+                return null;
+            }
+            $description = $curated['seo_description'];
+            return new SeoMetadata(
+                self::limitedTitle($curated['seo_title']),
+                $description,
+                $url,
+                true,
+                'website',
+                [[
+                    '@context' => 'https://schema.org',
+                    '@type' => 'CollectionPage',
+                    'name' => $curated['seo_title'],
+                    'description' => $description,
+                    'keywords' => [$tag->value()],
+                    'url' => $url,
+                ]],
+            );
+        }
+
+        if (preg_match('#^/forums/([^/]+)$#D', $routePath, $matches) === 1) {
+            $forum = $this->forumContent?->findForum($matches[1]);
+            if ($forum === null || $forum['title'] === '' || $forum['slug'] === '') {
+                return null;
+            }
+            $url = $this->context->absolute('/forums/' . rawurlencode($forum['slug']));
+            $description = self::summary($forum['description'], 'Herkese açık forum tartışmaları: ' . $forum['title'] . '.');
+            return new SeoMetadata(
+                self::limitedTitle($forum['title'] . ' · ' . $this->context->siteName()),
+                $description,
+                $url,
+                true,
+                'website',
+                [[
+                    '@context' => 'https://schema.org',
+                    '@type' => 'DiscussionForum',
+                    'name' => $forum['title'],
+                    'description' => $description,
+                    'url' => $url,
+                ]],
+            );
+        }
+
+        if (preg_match('#^/threads/([a-f0-9]{32})$#D', $routePath, $matches) === 1) {
+            $thread = $this->forumContent?->findThread($matches[1]);
+            if ($thread === null || $thread['title'] === '') {
+                return null;
+            }
+            $url = $this->context->absolute('/threads/' . $thread['thread_id']);
+            $description = self::summary($thread['description'], $thread['title'] . ' — ' . $thread['forum_title']);
+            return new SeoMetadata(
+                self::limitedTitle($thread['title'] . ' · ' . $this->context->siteName()),
+                $description,
+                $url,
+                true,
+                'article',
+                [[
+                    '@context' => 'https://schema.org',
+                    '@type' => 'DiscussionForumPosting',
+                    'headline' => $thread['title'],
+                    'articleBody' => $description,
+                    'datePublished' => $thread['created_at'],
+                    'dateModified' => $thread['updated_at'],
+                    'discussionUrl' => $url,
+                    'url' => $url,
+                    'isPartOf' => [
+                        '@type' => 'DiscussionForum',
+                        'name' => $thread['forum_title'],
+                        'url' => $this->context->absolute('/forums/' . rawurlencode($thread['forum_slug'])),
+                    ],
+                    'keywords' => $thread['tags'],
                 ]],
             );
         }
@@ -150,13 +247,34 @@ final readonly class SeoResponseDecorator
         );
     }
 
-    private static function summary(string $answer): string
+    private static function summary(string $answer, string $fallback = 'Sık sorulan soru ve yardım içeriği.'): string
     {
-        $plain = trim((string) preg_replace('/\s+/u', ' ', strip_tags($answer)));
+        $plain = html_entity_decode(strip_tags($answer), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $plain = preg_replace('/\[(?:[^\]]+)\]/u', ' ', $plain) ?? $plain;
+        $plain = trim((string) preg_replace('/\s+/u', ' ', $plain));
         if ($plain === '') {
-            return 'Sık sorulan soru ve yardım içeriği.';
+            return $fallback;
         }
-        return strlen($plain) <= 320 ? $plain : substr($plain, 0, 317) . '...';
+        if (strlen($plain) <= 320) {
+            return $plain;
+        }
+        $short = substr($plain, 0, 317);
+        while ($short !== '' && preg_match('//u', $short) !== 1) {
+            $short = substr($short, 0, -1);
+        }
+        return rtrim($short) . '...';
+    }
+
+    private static function limitedTitle(string $title): string
+    {
+        if (strlen($title) <= 200) {
+            return $title;
+        }
+        $short = substr($title, 0, 197);
+        while ($short !== '' && preg_match('//u', $short) !== 1) {
+            $short = substr($short, 0, -1);
+        }
+        return rtrim($short) . '...';
     }
 
     private function injectHtmlMetadata(Response $response, ?SeoMetadata $metadata): Response
@@ -176,7 +294,7 @@ final readonly class SeoResponseDecorator
             return $response;
         }
 
-        $fragment = SeoHeadRenderer::render($metadata);
+        $fragment = SeoHeadRenderer::render($metadata, $this->context->keywords());
         $body = substr($body, 0, $position) . $fragment . substr($body, $position);
 
         return new Response($body, $response->status(), $response->headers());

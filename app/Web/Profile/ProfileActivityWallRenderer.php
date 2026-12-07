@@ -91,8 +91,8 @@ final readonly class ProfileActivityWallRenderer
             ? '<span class="muted">Kendi profil gönderine tepki veremezsin.</span>'
             : $this->reactionControls();
 
-        return '<article class="profile-wall-post card" data-profile-wall-post data-profile-post-id="'
-            . ProfileHtml::escape($post->id->value()) . '"><header><div><strong>'
+        return '<article class="profile-wall-post card" id="profile-post-' . ProfileHtml::escape($post->id->value())
+            . '" data-profile-wall-post data-profile-post-id="' . ProfileHtml::escape($post->id->value()) . '"><header><div><strong>'
             . ProfileHtml::escape($author) . '</strong><time datetime="'
             . ProfileHtml::escape($post->createdAt->format(DATE_ATOM)) . '">'
             . ProfileHtml::escape($post->createdAt->setTimezone($this->timezone)->format('d.m.Y H:i'))

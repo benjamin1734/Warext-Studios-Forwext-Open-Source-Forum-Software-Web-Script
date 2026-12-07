@@ -6,6 +6,7 @@ namespace Forwext\App\Web\Forum;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\App\Web\Editor\RichEditorView;
@@ -13,6 +14,7 @@ use Forwext\Core\Content\Pipeline\ContentPipeline;
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Access\Permission\PermissionGate;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Forum\Attachment\AttachmentOperationException;
 use Forwext\Core\Forum\Attachment\AttachmentService;
@@ -83,7 +85,11 @@ final readonly class ThreadReplyHandler implements RequestHandlerInterface
             (new ForumNodeAuthorization($gate))->requireView($hierarchy, $forum->id());
             $gate->require(PostPermission::Create->key(), $forum->id());
         } catch (PermissionDeniedException) {
-            return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+            return StaffAccessDeniedResponse::create(
+                $this->basePath,
+                $this->authorizer->allows($actor, PermissionKey::fromString('acp.access')),
+                '/threads/' . $thread->id()->value(),
+            );
         }
 
         $settings = $forum->forumSettings();
@@ -153,7 +159,11 @@ final readonly class ThreadReplyHandler implements RequestHandlerInterface
                 )
                 ->withHeader('Cache-Control', 'no-store');
         } catch (PermissionDeniedException) {
-            return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+            return StaffAccessDeniedResponse::create(
+                $this->basePath,
+                $this->authorizer->allows($actor, PermissionKey::fromString('acp.access')),
+                '/threads/' . $thread->id()->value(),
+            );
         } catch (InvalidArgumentException|PostOperationException|AttachmentOperationException) {
             return $this->view(
                 $request,
@@ -218,6 +228,7 @@ final readonly class ThreadReplyHandler implements RequestHandlerInterface
             ]),
             authenticated: true,
             viewerId: $actor->value(),
+            staffAuthorizer: $this->authorizer,
             headAssets: RichEditorView::assets($this->basePath),
         ), $error ? 422 : 200)->withHeader('Cache-Control', 'private, no-store');
     }

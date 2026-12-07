@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Profile;
 
+use Forwext\App\Web\Forum\ForumCommunityHeroHtml;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -19,17 +22,24 @@ final readonly class StaffDirectoryHandler implements RequestHandlerInterface
 
     public function __construct(
         private ProfileDirectoryReader $directory,
+        private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
     public function handle(Request $request): Response
     {
+        $viewerId = $this->viewers->resolve($request);
         try {
             $query = self::scalar($request->query(), 'q', 64) ?? '';
             $page = self::page($request->query());
             $offset = ($page - 1) * self::PAGE_SIZE;
-            $members = $this->directory->searchPublicStaff($query, self::PAGE_SIZE, $offset);
+            $members = $this->directory->searchPublicStaff($query, self::PAGE_SIZE, $offset, $viewerId !== null, $viewerId);
+            $roleBannersByUser = $this->directory->memberProfileRoleBannersForUsers(array_map(
+                static fn (array $member): EntityId => EntityId::fromString($member['user_id']),
+                $members,
+            ));
             $total = $this->directory->countPublicStaff($query);
         } catch (ProfileException) {
             return Response::text('Bad Request', 400)->withHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -42,14 +52,17 @@ final readonly class StaffDirectoryHandler implements RequestHandlerInterface
             $safePath = ProfileHtml::escape($path);
             $safeUsername = ProfileHtml::escape($username);
             $joined = ProfileHtml::escape(substr($member['created_at'], 0, 10));
-            $avatar = $member['has_avatar']
-                ? '<img class="avatar" src="' . $safePath . '/avatar" alt="">'
-                : '<span class="avatar" aria-hidden="true">' . ProfileHtml::initial($username) . '</span>';
+            $avatar = '<span class="member-directory-avatar-wrap"><img class="avatar" data-member-avatar-image src="'
+                . $safePath . '/avatar" alt="" loading="lazy" decoding="async">'
+                . '<span class="avatar member-directory-avatar-fallback" data-avatar-fallback aria-hidden="true">'
+                . ProfileHtml::initial($username) . '</span></span>';
 
             $cards .= '<a class="member-directory-card member-staff-card" href="' . $safePath . '" aria-label="'
                 . $safeUsername . ' profilini aç">' . $avatar
                 . '<span class="member-directory-copy"><strong>' . $safeUsername . '</strong>'
-                . '<small>Yetkili ekip · Katılım ' . $joined . '</small></span></a>';
+                . '<small>Yetkili ekip · Katılım ' . $joined . '</small>'
+                . ProfileRoleBannerHtml::render($roleBannersByUser[$member['user_id']] ?? [], $this->basePath)
+                . '</span></a>';
         }
 
         $cards = $cards === ''
@@ -57,14 +70,31 @@ final readonly class StaffDirectoryHandler implements RequestHandlerInterface
             : '<div class="member-directory-grid">' . $cards . '</div>';
 
         $action = ProfileHtml::escape($this->basePath->prepend('/members/staff'));
-        $body = '<section class="member-directory-page member-staff-page discovery-page">'
-            . '<header class="surface-head member-directory-head"><div><span class="forum-eyebrow">TOPLULUK</span>'
-            . '<h1>Yetkili Ekip</h1><p>Herkese açık profili bulunan aktif yetkililer · '
-            . number_format($total, 0, ',', '.') . ' kişi</p></div>'
-            . '<div class="member-directory-head-actions"><a class="fx-btn" href="'
+        $description = 'Forwext topluluğuna destek veren yetkili ekibi tanı ve profillerini incele.';
+        $stats = [
+            ['label' => 'Yetkili profili', 'value' => $total],
+            ['label' => 'Bu sayfada', 'value' => count($members)],
+            ['label' => 'Sayfa', 'value' => $page],
+        ];
+        $heroActions = '<div class="forum-home-hero-actions"><a class="fx-btn fx-btn--primary" href="'
             . ProfileHtml::escape($this->basePath->prepend('/members')) . '">Tüm üyeler</a>'
-            . '<a class="fx-btn" href="' . ProfileHtml::escape($this->basePath->prepend('/members/online'))
-            . '">Çevrimiçi üyeler</a></div></header>'
+            . '<a class="fx-btn" href="' . ProfileHtml::escape($this->basePath->prepend('/forums'))
+            . '">Forumları keşfet →</a></div>';
+        $hero = ForumCommunityHeroHtml::render(
+            $this->basePath,
+            'Yetkili Ekip',
+            $description,
+            $stats,
+            true,
+            $heroActions,
+            [
+                ['eyebrow' => 'TOPLULUK · YETKİLİ EKİP', 'title' => 'Yetkili ekiple tanış.', 'intro' => $description, 'stats' => $stats],
+                ['eyebrow' => 'DESTEK · GÜVEN · TOPLULUK', 'title' => 'Topluluğa destek olan üyeler.', 'intro' => 'Yetkililerin herkese açık profillerini görüntüle ve forumdaki çalışmalarını keşfet.', 'stats' => $stats],
+                ['eyebrow' => 'ÜYELER · PROFİLLER · FORUMLAR', 'title' => 'Doğru kişilere kolayca ulaş.', 'intro' => 'Yetkili dizininde ara, profilleri incele ve topluluk alanlarına geri dön.', 'stats' => $stats],
+            ],
+        );
+        $body = '<section class="member-directory-page member-staff-page discovery-page">'
+            . $hero
             . '<section class="surface-panel member-directory-filter"><form class="member-directory-form" method="get" action="'
             . $action . '" aria-label="Yetkili dizini filtreleri"><label><span>Kullanıcı ara</span><input name="q" maxlength="64" value="'
             . ProfileHtml::escape($query) . '" placeholder="Kullanıcı adı"></label>'
@@ -84,8 +114,11 @@ final readonly class StaffDirectoryHandler implements RequestHandlerInterface
             'Yetkili Ekip',
             $body,
             $this->basePath,
+            authenticated: $viewerId !== null,
+            viewerId: $viewerId?->value(),
+            staffAuthorizer: $this->staffAuthorizer,
             breadcrumbs: $breadcrumbs,
-        ));
+        ))->withHeader('Cache-Control', $viewerId === null ? 'public, max-age=30' : 'private, no-store');
     }
 
     /** @param array<string, mixed> $query */

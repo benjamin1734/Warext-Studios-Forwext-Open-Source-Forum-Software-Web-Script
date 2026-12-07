@@ -129,7 +129,7 @@ final readonly class MeilisearchExternalSearchClient implements ExternalSearchCl
                 )),
                 'limit' => $query->limit,
                 'offset' => $query->offset,
-                'attributesToRetrieve' => ['document_type', 'document_id'],
+                'attributesToRetrieve' => ['document_type', 'document_id', 'title', 'attr_thread_id'],
                 'showRankingScore' => true,
             ],
             [200],
@@ -154,10 +154,24 @@ final readonly class MeilisearchExternalSearchClient implements ExternalSearchCl
             if (!is_int($score) && !is_float($score)) {
                 throw new SearchException('Meilisearch hit score is invalid.');
             }
+            $title = $row['title'] ?? null;
+            if ($title !== null && !is_string($title)) {
+                throw new SearchException('Meilisearch hit title is invalid.');
+            }
+            $threadIds = $row['attr_thread_id'] ?? null;
+            if ($threadIds !== null && (!is_array($threadIds) || !array_is_list($threadIds))) {
+                throw new SearchException('Meilisearch hit thread metadata is invalid.');
+            }
+            $relatedThreadId = $threadIds[0] ?? null;
+            if ($relatedThreadId !== null && !is_string($relatedThreadId)) {
+                throw new SearchException('Meilisearch hit thread identity is invalid.');
+            }
             $hits[] = new SearchHit(
                 $row['document_type'],
                 $row['document_id'],
                 max(0.0, (float) $score),
+                $title,
+                $relatedThreadId,
             );
             if (count($hits) >= $query->limit) {
                 break;
@@ -273,7 +287,7 @@ final readonly class MeilisearchExternalSearchClient implements ExternalSearchCl
             try {
                 $json = json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             } catch (JsonException $exception) {
-                curl_close($handle);
+                unset($handle);
                 throw new SearchException('Unable to encode Meilisearch request.', previous: $exception);
             }
             $options[CURLOPT_POSTFIELDS] = $json;
@@ -284,7 +298,7 @@ final readonly class MeilisearchExternalSearchClient implements ExternalSearchCl
         $ok = curl_exec($handle);
         $status = (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE);
         $error = curl_error($handle);
-        curl_close($handle);
+        unset($handle);
 
         if ($ok === false || $responseBytes > self::MAX_RESPONSE_BYTES) {
             throw new SearchException($responseBytes > self::MAX_RESPONSE_BYTES

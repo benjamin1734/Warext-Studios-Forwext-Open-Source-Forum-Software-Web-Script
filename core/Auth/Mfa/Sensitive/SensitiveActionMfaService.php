@@ -61,9 +61,12 @@ final readonly class SensitiveActionMfaService
         if ($grant === null || $method === MfaMethod::Passkey) {
             return false;
         }
-        $verified = $method === MfaMethod::Totp
-            ? $this->totp->verify($session->userId, $code)
-            : $this->recovery->consume($session->userId, $code);
+        $verified = match ($method) {
+            MfaMethod::Totp => $this->totp->verify($session->userId,$code),
+            MfaMethod::RecoveryCode => $this->recovery->consume($session->userId,$code),
+            MfaMethod::EmailCode, MfaMethod::Duo => false,
+            default => false,
+        };
 
         return $verified && $this->challenges->consume($challengeToken) !== null;
     }

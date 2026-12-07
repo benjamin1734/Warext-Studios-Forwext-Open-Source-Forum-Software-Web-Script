@@ -25,6 +25,7 @@ final readonly class MinecraftServerService
         ?string $edition = null,
         int $limit = 30,
         int $offset = 0,
+        string $sort = 'recommended',
     ): array {
         if ($query !== null) {
             $query = trim($query);
@@ -35,11 +36,28 @@ final readonly class MinecraftServerService
         if ($edition !== null && !in_array($edition, ['java','bedrock','crossplay'], true)) {
             throw new InvalidArgumentException('Minecraft server edition filter is invalid.');
         }
+        if (!in_array($sort, ['recommended','players','recent'], true)) {
+            throw new InvalidArgumentException('Minecraft server sort is invalid.');
+        }
         if ($limit < 1 || $limit > 100 || $offset < 0 || $offset > 1_000_000) {
             throw new InvalidArgumentException('Minecraft server pagination is invalid.');
         }
 
-        return $this->servers->publicDirectory($query, $edition, $limit, $offset);
+        return $this->servers->publicDirectory($query, $edition, $limit, $offset, $sort);
+    }
+
+    public function directorySummary(): MinecraftServerDirectorySummary
+    {
+        return $this->servers->publicDirectorySummary();
+    }
+
+    /** @return list<array{gameMode:string,serverCount:int}> */
+    public function popularGameModes(int $limit = 8): array
+    {
+        if ($limit < 1 || $limit > 20) {
+            throw new InvalidArgumentException('Minecraft popular game mode limit is invalid.');
+        }
+        return $this->servers->publicPopularGameModes($limit);
     }
 
     public function detail(EntityId $serverId): ?MinecraftServer
@@ -189,6 +207,50 @@ final readonly class MinecraftServerService
         }
         $gate->require(self::permission('minecraft_server.manage_own'));
         return $this->servers->managementDirectory($actor, $limit);
+    }
+
+    public function canCreate(EntityId $actor): bool
+    {
+        return $this->gate($actor)->allows(self::permission('minecraft_server.create'));
+    }
+
+    public function create(
+        EntityId $actor,
+        string $name,
+        string $summary,
+        string $description,
+        string $host,
+        int $port,
+        string $edition,
+        string $versionLabel,
+        string $gameMode,
+        ?string $websiteUrl,
+        ?string $discordUrl,
+        DateTimeImmutable $now,
+    ): EntityId {
+        $this->gate($actor)->require(self::permission('minecraft_server.create'));
+        $name = trim($name);
+        $summary = trim($summary);
+        $description = trim($description);
+        $host = trim($host);
+        $versionLabel = trim($versionLabel);
+        $gameMode = trim($gameMode);
+        if (mb_strlen($versionLabel) > 64 || mb_strlen($gameMode) > 64) {
+            throw new InvalidArgumentException('Minecraft server version or game mode is too long.');
+        }
+        $websiteUrl = self::optionalUrl($websiteUrl);
+        $discordUrl = self::optionalUrl($discordUrl);
+        $nameForSlug = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name);
+        $slugBase = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '-', is_string($nameForSlug) ? $nameForSlug : '') ?? '', '-'));
+        $slug = substr($slugBase !== '' ? $slugBase : 'server', 0, 90) . '-' . bin2hex(random_bytes(5));
+        $serverId = EntityId::fromString(bin2hex(random_bytes(16)));
+        $server = new MinecraftServer(
+            $serverId, $actor, $slug, $name, $summary, $description, $host, $port, $edition,
+            $versionLabel, $gameMode, $websiteUrl, $discordUrl, 'draft', 'unverified', 'unknown',
+            null, null, null, null, null, $now, $now,
+        );
+        $this->servers->create($server, $actor);
+        return $serverId;
     }
 
     public function managementDetail(EntityId $actor, EntityId $serverId): MinecraftServer

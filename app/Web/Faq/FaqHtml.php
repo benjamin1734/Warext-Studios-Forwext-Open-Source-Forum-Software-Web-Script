@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Faq;
 
+use Forwext\App\Web\Admin\AdminAssetsHtml;
+use Forwext\App\Web\Forum\ForumCommunityHeroHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\Core\Faq\FaqArticle;
 use Forwext\Core\Faq\FaqArticleView;
 use Forwext\Core\Faq\FaqCategory;
 use Forwext\Core\Faq\FaqVisibility;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Routing\BasePath;
 
 final class FaqHtml
@@ -23,7 +26,27 @@ final class FaqHtml
         BasePath $basePath,
         ?string $language,
         bool $authenticated,
+        ?string $query = null,
+        string $indexPath = '/faq',
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
+        $query = $query === null ? null : trim($query);
+        if ($query !== null && $query !== '') {
+            foreach ($categories as $category) {
+                $articles[$category->key] = array_values(array_filter(
+                    $articles[$category->key] ?? [],
+                    static function (FaqArticle $article) use ($query, $category): bool {
+                        $haystack = mb_strtolower($article->question . ' ' . $article->answer . ' ' . $category->label . ' ' . implode(' ', $article->tags));
+                        return mb_strpos($haystack, mb_strtolower($query)) !== false;
+                    },
+                ));
+            }
+            $categories = array_values(array_filter(
+                $categories,
+                static fn (FaqCategory $category): bool => ($articles[$category->key] ?? []) !== [],
+            ));
+        }
         $articleCount = 0;
         $languages = [];
         foreach ($categories as $category) {
@@ -31,74 +54,100 @@ final class FaqHtml
             $articleCount += count($articles[$category->key] ?? []);
         }
 
+        $queryString = $query === null || $query === '' ? '' : '&q=' . rawurlencode($query);
         $tabs = '<nav class="faq-tabs" aria-label="SSS dilleri">';
         $allClass = $language === null ? 'faq-tab is-active' : 'faq-tab';
         $allCurrent = $language === null ? ' aria-current="page"' : '';
-        $tabs .= '<a class="' . $allClass . '" href="' . self::e($basePath->prepend('/faq')) . '"'
+        $tabs .= '<a class="' . $allClass . '" href="' . self::e($basePath->prepend($indexPath . ($queryString === '' ? '' : '?' . substr($queryString, 1)))) . '"'
             . $allCurrent . '>Tümü</a>';
         foreach (array_keys($languages) as $lang) {
             $active = $language === $lang;
             $tabs .= '<a class="faq-tab' . ($active ? ' is-active' : '') . '" href="'
-                . self::e($basePath->prepend('/faq?lang=' . rawurlencode($lang))) . '"'
+                . self::e($basePath->prepend($indexPath . '?lang=' . rawurlencode($lang) . $queryString)) . '"'
                 . ($active ? ' aria-current="page"' : '') . '>' . self::e($lang) . '</a>';
         }
         $tabs .= '</nav>';
-
-        $body = '<section class="faq-index discovery-page"><header class="surface-head faq-head"><div>'
-            . '<span class="forum-eyebrow">YARDIM</span><h1>Sık Sorulan Sorular</h1>'
-            . '<p>Kategoriye göre sık sorulan sorular ve çözümler.</p></div></header>'
-            . '<section class="surface-panel faq-overview"><div class="faq-overview-stats">'
-            . '<span><strong>' . count($categories) . '</strong> kategori</span>'
-            . '<span><strong>' . $articleCount . '</strong> makale</span>'
-            . ($language === null ? '' : '<span>Dil · <strong>' . self::e($language) . '</strong></span>')
-            . '</div>' . $tabs . '</section>';
-
-        if ($categories === []) {
-            $body .= '<section class="surface-panel"><div class="surface-empty">'
-                . '<strong>SSS içeriği bulunamadı.</strong>'
-                . '<span>Bu görünürlük veya dil için yayımlanmış içerik yok.</span></div></section>';
+        $searchForm = '<form class="faq-help-search" action="' . self::e($basePath->prepend($indexPath)) . '" method="get">'
+            . '<label><span class="sr-only">Yardım makalelerinde ara</span><input type="search" name="q" maxlength="120" value="'
+            . self::e($query ?? '') . '" placeholder="Örn. hesabımı nasıl doğrularım?" aria-label="Yardım makalelerinde ara"></label>'
+            . ($language === null ? '' : '<input type="hidden" name="lang" value="' . self::e($language) . '">')
+            . '<button class="fx-btn fx-btn--primary" type="submit">Ara</button></form>';
+        $heroActions = '<div class="forum-home-hero-actions"><a class="fx-btn fx-btn--primary" href="'
+            . self::e($basePath->prepend($authenticated ? '/support/new' : '/help/contact')) . '">Destekle iletişime geç</a>'
+            . '<a class="fx-btn" href="' . self::e($basePath->prepend('/help/contact')) . '">İletişim bilgileri</a></div>';
+        $hero = ForumCommunityHeroHtml::render(
+            $basePath,
+            'Nasıl yardımcı olabiliriz?',
+            'Hesabın, forumlar, pazar yeri, sunucular ve topluluk özellikleriyle ilgili yanıtları burada bul.',
+            [
+                ['label' => 'Yardım makalesi', 'value' => $articleCount],
+                ['label' => 'Kategori', 'value' => count($categories)],
+                ['label' => 'Dil', 'value' => count($languages)],
+            ],
+            true,
+            $heroActions,
+            [
+                ['eyebrow' => 'YARDIM MERKEZİ', 'title' => 'Nasıl yardımcı olabiliriz?', 'intro' => 'Hesabın, forumlar, pazar yeri, sunucular ve topluluk özellikleriyle ilgili yanıtları burada bul.', 'stats' => [
+                    ['label' => 'Yardım makalesi', 'value' => $articleCount], ['label' => 'Kategori', 'value' => count($categories)], ['label' => 'Dil', 'value' => count($languages)],
+                ]],
+                ['eyebrow' => 'ARA · ÖĞREN · ÇÖZ', 'title' => 'Yanıtları hızlıca bul.', 'intro' => 'Yardım makalelerinde ara ve sorunun için adım adım açıklanan çözümü incele.', 'stats' => [
+                    ['label' => 'Eşleşen makale', 'value' => $articleCount], ['label' => 'Konu başlığı', 'value' => count($categories)], ['label' => 'Kullanılabilir dil', 'value' => count($languages)],
+                ]],
+                ['eyebrow' => 'TOPLULUK · DESTEK · BİLGİ', 'title' => 'Doğru desteğe kolayca ulaş.', 'intro' => 'Genel yanıtları keşfet; kişisel yardım gerekiyorsa destek ekibine ulaş.', 'stats' => [
+                    ['label' => 'Bilgi kaynağı', 'value' => $articleCount], ['label' => 'Yardım alanı', 'value' => count($categories)], ['label' => 'Dil seçeneği', 'value' => count($languages)],
+                ]],
+            ],
+        );
+        $body = '<section class="faq-index discovery-page faq-help-center">'
+            . $hero
+            . '<nav class="breadcrumb" aria-label="İçerik yolu"><a href="' . self::e($basePath->prepend('/')) . '">Ana Sayfa</a><span aria-hidden="true">›</span><span>Yardım Merkezi</span></nav>'
+            . '<div class="surface-panel faq-search-panel">' . $searchForm . '</div>'
+            . '<section class="faq-help-categories" aria-label="Yardım kategorileri">';
+        if ($categories !== []) {
+            foreach ($categories as $category) {
+                $body .= '<a class="faq-help-category" href="#faq-' . self::e($category->key) . '"><span class="faq-help-icon" aria-hidden="true">'
+                    . self::e(self::initial($category->label)) . '</span><span><strong>' . self::e($category->label) . '</strong>'
+                    . '<small>' . self::e($category->description !== '' ? $category->description : 'Bu konuda yayımlanan yardım içeriklerini incele.') . '</small>'
+                    . '<em>' . count($articles[$category->key] ?? []) . ' makale</em></span><b aria-hidden="true">›</b></a>';
+            }
         }
-
+        $body .= '</section><div class="faq-help-layout"><div class="faq-help-main"><section class="surface-panel faq-overview">'
+            . '<header><div><h2>' . ($query === null || $query === '' ? 'Yardım makaleleri' : 'Arama sonuçları') . '</h2><p>'
+            . ($query === null || $query === '' ? 'Sorununa göre açıklamaları ve çözümleri bul.' : '“' . self::e($query) . '” aramasına uyan makaleler.')
+            . '</p></div><span>' . $articleCount . ' makale</span></header>' . $tabs . '</section>';
+        if ($categories === []) {
+            $body .= '<section class="surface-panel"><div class="surface-empty"><strong>'
+                . ($query === null || $query === '' ? 'Yayımlanmış yardım makalesi yok.' : 'Bu aramayla eşleşen makale bulunamadı.')
+                . '</strong><span>Arama ifadesini değiştir veya destek ekibiyle iletişime geç.</span></div></section>';
+        }
         foreach ($categories as $category) {
             $items = $articles[$category->key] ?? [];
-            $body .= '<section class="surface-panel faq-category"><header class="faq-category-head"><div>'
+            $body .= '<section id="faq-' . self::e($category->key) . '" class="surface-panel faq-category"><header class="faq-category-head"><div>'
                 . '<h2>' . self::e($category->label) . '</h2>'
                 . ($category->description === '' ? '' : '<p>' . self::e($category->description) . '</p>')
                 . '</div><span>' . count($items) . ' soru</span></header>';
-
-            if ($items === []) {
-                $body .= '<div class="surface-empty faq-category-empty"><strong>Henüz soru yok.</strong>'
-                    . '<span>Bu kategoride yayımlanmış bir SSS makalesi bulunmuyor.</span></div>';
-            } else {
-                foreach ($items as $article) {
-                    $href = $basePath->prepend(
-                        '/faq/' . rawurlencode($article->language) . '/' . rawurlencode($article->slug),
-                    );
-                    $body .= '<a class="faq-row" href="' . self::e($href) . '"><div>'
-                        . '<span class="faq-row-language">' . self::e($article->language) . '</span>'
-                        . '<strong>' . self::e($article->question) . '</strong>';
-                    if ($article->tags !== []) {
-                        $body .= '<span class="faq-row-tags">';
-                        foreach (array_slice($article->tags, 0, 4) as $tag) {
-                            $body .= '<small>#' . self::e($tag) . '</small>';
-                        }
-                        if (count($article->tags) > 4) {
-                            $body .= '<small>+' . (count($article->tags) - 4) . '</small>';
-                        }
-                        $body .= '</span>';
-                    }
-                    $body .= '</div><span class="faq-row-arrow" aria-hidden="true">→</span></a>';
-                }
+            foreach ($items as $article) {
+                $href = $basePath->prepend('/faq/' . rawurlencode($article->language) . '/' . rawurlencode($article->slug));
+                $body .= '<details class="faq-help-question"><summary>' . self::e($article->question) . '</summary><div>'
+                    . '<p>' . nl2br(self::e($article->answer), false) . '</p><a href="' . self::e($href) . '">Makaleyi aç ve değerlendir →</a></div></details>';
             }
             $body .= '</section>';
         }
-        $body .= '</section>';
+        $body .= '</div><aside class="faq-help-aside"><section class="surface-panel"><h2>Yanıt bulamadın mı?</h2>'
+            . '<p>Destek ekibine ulaş; talebini konu ve ilgili sayfayla birlikte ilet.</p><a class="fx-btn fx-btn--primary" href="'
+            . self::e($basePath->prepend($authenticated ? '/support/new' : '/login')) . '">Destekle iletişime geç</a>'
+            . '<a href="' . self::e($basePath->prepend('/help/contact')) . '">İletişim bilgileri →</a></section>'
+            . '<section class="surface-panel"><h2>Diğer yardım kaynakları</h2><a href="' . self::e($basePath->prepend('/help/terms'))
+            . '">Kullanım koşulları →</a><a href="' . self::e($basePath->prepend('/help/privacy')) . '">Gizlilik politikası →</a>'
+            . '<a href="' . self::e($basePath->prepend('/help/bb-codes')) . '">Editör biçimlendirmesi →</a></section></aside></div></section>';
 
         return ProfileHtml::page(
-            $language === null ? 'Sık Sorulan Sorular' : 'SSS · ' . $language,
+            'Yardım Merkezi',
             $body,
             $basePath,
             authenticated:$authenticated,
+            viewerId:$viewerId,
+            staffAuthorizer:$staffAuthorizer,
         );
     }
 
@@ -108,6 +157,8 @@ final class FaqHtml
         ?string $csrfToken,
         bool $authenticated,
         bool $voted = false,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $article = $view->article;
         $ratio = $view->helpful->ratio();
@@ -159,6 +210,8 @@ final class FaqHtml
             $body,
             $basePath,
             authenticated:$authenticated,
+            viewerId:$viewerId,
+            staffAuthorizer:$staffAuthorizer,
         );
     }
 
@@ -175,6 +228,8 @@ final class FaqHtml
         string $csrfToken,
         bool $updated,
         ?string $error = null,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $action = self::e($basePath->prepend('/faq/manage'));
         $notice = $updated
@@ -266,7 +321,22 @@ final class FaqHtml
 
         $body .= '</div></section></section>';
 
-        return ProfileHtml::page('SSS Yönetimi', $body, $basePath, authenticated:true);
+        return ProfileHtml::page(
+            'SSS Yönetimi',
+            $body,
+            $basePath,
+            authenticated:true,
+            viewerId:$viewerId,
+            staffAuthorizer:$staffAuthorizer,
+            breadcrumbs: AdminAssetsHtml::breadcrumbTrail('SSS Yönetimi', 'Forumlar ve İçerik'),
+            headAssets: AdminAssetsHtml::headAssets($basePath),
+        );
+    }
+
+    private static function initial(string $value): string
+    {
+        $value = trim($value);
+        return $value === '' ? '?' : mb_strtoupper(mb_substr($value, 0, 1));
     }
 
     private static function csrf(string $token): string

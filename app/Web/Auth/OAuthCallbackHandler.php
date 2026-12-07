@@ -23,6 +23,7 @@ use Forwext\Core\Auth\OAuth\OAuthConnectedAccountService;
 use Forwext\Core\Auth\OAuth\OAuthException;
 use Forwext\Core\Auth\Session\AuthSessionManager;
 use Forwext\Core\Domain\User\UserAuthenticationAvailability;
+use Forwext\Core\Discord\DiscordRoleSyncService;
 use Forwext\Core\Http\Cookie\ResponseCookie;
 use Forwext\Core\Http\Cookie\SameSite;
 use Forwext\Core\Http\HttpMethod;
@@ -54,6 +55,7 @@ final readonly class OAuthCallbackHandler implements RequestHandlerInterface
         private string $sessionCookieName,
         private int $sessionTtlSeconds,
         private array $redirectUris,
+        private ?DiscordRoleSyncService $discordRoleSync = null,
     ) {
     }
 
@@ -80,6 +82,12 @@ final readonly class OAuthCallbackHandler implements RequestHandlerInterface
             $user = $this->oauth->complete($provider, $state, $code, $redirectUri, $actor);
         } catch (OAuthException|InvalidArgumentException) {
             return $this->oauthError('OAuth doğrulaması tamamlanamadı veya bağlantı isteğinin süresi doldu.');
+        }
+
+        try {
+            $this->discordRoleSync?->synchronize($user->id());
+        } catch (\Throwable $failure) {
+            error_log('Forwext Discord role synchronization failed (' . $failure::class . ').');
         }
 
         if ($actor !== null) {
@@ -192,6 +200,14 @@ final readonly class OAuthCallbackHandler implements RequestHandlerInterface
         }
 
         try {
+            if ($method === MfaMethod::Duo) {
+                $state = 'duo_' . bin2hex(random_bytes(32));
+                $url = $this->mfaCompletion->beginDuo($challenge, $state);
+                $path = $this->basePath->value() ?: '/';
+                return Response::redirect($url, 303)->withHeader('Cache-Control', 'no-store')
+                    ->withCookie(new ResponseCookie('fx_duo_state', $state, maxAge: 300, path: $path, secure: true, httpOnly: true, sameSite: SameSite::Lax))
+                    ->withCookie(new ResponseCookie('fx_duo_challenge', $challenge, maxAge: 300, path: $path, secure: true, httpOnly: true, sameSite: SameSite::Lax));
+            }
             if ($method === MfaMethod::Passkey) {
                 $ceremony = $body['mfa_ceremony'] ?? null;
                 $response = $body['mfa_passkey_response'] ?? null;
@@ -235,8 +251,18 @@ final readonly class OAuthCallbackHandler implements RequestHandlerInterface
         if (!$enrollmentRequired && in_array(MfaMethod::Totp, $methods, true)) {
             $forms .= $this->codeForm($request, $csrf, $challenge, $available, MfaMethod::Totp, 'Doğrulama uygulaması', 12);
         }
+        if (!$enrollmentRequired && in_array(MfaMethod::EmailCode, $methods, true)) {
+            $forms .= $this->codeForm($request, $csrf, $challenge, $available, MfaMethod::EmailCode, 'E-posta kodu', 6);
+        }
         if (!$enrollmentRequired && in_array(MfaMethod::RecoveryCode, $methods, true)) {
             $forms .= $this->codeForm($request, $csrf, $challenge, $available, MfaMethod::RecoveryCode, 'Kurtarma kodu', 64);
+        }
+        if (!$enrollmentRequired && in_array(MfaMethod::Duo, $methods, true)) {
+            $forms .= '<form class="auth-entry-form auth-entry-mfa-form" method="post" action="' . self::e($request->uri()) . '">'
+                . '<div class="auth-entry-copy"><strong>Duo Security</strong><p>Duo Universal Prompt ile doğrulamayı tamamla.</p></div>'
+                . self::hidden('_csrf', $csrf) . self::hidden('mfa_challenge', $challenge)
+                . self::hidden('mfa_available', $available) . self::hidden('mfa_method', MfaMethod::Duo->value)
+                . '<button class="fx-btn fx-btn--primary" type="submit">Duo ile doğrula</button></form>';
         }
 
         if (!$enrollmentRequired && in_array(MfaMethod::Passkey, $methods, true)) {
@@ -264,6 +290,8 @@ final readonly class OAuthCallbackHandler implements RequestHandlerInterface
         if ($enrollmentRequired) {
             $forms = '<div class="auth-entry-notice" role="alert"><strong>MFA kurulumu gerekli.</strong>'
                 . '<span>Bu hesap için MFA zorunlu ancak etkin bir yöntem yok. Güvenlik nedeniyle oturum açılmadı.</span></div>';
+        } elseif (in_array(MfaMethod::EmailCode,$methods,true)) {
+            $forms = '<div class="auth-entry-notice" role="status">Doğrulanmış e-posta adresine 6 haneli kod gönderdik. Kod 5 dakika geçerlidir.</div>' . $forms;
         }
 
         $body = '<section class="auth-entry"><div class="auth-entry-card card">'

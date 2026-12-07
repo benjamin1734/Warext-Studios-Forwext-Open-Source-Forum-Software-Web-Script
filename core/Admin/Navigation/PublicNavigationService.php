@@ -252,7 +252,7 @@ final readonly class PublicNavigationService
 
     private function requireManage(EntityId $actor): void
     {
-        foreach (['acp.access', 'acp.manage'] as $permission) {
+        foreach (['acp.access', 'acp.navigation.manage'] as $permission) {
             $decision = $this->authorizer->resolve($actor, PermissionKey::fromString($permission));
             if (!$decision->isAllowed()) {
                 throw new PermissionDeniedException($decision);

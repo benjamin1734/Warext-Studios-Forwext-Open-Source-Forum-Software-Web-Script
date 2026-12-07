@@ -9,7 +9,7 @@ final readonly class SupportStaffDashboard {
      * @param list<SupportAuditEntry> $audit
      */
     public function __construct(
-        public SupportDashboardSummary $summary,
+        public ?SupportDashboardSummary $summary,
         public array $queue,
         public array $categories,
         public array $audit,

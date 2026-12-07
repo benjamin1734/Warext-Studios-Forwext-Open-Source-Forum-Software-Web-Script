@@ -14,13 +14,21 @@ final class OAuthProviderRegistryFactory
             throw new OAuthException('OAuth provider configuration must be an array.');
         }
 
-        return new OAuthProviderRegistry(
-            [new GoogleOAuthProvider(), new DiscordOAuthProvider()],
-            [
-                self::provider('google', $providerConfig['google'] ?? []),
-                self::provider('discord', $providerConfig['discord'] ?? []),
-            ],
-        );
+        $providers = [new GoogleOAuthProvider(), new DiscordOAuthProvider()];
+        $configs = [
+            self::provider('google', $providerConfig['google'] ?? []),
+            self::provider('discord', $providerConfig['discord'] ?? []),
+        ];
+        foreach ([
+            'github' => ['https://github.com/login/oauth/authorize', 'https://github.com/login/oauth/access_token', 'https://api.github.com/user', 'read:user user:email'],
+            'microsoft' => ['https://login.microsoftonline.com/common/oauth2/v2.0/authorize', 'https://login.microsoftonline.com/common/oauth2/v2.0/token', 'https://graph.microsoft.com/v1.0/me', 'openid profile email User.Read'],
+            'twitch' => ['https://id.twitch.tv/oauth2/authorize', 'https://id.twitch.tv/oauth2/token', 'https://api.twitch.tv/helix/users', 'user:read:email'],
+        ] as $id => [$authorizationEndpoint, $tokenEndpoint, $profileEndpoint, $scope]) {
+            $providers[] = new OAuth2ProfileProvider($id, $authorizationEndpoint, $tokenEndpoint, $profileEndpoint, $scope);
+            $configs[] = self::provider($id, $providerConfig[$id] ?? []);
+        }
+
+        return new OAuthProviderRegistry($providers, $configs);
     }
 
     /** @param mixed $raw */

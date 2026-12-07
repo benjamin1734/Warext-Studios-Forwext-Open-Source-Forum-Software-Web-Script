@@ -50,7 +50,7 @@ final readonly class AdminInformationArchitectureService
         return new AdminDashboardSnapshot(
             $search,
             $sections,
-            $search === '' ? [] : $this->navigation->search($actor, $search),
+            $search === '' ? [] : $this->navigation->searchAdminItems($actor, $search),
             $this->resolvePreferenceItems($actor, $preferences->favorites()),
             $this->resolvePreferenceItems($actor, $preferences->recent()),
             $this->queues->forActor($actor),
@@ -66,9 +66,10 @@ final readonly class AdminInformationArchitectureService
     public function navigationSections(EntityId $actor): array
     {
         $this->requireAccess($actor);
+        $visible = $this->navigation->visibleAdminItems($actor);
 
         $sections = [];
-        foreach ($this->navigation->visible($actor) as $item) {
+        foreach ($visible as $item) {
             $sections[$item->section->value] ??= [];
             $sections[$item->section->value][] = $item;
         }
@@ -82,12 +83,12 @@ final readonly class AdminInformationArchitectureService
         DateTimeImmutable $at,
     ): void {
         $this->requireAccess($actor);
-        $item = $this->navigation->accessible($actor, $navigationKey);
+        $item = $this->navigation->accessibleAdminItem($actor, $navigationKey);
         if (!$item instanceof AdminNavigationItem) {
             throw new InvalidArgumentException('ACP navigation item is unavailable.');
         }
 
-        $visible = $this->navigation->visible($actor);
+        $visible = $this->navigation->visibleAdminItems($actor);
         $allowed = array_fill_keys(array_map(
             static fn (AdminNavigationItem $entry): string => $entry->key,
             $visible,
@@ -105,12 +106,12 @@ final readonly class AdminInformationArchitectureService
         DateTimeImmutable $at,
     ): string {
         $this->requireAccess($actor);
-        $item = $this->navigation->accessible($actor, $navigationKey);
+        $item = $this->navigation->accessibleAdminItem($actor, $navigationKey);
         if (!$item instanceof AdminNavigationItem) {
             throw new InvalidArgumentException('ACP navigation item is unavailable.');
         }
 
-        $visible = $this->navigation->visible($actor);
+        $visible = $this->navigation->visibleAdminItems($actor);
         $allowed = array_fill_keys(array_map(
             static fn (AdminNavigationItem $entry): string => $entry->key,
             $visible,
@@ -126,9 +127,10 @@ final readonly class AdminInformationArchitectureService
     private function requireAccess(EntityId $actor): void
     {
         $decision = $this->authorizer->resolve($actor, PermissionKey::fromString(self::ACCESS_PERMISSION));
-        if (!$decision->isAllowed()) {
-            throw new PermissionDeniedException($decision);
+        if ($decision->isAllowed()) {
+            return;
         }
+        throw new PermissionDeniedException($decision);
     }
 
     /**
@@ -139,7 +141,7 @@ final readonly class AdminInformationArchitectureService
     {
         $items = [];
         foreach ($keys as $key) {
-            $item = $this->navigation->accessible($actor, $key);
+            $item = $this->navigation->accessibleAdminItem($actor, $key);
             if ($item !== null) {
                 $items[] = $item;
             }

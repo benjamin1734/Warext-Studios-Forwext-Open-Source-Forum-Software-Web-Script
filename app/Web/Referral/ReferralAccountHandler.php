@@ -6,6 +6,7 @@ namespace Forwext\App\Web\Referral;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Entity\EntityId;
@@ -33,7 +34,12 @@ final readonly class ReferralAccountHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Davetlerim',
+                'Davet bağlantılarını ve ödüllerini görmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
 

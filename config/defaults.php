@@ -14,6 +14,11 @@ return [
         'default_locale' => 'tr',
         'timezone' => 'UTC',
     ],
+    'seo' => [
+        'site_name' => 'Forwext',
+        'site_description' => 'Forwext — Source-Available Forum Platform',
+        'keywords' => ['Forwext', 'Warext', 'Warext Studios', 'topluluk forumu', 'açık kaynak forum'],
+    ],
     'routing' => [
         'canonical_url' => null,
         'trusted_proxies' => [],
@@ -178,7 +183,33 @@ return [
                 'client_secret_name' => 'oauth.discord.client_secret',
                 'redirect_uris' => [],
             ],
+            'github' => [
+                'enabled' => false,
+                'client_id' => null,
+                'client_secret_name' => 'oauth.github.client_secret',
+                'redirect_uris' => [],
+            ],
+            'microsoft' => [
+                'enabled' => false,
+                'client_id' => null,
+                'client_secret_name' => 'oauth.microsoft.client_secret',
+                'redirect_uris' => [],
+            ],
+            'twitch' => [
+                'enabled' => false,
+                'client_id' => null,
+                'client_secret_name' => 'oauth.twitch.client_secret',
+                'redirect_uris' => [],
+            ],
         ],
+    ],
+    'discord' => [
+        'enabled' => false,
+        'notifications_enabled' => false,
+        'guild_id' => null,
+        'bot_token_secret_name' => 'discord.bot_token',
+        'webhook_secret_name' => 'discord.webhook_url',
+        'role_mappings' => [],
     ],
     'ai' => [
         'moderation' => [
@@ -269,6 +300,12 @@ return [
             'utm_source' => 'forwext',
             'utm_medium' => 'marketplace',
         ],
+    ],
+    'payments' => [
+        'stripe' => ['enabled' => false, 'test_mode' => true],
+        'paypal' => ['enabled' => false, 'test_mode' => true],
+        'iyzico' => ['enabled' => false, 'test_mode' => true],
+        'paytr' => ['enabled' => false, 'test_mode' => true],
     ],
     'http_security' => [
         'trusted_hosts' => [],

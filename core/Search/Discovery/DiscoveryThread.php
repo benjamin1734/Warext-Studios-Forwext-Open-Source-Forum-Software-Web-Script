@@ -21,6 +21,8 @@ final readonly class DiscoveryThread
         public bool $unread,
         public int $visiblePostCount,
         public int $recentPostCount,
+        public ?string $authorUsername = null,
+        public string $forumTitle = '',
     ) {
         if ($this->title === '') {
             throw new InvalidArgumentException('Discovery thread title cannot be empty.');

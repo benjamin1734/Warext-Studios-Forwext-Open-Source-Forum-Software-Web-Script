@@ -48,12 +48,12 @@ final class ApprovalQueueHtml
             . '<span class="forum-eyebrow">MODERASYON</span><h1>Onay kuyruğu</h1>'
             . '<p>Yetkili olduğun içerik türlerindeki bekleyen kayıtları tek kuyrukta incele.</p></div>'
             . '<span class="moderation-head-count">' . $snapshot->total . ' bekleyen</span></header>'
-            . ModerationNavigationHtml::render($basePath, 'approval', $canViewAudit)
+            . ModerationNavigationHtml::render($basePath, 'approval', $canViewAudit, canManage: true)
             . $formOpen . $actions . '<section class="surface-panel moderation-list-panel"><div class="moderation-list">'
             . $rows . '</div></section>' . $formClose
-            . '<script src="' . self::e($basePath->prepend('/assets/moderation-workspace.js')) . '" defer></script></section>';
+            . '<script src="' . self::e($basePath->prepend('/assets/moderation-workspace.js')) . '?v=1.0.85" defer></script></section>';
 
-        return ProfileHtml::page('Onay kuyruğu', $content, $basePath, authenticated: true);
+        return ProfileHtml::page('Onay kuyruğu', $content, $basePath, breadcrumbs: \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon', '/moderation', 'Onay kuyruğu'), authenticated: true);
     }
 
     private static function item(ApprovalQueueItem $item, bool $canManage): string

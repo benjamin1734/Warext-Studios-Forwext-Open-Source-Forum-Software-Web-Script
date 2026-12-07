@@ -94,6 +94,9 @@ final readonly class DatabasePermissionRuleRepository implements PermissionRuleR
     /** @return list<array{subject_type:string,subject_id:string,effect:string,numeric_limit:null,node_id:null}> */
     private function subscriptionPermissionRows(PermissionKey $key, EntityId $userId): array
     {
+        if (RestrictedPermissionAssignmentPolicy::isRestrictedPermission($key->value())) {
+            return [];
+        }
         try {
             $rows = $this->database->fetchAll(new CompiledQuery(
                 'SELECT DISTINCT sp.permission_key FROM forwext_user_subscriptions s '

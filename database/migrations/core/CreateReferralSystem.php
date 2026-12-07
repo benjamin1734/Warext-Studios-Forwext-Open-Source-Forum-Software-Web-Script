@@ -43,6 +43,7 @@ final readonly class CreateReferralSystem implements Migration
 
     public function up(MigrationContext $context): void
     {
+        $campaignId = bin2hex(random_bytes(16));
         $context->execute(new CompiledQuery(
             'CREATE TABLE IF NOT EXISTS forwext_referral_campaigns ('
             . 'campaign_id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,'
@@ -153,7 +154,7 @@ final readonly class CreateReferralSystem implements Migration
             . "(campaign_id,campaign_key,name,active,starts_at_utc,ends_at_utc,qualification_delay_seconds,"
             . "attribution_window_seconds,duplicate_network_limit,duplicate_device_limit,max_qualified_per_referrer,"
             . "reward_key,reward_units,created_at_utc,updated_at_utc) VALUES "
-            . "(LOWER(HEX(RANDOM_BYTES(16))),'community','Topluluk Davet Programı',0,UTC_TIMESTAMP(6),NULL,86400,"
+            . "('" . $campaignId . "','community','Topluluk Davet Programı',0,UTC_TIMESTAMP(6),NULL,86400,"
             . "2592000,1,1,NULL,'referral.credit',1,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6))",
         ));
 

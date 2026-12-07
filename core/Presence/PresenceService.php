@@ -21,9 +21,9 @@ final readonly class PresenceService
     ) {
     }
 
-    public function heartbeat(EntityId $userId): void
+    public function heartbeat(EntityId $userId, ?string $activityType = null, ?string $activityId = null): void
     {
-        $this->repository->touch($userId, $this->clock->now());
+        $this->repository->touch($userId, $this->clock->now(), $activityType, $activityId);
     }
 
     public function setVisibility(EntityId $userId, PresenceVisibility $visibility): void
@@ -37,13 +37,19 @@ final readonly class PresenceService
     }
 
     /** @return list<OnlineUser> */
-    public function online(bool $viewerAuthenticated, int $limit = 50): array
+    public function online(bool $viewerAuthenticated, int $limit = 50, ?EntityId $viewerId = null): array
+    {
+        return $this->onlineDirectory($viewerAuthenticated, $limit, $viewerId)->users;
+    }
+
+    public function onlineDirectory(bool $viewerAuthenticated, int $limit = 50, ?EntityId $viewerId = null): OnlineDirectoryResult
     {
         $now = $this->clock->now()->setTimezone(new DateTimeZone('UTC'));
-        return $this->repository->online(
+        return $this->repository->onlineDirectory(
             $viewerAuthenticated,
             $now->sub(new DateInterval('PT' . self::ONLINE_WINDOW_SECONDS . 'S')),
             $limit,
+            $viewerId,
         );
     }
 }

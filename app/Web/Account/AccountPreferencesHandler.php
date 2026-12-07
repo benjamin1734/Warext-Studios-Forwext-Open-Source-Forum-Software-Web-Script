@@ -6,6 +6,7 @@ namespace Forwext\App\Web\Account;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -37,8 +38,12 @@ final readonly class AccountPreferencesHandler implements RequestHandlerInterfac
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)
-                ->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Tercihler ve gizlilik',
+                'Gizlilik, görünürlük ve bildirim tercihlerini yönetmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         if ($request->method() === HttpMethod::Post) {

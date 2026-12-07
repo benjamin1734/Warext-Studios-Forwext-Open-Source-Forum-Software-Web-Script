@@ -7,13 +7,17 @@ namespace Forwext\App\Web\Admin;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Admin\Integration\IntegrationSection;
 use Forwext\Core\Admin\Integration\SystemIntegrationService;
 use Forwext\Core\Config\ConfigException;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Discord\DiscordApiException;
+use Forwext\Core\Discord\DiscordIntegrationAdminService;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
@@ -30,6 +34,8 @@ final readonly class SystemIntegrationHandler implements RequestHandlerInterface
         private SystemIntegrationService $integrations,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private PermissionAuthorizer $authorizer,
+        private ?DiscordIntegrationAdminService $discord = null,
     ) {
     }
 
@@ -37,7 +43,13 @@ final readonly class SystemIntegrationHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'System Integrations',
+                'Sistem entegrasyonlarını yönetmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {
@@ -56,6 +68,9 @@ final readonly class SystemIntegrationHandler implements RequestHandlerInterface
             $updated = isset($query['updated']) && is_string($query['updated'])
                 ? $query['updated']
                 : null;
+            $discordTestResult = isset($query['discord_test']) && is_string($query['discord_test'])
+                ? $query['discord_test']
+                : null;
 
             $content = SystemIntegrationHtml::page(
                 $this->integrations->snapshot($actor),
@@ -64,15 +79,23 @@ final readonly class SystemIntegrationHandler implements RequestHandlerInterface
                 trim($search),
                 $section,
                 in_array($updated, ['setting','reset','secret','secret-delete'], true) ? $updated : null,
+                $actor,
+                $this->authorizer,
+                in_array($discordTestResult, ['connection-ok','webhook-ok','failed'], true) ? $discordTestResult : null,
             );
 
             return Response::html(ProfileHtml::page(
                 'Sistem ve Entegrasyonlar',
                 $content,
                 $this->basePath,
-                breadcrumbs: new BreadcrumbTrail([]),
+                breadcrumbs: new BreadcrumbTrail([
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Yönetim paneli', '/admin'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Platform'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Sistem ve Entegrasyonlar'),
+                ]),
                 authenticated: true,
                 viewerId: $actor->value(),
+                staffAuthorizer: $this->authorizer,
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
@@ -95,6 +118,27 @@ final readonly class SystemIntegrationHandler implements RequestHandlerInterface
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
         $auditRequestId = HttpAuditRequestId::fromRequest($request);
         $updated = 'setting';
+
+        if (in_array($action, ['discord_test_connection','discord_test_webhook'], true)) {
+            $this->integrations->snapshot($actor);
+            if (!$this->discord instanceof DiscordIntegrationAdminService) {
+                throw new InvalidArgumentException('Discord integration actions are unavailable.');
+            }
+            try {
+                if ($action === 'discord_test_connection') {
+                    $this->discord->testConnection();
+                    $result = 'connection-ok';
+                } else {
+                    $this->discord->testWebhook();
+                    $result = 'webhook-ok';
+                }
+            } catch (DiscordApiException $exception) {
+                $result = 'failed';
+                error_log('Forwext Discord integration test failed (HTTP ' . $exception->httpStatus . ').');
+            }
+            return Response::redirect($this->basePath->prepend('/admin/integrations?section=discord&discord_test=' . $result), 303)
+                ->withHeader('Cache-Control', 'no-store');
+        }
 
         match ($action) {
             'save_setting' => $this->integrations->saveSetting(

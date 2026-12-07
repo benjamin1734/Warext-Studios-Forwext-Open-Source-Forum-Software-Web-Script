@@ -12,7 +12,9 @@
         for (const [key, value] of new FormData(form).entries()) {
           if (typeof value === 'string') body.append(key, value);
         }
-        const response = await fetch(form.action, {
+        const actionUrl = form.getAttribute('action');
+        if (!actionUrl) throw new Error('Report form action is missing.');
+        const response = await fetch(actionUrl, {
           method: 'POST',
           credentials: 'same-origin',
           headers: {

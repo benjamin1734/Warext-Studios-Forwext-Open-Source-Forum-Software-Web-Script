@@ -40,15 +40,15 @@ final readonly class DatabaseMarketplaceRepository implements MarketplaceReposit
     {
         $this->database->execute(new CompiledQuery(
             'INSERT INTO forwext_marketplace_categories '
-            . '(category_id,parent_category_id,category_key,slug,name,description,enabled,sort_order,created_at_utc,updated_at_utc) '
-            . 'VALUES (:id,:parent,:key,:slug,:name,:description,:enabled,:sort_order,:created,:updated) '
+            . '(category_id,parent_category_id,category_key,slug,name,description,enabled,sort_order,created_at_utc,updated_at_utc,icon) '
+            . 'VALUES (:id,:parent,:key,:slug,:name,:description,:enabled,:sort_order,:created,:updated,:icon) '
             . 'ON DUPLICATE KEY UPDATE parent_category_id=VALUES(parent_category_id),category_key=VALUES(category_key),slug=VALUES(slug),'
-            . 'name=VALUES(name),description=VALUES(description),enabled=VALUES(enabled),sort_order=VALUES(sort_order),updated_at_utc=VALUES(updated_at_utc)',
+            . 'name=VALUES(name),description=VALUES(description),enabled=VALUES(enabled),sort_order=VALUES(sort_order),updated_at_utc=VALUES(updated_at_utc),icon=VALUES(icon)',
             [
                 'id'=>$category->categoryId->value(),'parent'=>$category->parentCategoryId?->value(),
                 'key'=>$category->key,'slug'=>$category->slug,'name'=>$category->name,'description'=>$category->description,
                 'enabled'=>$category->enabled?1:0,'sort_order'=>$category->sortOrder,
-                'created'=>self::format($category->createdAt),'updated'=>self::format($category->updatedAt)
+                'created'=>self::format($category->createdAt),'updated'=>self::format($category->updatedAt),'icon'=>$category->icon
             ]
         ));
     }
@@ -399,7 +399,8 @@ final readonly class DatabaseMarketplaceRepository implements MarketplaceReposit
             EntityId::fromString((string)$row['category_id']),
             isset($row['parent_category_id'])&&is_string($row['parent_category_id'])?EntityId::fromString($row['parent_category_id']):null,
             (string)$row['category_key'],(string)$row['slug'],(string)$row['name'],(string)$row['description'],
-            (bool)$row['enabled'],(int)$row['sort_order'],self::parse((string)$row['created_at_utc']),self::parse((string)$row['updated_at_utc'])
+            (bool)$row['enabled'],(int)$row['sort_order'],self::parse((string)$row['created_at_utc']),self::parse((string)$row['updated_at_utc']),
+            isset($row['icon'])&&is_string($row['icon'])&&$row['icon']!==''?$row['icon']:null
         );
     }
 

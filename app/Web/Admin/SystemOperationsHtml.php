@@ -21,16 +21,11 @@ final class SystemOperationsHtml
         string $section,
     ): string {
         $action = self::escape($basePath->prepend('/admin/system/operations'));
-        $breadcrumbs = AdminBreadcrumbsHtml::render([
-            ['label'=>'Admin','path'=>'/admin'],
-            ['label'=>'Sistem Operasyonları','path'=>null],
-        ], $basePath);
-
         $noticeHtml = $notice === null
             ? ''
             : '<div class="ops-notice">İşlem tamamlandı: <strong>' . self::escape(str_replace('_', ' ', $notice)) . '</strong></div>';
         $sectionOptions = '';
-        foreach (['all'=>'Tüm bölümler','health'=>'Health / integrity','maintenance'=>'Maintenance','updates'=>'Updater','jobs'=>'Jobs / cron','backups'=>'Backups','logs'=>'Loglar','repairs'=>'Repair araçları'] as $key=>$label) {
+        foreach (['all'=>'Tüm bölümler','health'=>'Sağlık / bütünlük','maintenance'=>'Bakım','updates'=>'Güncelleyici','jobs'=>'İşler / cron','backups'=>'Yedekler','logs'=>'Loglar','repairs'=>'Onarım araçları'] as $key=>$label) {
             $sectionOptions .= '<option value="' . self::escape($key) . '"' . ($section === $key ? ' selected' : '') . '>'
                 . self::escape($label) . '</option>';
         }
@@ -51,8 +46,8 @@ final class SystemOperationsHtml
         $overview = '<section class="ops-overview" aria-label="Sistem operasyon özeti">'
             . self::overviewStat('Scheduled tasks', count($snapshot->scheduledTasks), 'Kayıtlı cron task')
             . self::overviewStat('Queue', $queuePending, $queueReserved . ' reserved')
-            . self::overviewStat('Failed jobs', count($snapshot->failedJobs), 'Görünen failed job')
-            . self::overviewStat('Backups', count($snapshot->backups), count($snapshot->logs) . ' log kaydı yüklü')
+            . self::overviewStat('Başarısız işler', count($snapshot->failedJobs), 'Görünen başarısız iş')
+            . self::overviewStat('Yedekler', count($snapshot->backups), count($snapshot->logs) . ' log kaydı yüklü')
             . '</section>';
         $sections = '';
         if ($section === 'all' || $section === 'health') {
@@ -78,14 +73,13 @@ final class SystemOperationsHtml
         }
 
         return '<section class="ops ops--dense">'
-            . $breadcrumbs
             . AdminUxQualityHtml::guidance(
-                'Health, jobs, backup, log ve repair alanını bölüm filtresiyle daralt; yalnız yetkili olduğun bölümler render edilir.',
+                'Sağlık, işler, yedek, log ve onarım alanını bölüm filtresiyle daralt; yalnız yetkili olduğun bölümler görüntülenir.',
                 'Tanılama salt-okunur başlar; otomatik repair çalışmaz ve minimum cPanel profili ayrı capability olarak görünür.',
-                'Health/integrity, job metadata, backup verify ve redacted log görünümü işlem öncesi doğrulama sağlar.',
+                'Sağlık/bütünlük, iş metadatası, yedek doğrulama ve maskelenmiş log görünümü işlem öncesi doğrulama sağlar.',
                 'Destructive işlemler typed confirmation ister; backup silme ve cache temizleme audit edilir, maintenance environment override varken ACP yazamaz.',
             )
-            . '<header class="ops-hero"><div><span class="ops-kicker">ACP SYSTEM OPERATIONS</span><h1>Sistem Operasyon Merkezi</h1><p class="ops-muted">Health, capabilities, loglar, queue/cron, integrity, backup, maintenance ve güvenli repair araçları. Her bölüm backend permission ile ayrı korunur.</p></div>'
+            . '<header class="ops-hero"><div><span class="ops-kicker">YÖNETİM · SİSTEM</span><h1>Sistem Operasyon Merkezi</h1><p class="ops-muted">Sağlık, yetenekler, loglar, kuyruk/cron, bütünlük, yedek, bakım ve güvenli onarım araçları. Her bölüm backend izniyle ayrı korunur.</p></div>'
             . '<span class="ops-badge">' . self::escape($section === 'all' ? 'Tüm bölümler' : $section) . '</span></header>'
             . $noticeHtml
             . $overview
@@ -134,7 +128,7 @@ final class SystemOperationsHtml
                 . ' · Non-InnoDB: ' . $i->nonInnoDbTables . '</small></article></div>';
         }
 
-        return '<section class="ops-panel"><h2>Health ve integrity</h2><p class="ops-muted">Read-only tanılama; hiçbir repair işlemi otomatik çalıştırılmaz.</p>'
+        return '<section class="ops-panel"><h2>Sağlık ve bütünlük</h2><p class="ops-muted">Salt-okunur tanılama; hiçbir onarım işlemi otomatik çalıştırılmaz.</p>'
             . '<div class="ops-grid">' . $checks . '</div>' . $integrity
             . '<h3>Runtime capabilities</h3><div class="ops-table-wrap"><table class="ops-table"><thead><tr><th>Capability</th><th>Var</th><th>Profil</th><th>Detay</th></tr></thead><tbody>'
             . $capabilities . '</tbody></table></div></section>';
@@ -149,10 +143,10 @@ final class SystemOperationsHtml
         $enabled = $snapshot->maintenanceEnabled === true;
         $disabled = $snapshot->maintenanceEnvironmentOverride ? ' disabled' : '';
         $warning = $snapshot->maintenanceEnvironmentOverride
-            ? '<p class="ops-muted">Maintenance değeri environment override ile yönetiliyor; ACP değişikliği kapalı.</p>'
+            ? '<p class="ops-muted">Bakım değeri ortam ayarıyla yönetiliyor; ACP değişikliği kapalı.</p>'
             : '';
 
-        return '<section class="ops-panel"><h2>Maintenance</h2><p>Durum: <strong>'
+        return '<section class="ops-panel"><h2>Bakım</h2><p>Durum: <strong>'
             . ($enabled ? 'Açık' : 'Kapalı') . '</strong></p>' . $warning
             . '<form class="ops-form" method="post" action="' . $action . '">'
             . self::csrf($csrf)
@@ -161,7 +155,7 @@ final class SystemOperationsHtml
             . '<option value="0"' . (!$enabled ? ' selected' : '') . '>Kapalı</option>'
             . '<option value="1"' . ($enabled ? ' selected' : '') . '>Açık</option></select></label>'
             . '<label>Onay için <code>MAINTENANCE</code> yaz <input class="ops-input" name="confirm" autocomplete="off"' . $disabled . '></label>'
-            . '<button class="ops-button" type="submit"' . $disabled . '>Maintenance durumunu değiştir</button></form></section>';
+            . '<button class="ops-button" type="submit"' . $disabled . '>Bakım durumunu değiştir</button></form></section>';
     }
 
     private static function updates(SystemOperationsSnapshot $snapshot, string $action, string $csrf): string
@@ -174,15 +168,15 @@ final class SystemOperationsHtml
             return '';
         }
 
-        return '<section class="ops-panel"><h2>Forwext Updater</h2>'
+        return '<section class="ops-panel"><h2>Forwext Güncelleyici</h2>'
             . '<p class="ops-muted">Yalnız mevcut kurulum sürümüyle birebir eşleşen resmî differential update ZIP uygulanır. Manifest, SHA-256 payload, protected-path ve source/target sürüm kontrolleri dosyalara dokunmadan önce yapılır.</p>'
             . '<div class="ops-grid"><article class="ops-card"><h3>Transactional update</h3>'
-            . '<p>Updater önce doğrulanmış veritabanı backup ve dosya snapshot oluşturur; maintenance lock açar, migration ve gerekli rebuild adımlarını çalıştırır, health doğrular. Hata halinde DB + sürüm + dosyalar otomatik geri alınır.</p>'
+            . '<p>Güncelleyici önce doğrulanmış veritabanı yedeği ve dosya snapshot’ı oluşturur; bakım kilidini açar, migration ve gerekli yeniden oluşturma adımlarını çalıştırır, sağlığı doğrular. Hata halinde DB + sürüm + dosyalar otomatik geri alınır.</p>'
             . '<p class="ops-muted">Güncelleme sırasında PHP ZIP extension gerekir. Paket en fazla 512 MiB olabilir ve yükleme web kökü dışında geçici olarak tutulur.</p>'
             . '<form class="ops-form" method="post" enctype="multipart/form-data" action="' . $action . '">'
             . self::csrf($csrf)
             . '<input type="hidden" name="action" value="apply_update">'
-            . '<label>Update ZIP <input class="ops-input" type="file" name="update_package" accept=".zip,application/zip" required></label>'
+            . '<label>Güncelleme ZIP’i <input class="ops-input" type="file" name="update_package" accept=".zip,application/zip" required></label>'
             . '<label>Onay için <code>UPDATE</code> yaz <input class="ops-input" name="confirm" autocomplete="off" required></label>'
             . '<button class="ops-button ops-danger" type="submit">Doğrula ve güncellemeyi uygula</button>'
             . '</form></article></div></section>';
@@ -267,7 +261,7 @@ final class SystemOperationsHtml
             $rows = '<tr><td colspan="4" class="ops-muted">Henüz backup yok.</td></tr>';
         }
 
-        return '<section class="ops-panel"><h2>Backups</h2><p class="ops-muted">Backup dosyaları web kökü dışında tutulur; schema + tüm Forwext tablo satırları byte-safe logical formatta saklanır. ACP download endpoint’i yoktur.</p>'
+        return '<section class="ops-panel"><h2>Yedekler</h2><p class="ops-muted">Yedek dosyaları web kökü dışında tutulur; şema ve tüm Forwext tablo satırları byte-safe mantıksal formatta saklanır. ACP indirme uç noktası yoktur.</p>'
             . $verify
             . '<form method="post" action="' . $action . '">' . self::csrf($csrf)
             . '<input type="hidden" name="action" value="create_backup"><button class="ops-button" type="submit">Yeni logical backup oluştur</button></form>'
@@ -306,7 +300,7 @@ final class SystemOperationsHtml
             return '';
         }
 
-        return '<section class="ops-panel"><h2>Maintenance ve repair tools</h2><p class="ops-muted">Araçlar bounded çalışır ve audit edilir. Otomatik “her şeyi düzelt” eylemi yoktur.</p>'
+        return '<section class="ops-panel"><h2>Bakım ve onarım araçları</h2><p class="ops-muted">Araçlar sınırlı kapsamda çalışır ve denetlenir. Otomatik “her şeyi düzelt” eylemi yoktur.</p>'
             . '<div class="ops-grid"><article class="ops-card"><h3>Scheduler claim cleanup</h3>'
             . '<form class="ops-form" method="post" action="' . $action . '">' . self::csrf($csrf)
             . '<input type="hidden" name="action" value="prune_scheduler_claims"><label>Bu günden eski claimleri temizle <input class="ops-input" type="number" min="1" max="3650" name="older_than_days" value="14"></label>'
@@ -325,18 +319,18 @@ final class SystemOperationsHtml
     ): string {
         $items = [
             'all' => ['Genel', true],
-            'health' => ['Health', self::allowed($snapshot, SystemOperationsService::HEALTH_PERMISSION)],
-            'maintenance' => ['Maintenance', self::allowed($snapshot, SystemOperationsService::MAINTENANCE_PERMISSION)],
+            'health' => ['Sağlık', self::allowed($snapshot, SystemOperationsService::HEALTH_PERMISSION)],
+            'maintenance' => ['Bakım', self::allowed($snapshot, SystemOperationsService::MAINTENANCE_PERMISSION)],
             'updates' => [
-                'Updater',
+                'Güncelleyici',
                 self::allowed($snapshot, SystemOperationsService::BACKUP_PERMISSION)
                     && self::allowed($snapshot, SystemOperationsService::MAINTENANCE_PERMISSION)
                     && self::allowed($snapshot, SystemOperationsService::REPAIR_PERMISSION),
             ],
-            'jobs' => ['Jobs / cron', self::allowed($snapshot, SystemOperationsService::JOB_PERMISSION)],
-            'backups' => ['Backups', self::allowed($snapshot, SystemOperationsService::BACKUP_PERMISSION)],
-            'logs' => ['Logs', self::allowed($snapshot, SystemOperationsService::LOG_PERMISSION)],
-            'repairs' => ['Repairs', self::allowed($snapshot, SystemOperationsService::REPAIR_PERMISSION)],
+            'jobs' => ['İşler / cron', self::allowed($snapshot, SystemOperationsService::JOB_PERMISSION)],
+            'backups' => ['Yedekler', self::allowed($snapshot, SystemOperationsService::BACKUP_PERMISSION)],
+            'logs' => ['Loglar', self::allowed($snapshot, SystemOperationsService::LOG_PERMISSION)],
+            'repairs' => ['Onarımlar', self::allowed($snapshot, SystemOperationsService::REPAIR_PERMISSION)],
         ];
 
         $html = '<nav class="ops-section-tabs" aria-label="Sistem operasyon bölümleri">';

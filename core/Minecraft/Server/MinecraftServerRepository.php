@@ -15,7 +15,13 @@ interface MinecraftServerRepository
         ?string $edition = null,
         int $limit = 30,
         int $offset = 0,
+        string $sort = 'recommended',
     ): array;
+
+    public function publicDirectorySummary(): MinecraftServerDirectorySummary;
+
+    /** @return list<array{gameMode:string,serverCount:int}> */
+    public function publicPopularGameModes(int $limit = 8): array;
 
     public function publicById(EntityId $serverId): ?MinecraftServer;
 
@@ -59,6 +65,8 @@ interface MinecraftServerRepository
 
     /** @return list<MinecraftServer> */
     public function managementDirectory(?EntityId $actorUserId = null, int $limit = 100): array;
+
+    public function create(MinecraftServer $server, EntityId $actorUserId): void;
 
     /** @return list<MinecraftServerTeamMember> */
     public function team(EntityId $serverId): array;

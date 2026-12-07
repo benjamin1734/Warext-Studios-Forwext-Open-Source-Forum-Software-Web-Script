@@ -22,8 +22,10 @@ use Forwext\Core\Domain\Access\Permission\Analyzer\PermissionAnalysis;
 use Forwext\Core\Domain\Access\Permission\Analyzer\PermissionAnalyzer;
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionEffect;
 use Forwext\Core\Domain\Access\Permission\PermissionGate;
 use Forwext\Core\Domain\Access\Permission\PermissionKey;
+use Forwext\Core\Domain\Access\Permission\PermissionValueType;
 use Forwext\Core\Domain\Access\Role;
 use Forwext\Core\Domain\Access\RoleKind;
 use Forwext\Core\Domain\Access\UserAccessAssignmentProvider;
@@ -31,13 +33,20 @@ use Forwext\Core\Domain\Access\UserGroup;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Domain\User\UserStatus;
+use Forwext\Core\Discord\DiscordRoleSyncService;
+use Forwext\Core\Registration\DatabaseRegistrationAccessProvisioner;
 use Forwext\Core\Forum\Node\ForumNode;
 use Forwext\Core\Forum\Node\ForumNodeRepository;
+use Forwext\Core\Forum\Node\ForumNodeType;
 use InvalidArgumentException;
 
 final readonly class AdminCommunityService
 {
-    public const MANAGE_PERMISSION = 'acp.manage';
+    public const MANAGE_PERMISSION_RULES = 'acp.permissions.manage';
+    public const MANAGE_USERS = 'acp.users.manage';
+    public const MANAGE_FORUMS = 'acp.forums.manage';
+    public const VIEW_CONTENT = 'acp.content.view';
+    public const VIEW_MODERATION = 'acp.moderation.view';
 
     public function __construct(
         private DatabaseConnection $database,
@@ -48,6 +57,8 @@ final readonly class AdminCommunityService
         private ForumNodeRepository $nodes,
         private PermissionAuthorizer $authorizer,
         private AuditRecorder $audit,
+        private DatabaseRegistrationAccessProvisioner $registrationAccess,
+        private ?DiscordRoleSyncService $discordRoleSync = null,
     ) {
     }
 
@@ -57,12 +68,23 @@ final readonly class AdminCommunityService
      *   selected:?\Forwext\Core\Domain\User\User,
      *   selected_history:list<\Forwext\Core\Domain\User\UserHistoryEntry>,
      *   access:array{primary:?string,secondary:list<string>,roles:list<string>},
-     *   search:string
+     *   search:string,
+     *   group_filter:?string,
+     *   role_filter:?string
      * }
      */
-    public function usersSnapshot(EntityId $actor, string $search, ?EntityId $selectedUserId, int $page = 1): array
+    public function usersSnapshot(
+        EntityId $actor,
+        string $search,
+        ?EntityId $selectedUserId,
+        int $page = 1,
+        string $status = 'all',
+        int $perPage = 50,
+        ?string $groupFilter = null,
+        ?string $roleFilter = null,
+    ): array
     {
-        $this->requireManage($actor);
+        $this->requirePermission($actor, self::MANAGE_USERS);
         $search = trim($search);
         if (strlen($search) > 80 || preg_match('//u', $search) !== 1) {
             throw new InvalidArgumentException('ACP user search is invalid.');
@@ -70,19 +92,52 @@ final readonly class AdminCommunityService
         if ($page < 1 || $page > 100000) {
             throw new InvalidArgumentException('ACP user page is out of range.');
         }
-
-        $parameters = [];
-        $where = '';
-        if ($search !== '') {
-            $where = ' WHERE username LIKE :username_search OR email LIKE :email_search';
-            $needle = '%' . $search . '%';
-            $parameters['username_search'] = $needle;
-            $parameters['email_search'] = $needle;
+        if ($status !== 'all' && UserStatus::tryFrom($status) === null) {
+            throw new InvalidArgumentException('ACP user status filter is invalid.');
+        }
+        if (!in_array($perPage, [25, 50, 100], true)) {
+            throw new InvalidArgumentException('ACP user page size is invalid.');
+        }
+        if ($groupFilter !== null) {
+            self::assertStoredIdentifier($groupFilter);
+        }
+        if ($roleFilter !== null) {
+            self::assertStoredIdentifier($roleFilter);
         }
 
-        $perPage = 50;
+        $parameters = [];
+        $conditions = [];
+        if ($search !== '') {
+            // Treat user input literally. Without an explicit escape character,
+            // percent and underscore in a username/email become LIKE wildcards.
+            $needle = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $conditions[] = '(u.username LIKE :username_search ESCAPE \'!\' '
+                . 'OR u.email LIKE :email_search ESCAPE \'!\' OR u.user_id = :user_id_search)';
+            $parameters['username_search'] = $needle;
+            $parameters['email_search'] = $needle;
+            $parameters['user_id_search'] = $search;
+        }
+        if ($status !== 'all') {
+            $conditions[] = 'u.status = :status_filter';
+            $parameters['status_filter'] = $status;
+        }
+        if ($groupFilter !== null) {
+            $conditions[] = '(EXISTS (SELECT 1 FROM forwext_user_primary_groups pg '
+                . 'WHERE pg.user_id=u.user_id AND pg.group_id=:primary_group_filter) '
+                . 'OR EXISTS (SELECT 1 FROM forwext_user_secondary_groups sg '
+                . 'WHERE sg.user_id=u.user_id AND sg.group_id=:secondary_group_filter))';
+            $parameters['primary_group_filter'] = $groupFilter;
+            $parameters['secondary_group_filter'] = $groupFilter;
+        }
+        if ($roleFilter !== null) {
+            $conditions[] = 'EXISTS (SELECT 1 FROM forwext_user_role_assignments ra '
+                . 'WHERE ra.user_id=u.user_id AND ra.role_id=:role_filter)';
+            $parameters['role_filter'] = $roleFilter;
+        }
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
+
         $total = max(0, (int) $this->database->fetchValue(new CompiledQuery(
-            'SELECT COUNT(*) FROM forwext_users' . $where,
+            'SELECT COUNT(*) FROM forwext_users u' . $where,
             $parameters,
         )));
         $pageCount = max(1, intdiv(max(0, $total - 1), $perPage) + 1);
@@ -92,12 +147,19 @@ final readonly class AdminCommunityService
         // Only integer-derived LIMIT/OFFSET enter SQL; arbitrary query strings are
         // bound separately. Stable ID ordering prevents duplicates on tied timestamps.
         $rows = $this->database->fetchAll(new CompiledQuery(
-            'SELECT user_id,username,email,status,locale,timezone,created_at_utc,updated_at_utc '
-            . 'FROM forwext_users' . $where
-            . ' ORDER BY updated_at_utc DESC,user_id DESC LIMIT ' . $perPage . ' OFFSET ' . $offset,
+            'SELECT u.user_id,u.username,u.email,u.status,u.locale,u.timezone,u.created_at_utc,u.updated_at_utc,'
+            . '(SELECT g.name FROM forwext_user_primary_groups pg '
+            . 'INNER JOIN forwext_user_groups g ON g.group_id=pg.group_id '
+            . 'WHERE pg.user_id=u.user_id LIMIT 1) AS primary_group_name,'
+            . '(SELECT GROUP_CONCAT(r.name ORDER BY r.priority DESC,r.name SEPARATOR \' · \') '
+            . 'FROM forwext_user_role_assignments ra '
+            . 'INNER JOIN forwext_roles r ON r.role_id=ra.role_id WHERE ra.user_id=u.user_id) AS role_names '
+            . 'FROM forwext_users u' . $where
+            . ' ORDER BY u.updated_at_utc DESC,u.user_id DESC LIMIT ' . $perPage . ' OFFSET ' . $offset,
             $parameters,
         ));
 
+        $selectedUserId = self::selectedUserId($selectedUserId, $rows);
         $selected = $selectedUserId === null ? null : $this->users->find($selectedUserId);
         if ($selectedUserId !== null && $selected === null) {
             throw new InvalidArgumentException('ACP user was not found.');
@@ -114,6 +176,9 @@ final readonly class AdminCommunityService
             'per_page'=>$perPage,
             'page_count'=>$pageCount,
             'total'=>$total,
+            'status_filter'=>$status,
+            'group_filter'=>$groupFilter,
+            'role_filter'=>$roleFilter,
         ];
     }
 
@@ -127,6 +192,8 @@ final readonly class AdminCommunityService
      *   selected_group:?array<string,mixed>,
      *   selected_role:?array<string,mixed>,
      *   selected_appearance:?RoleAppearance,
+     *   scope_node_id:?string,
+     *   selected_node_rules:array<string,array{effect:string,numeric_limit:?int}>,
      *   analysis:?PermissionAnalysis
      * }
      */
@@ -137,8 +204,9 @@ final readonly class AdminCommunityService
         ?EntityId $analyzeUserId,
         string $permissionKey,
         ?EntityId $nodeId,
+        ?EntityId $scopeNodeId = null,
     ): array {
-        $this->requireManage($actor);
+        $this->requirePermissionRuleManagement($actor);
 
         $groups = $this->database->fetchAll(new CompiledQuery(
             'SELECT g.group_id,g.group_key,g.name,g.is_system,g.sort_order,'
@@ -154,9 +222,48 @@ final readonly class AdminCommunityService
         $permissions = $this->database->fetchAll(new CompiledQuery(
             'SELECT permission_key,value_type,description FROM forwext_permissions ORDER BY permission_key LIMIT 1000',
         ));
+        $selectedRules = [];
+        $ruleSubjectType = null;
+        $ruleSubjectId = null;
+        if ($selectedGroupId !== null && $selectedGroupId !== '') {
+            $ruleSubjectType = 'group';
+            $ruleSubjectId = $selectedGroupId;
+        } elseif ($selectedRoleId !== null && $selectedRoleId !== '') {
+            $ruleSubjectType = 'role';
+            $ruleSubjectId = $selectedRoleId;
+        }
+        if ($ruleSubjectType !== null && $ruleSubjectId !== null) {
+            foreach ($this->database->fetchAll(new CompiledQuery(
+                'SELECT permission_key,effect,numeric_limit FROM forwext_permission_global_rules '
+                . 'WHERE subject_type=:subject_type AND subject_id=:subject_id',
+                ['subject_type'=>$ruleSubjectType,'subject_id'=>$ruleSubjectId],
+            )) as $rule) {
+                $selectedRules[(string) $rule['permission_key']] = [
+                    'effect'=>(string) $rule['effect'],
+                    'numeric_limit'=>$rule['numeric_limit'],
+                ];
+            }
+        }
         $nodes = $this->database->fetchAll(new CompiledQuery(
             'SELECT node_id,title,node_type FROM forwext_nodes ORDER BY sort_order,title,node_id',
         ));
+        $selectedNodeRules = [];
+        if ($scopeNodeId !== null && $ruleSubjectType !== null && $ruleSubjectId !== null) {
+            $scopeNode = $this->nodes->find($scopeNodeId);
+            if ($scopeNode === null || $scopeNode->type() !== ForumNodeType::Forum) {
+                throw new InvalidArgumentException('Permission scope forum was not found.');
+            }
+            foreach ($this->database->fetchAll(new CompiledQuery(
+                'SELECT permission_key,effect,numeric_limit FROM forwext_permission_node_rules '
+                . 'WHERE node_id=:node_id AND subject_type=:subject_type AND subject_id=:subject_id',
+                ['node_id'=>$scopeNodeId->value(),'subject_type'=>$ruleSubjectType,'subject_id'=>$ruleSubjectId],
+            )) as $rule) {
+                $selectedNodeRules[(string) $rule['permission_key']] = [
+                    'effect'=>(string) $rule['effect'],
+                    'numeric_limit'=>$rule['numeric_limit'] === null ? null : (int) $rule['numeric_limit'],
+                ];
+            }
+        }
         $users = $this->database->fetchAll(new CompiledQuery(
             'SELECT user_id,username,status FROM forwext_users ORDER BY updated_at_utc DESC,user_id DESC LIMIT 200',
         ));
@@ -223,10 +330,32 @@ final readonly class AdminCommunityService
             'selected_group'=>$selectedGroup,
             'selected_role'=>$selectedRole,
             'selected_appearance'=>$selectedAppearance,
+            'selected_rule_subject_type'=>$ruleSubjectType,
+            'selected_rule_subject_id'=>$ruleSubjectId,
+            'selected_rules'=>$selectedRules,
+            'scope_node_id'=>$scopeNodeId?->value(),
+            'selected_node_rules'=>$selectedNodeRules,
+            'can_manage_permission_rules'=>$this->allows($actor, self::MANAGE_PERMISSION_RULES),
+            'can_manage_users'=>$this->allows($actor, self::MANAGE_USERS),
             'analysis'=>$analysis,
             'analyze_user_id'=>$analyzeUserId?->value(),
             'permission_key'=>$permissionKey,
             'node_id'=>$nodeId?->value(),
+        ];
+    }
+
+    /** @return array{groups:list<array<string,mixed>>,roles:list<array<string,mixed>>} */
+    public function userAssignmentOptions(EntityId $actor): array
+    {
+        $this->requirePermission($actor, self::MANAGE_USERS);
+        return [
+            'can_manage_access'=>$this->allows($actor, self::MANAGE_PERMISSION_RULES),
+            'groups'=>$this->database->fetchAll(new CompiledQuery(
+                'SELECT group_id,group_key,name,is_system,sort_order FROM forwext_user_groups ORDER BY sort_order,name,group_id',
+            )),
+            'roles'=>$this->database->fetchAll(new CompiledQuery(
+                'SELECT role_id,role_key,name,kind,is_protected,priority FROM forwext_roles ORDER BY priority DESC,name,role_id',
+            )),
         ];
     }
 
@@ -240,7 +369,7 @@ final readonly class AdminCommunityService
      */
     public function forumsSnapshot(EntityId $actor, ?EntityId $selectedNodeId): array
     {
-        $this->requireManage($actor);
+        $this->requirePermission($actor, self::MANAGE_FORUMS);
         $nodes = $this->nodes->all();
         $selected = $selectedNodeId === null ? null : $this->nodes->find($selectedNodeId);
         if ($selectedNodeId !== null && $selected === null) {
@@ -264,6 +393,7 @@ final readonly class AdminCommunityService
             'selected'=>$selected,
             'stats'=>$stats,
             'totals'=>$this->contentTotals(),
+            'can_view_content'=>$this->allows($actor, self::VIEW_CONTENT),
         ];
     }
 
@@ -272,12 +402,26 @@ final readonly class AdminCommunityService
      *   totals:array{threads:int,posts:int,thread_pending:int,post_pending:int,deleted_threads:int,deleted_posts:int},
      *   capabilities:array<string,bool>,
      *   moderation:array<string,int>,
-     *   audit:list<AuditEvent>
+     *   audit:list<AuditEvent>,
+     *   audit_actor_names:array<string,string>
      * }
      */
-    public function operationsSnapshot(EntityId $actor): array
+    public function contentSnapshot(EntityId $actor): array
     {
-        $this->requireManage($actor);
+        $this->requirePermission($actor, self::VIEW_CONTENT);
+        return $this->operationsSnapshotData($actor);
+    }
+
+    /** @return array<string,mixed> */
+    public function moderationSnapshot(EntityId $actor): array
+    {
+        $this->requirePermission($actor, self::VIEW_MODERATION);
+        return $this->operationsSnapshotData($actor);
+    }
+
+    /** @return array<string,mixed> */
+    private function operationsSnapshotData(EntityId $actor): array
+    {
         $capabilities = [
             'moderation'=>$this->allows($actor, 'moderation.access'),
             'reports'=>$this->allows($actor, 'moderation.access'),
@@ -322,11 +466,23 @@ final readonly class AdminCommunityService
             ))->recent(50);
         }
 
+        $auditActorNames = [];
+        foreach ($audit as $event) {
+            $actorId = $event->actorUserId->value();
+            if (array_key_exists($actorId, $auditActorNames)) {
+                continue;
+            }
+            $auditActor = $this->users->find($event->actorUserId);
+            $auditActorNames[$actorId] = $auditActor?->username()->display() ?? 'Hesabı kaldırılmış';
+        }
+
         return [
             'totals'=>$this->contentTotals(),
+            'can_manage_forums'=>$this->allows($actor, self::MANAGE_FORUMS),
             'capabilities'=>$capabilities,
             'moderation'=>$moderation,
             'audit'=>$audit,
+            'audit_actor_names'=>$auditActorNames,
         ];
     }
 
@@ -343,7 +499,7 @@ final readonly class AdminCommunityService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
+        $this->requirePermission($actor, self::MANAGE_USERS);
         if ($actor->equals($userId)) {
             throw new InvalidArgumentException('Administrators cannot rewrite their own access assignment from this surface.');
         }
@@ -354,17 +510,32 @@ final readonly class AdminCommunityService
         $primaryGroupId = $primaryGroupId === null || $primaryGroupId === '' ? null : $primaryGroupId;
         if ($primaryGroupId !== null) {
             $this->requireExisting('forwext_user_groups', 'group_id', $primaryGroupId);
+            $this->ensureDelegatedAssignmentDoesNotEscalate($actor, 'group', $primaryGroupId);
         }
         $secondaryGroupIds = self::storedIdentifiers($secondaryGroupIds, 100);
         $roleIds = self::storedIdentifiers($roleIds, 100);
         foreach ($secondaryGroupIds as $groupId) {
             $this->requireExisting('forwext_user_groups', 'group_id', $groupId);
+            $this->ensureDelegatedAssignmentDoesNotEscalate($actor, 'group', $groupId);
             if ($primaryGroupId !== null && hash_equals($primaryGroupId, $groupId)) {
                 throw new InvalidArgumentException('Primary group cannot also be secondary.');
             }
         }
         foreach ($roleIds as $roleId) {
             $this->requireExisting('forwext_roles', 'role_id', $roleId);
+            $role = $this->database->fetchOne(new CompiledQuery(
+                'SELECT role_key,is_protected FROM forwext_roles WHERE role_id=:role_id',
+                ['role_id'=>$roleId],
+            ));
+            if ($role === null) {
+                throw new InvalidArgumentException('ACP access role was not found.');
+            }
+            if ((bool) $role['is_protected']) {
+                throw new PermissionDeniedException(\Forwext\Core\Domain\Access\Permission\PermissionDecision::deny(
+                    'protected_role_assignment_forbidden',
+                ));
+            }
+            $this->ensureDelegatedAssignmentDoesNotEscalate($actor, 'role', $roleId);
         }
         if ($primaryGroupId === null && $secondaryGroupIds !== []) {
             throw new InvalidArgumentException('Secondary groups require a primary group.');
@@ -383,7 +554,23 @@ final readonly class AdminCommunityService
             $at,
         );
 
-        $this->audit->mutate($event, function () use ($userId, $primaryGroupId, $secondaryGroupIds, $roleIds): void {
+        $this->audit->mutate($event, function () use ($actor, $userId, $primaryGroupId, $secondaryGroupIds, $roleIds): void {
+            $oldStaffRoles = $this->database->fetchAll(new CompiledQuery(
+                "SELECT r.role_id,r.role_key FROM forwext_user_role_assignments a "
+                . "INNER JOIN forwext_roles r ON r.role_id=a.role_id WHERE a.user_id=:user_id AND r.kind='staff'",
+                ['user_id'=>$userId->value()],
+            ));
+            $oldRoleIds = array_fill_keys(array_map(static fn(array $row): string => (string)$row['role_id'], $oldStaffRoles), true);
+            $newRoleIds = array_fill_keys($roleIds, true);
+            foreach ($oldStaffRoles as $oldRole) {
+                $oldId = (string)$oldRole['role_id'];
+                if (isset($newRoleIds[$oldId])) { continue; }
+                $this->database->execute(new CompiledQuery(
+                    'UPDATE forwext_staff_role_history SET ended_at_utc=UTC_TIMESTAMP(6) '
+                    . 'WHERE user_id=:user_id AND role_key=:role_key AND ended_at_utc IS NULL',
+                    ['user_id'=>$userId->value(),'role_key'=>(string)$oldRole['role_key']],
+                ));
+            }
             $this->database->execute(new CompiledQuery(
                 'DELETE FROM forwext_user_secondary_groups WHERE user_id=:user_id',
                 ['user_id'=>$userId->value()],
@@ -420,8 +607,26 @@ final readonly class AdminCommunityService
                     . 'VALUES (:user_id,:role_id,UTC_TIMESTAMP(6))',
                     ['user_id'=>$userId->value(),'role_id'=>$roleId],
                 ));
+                if (isset($oldRoleIds[$roleId])) { continue; }
+                $this->database->execute(new CompiledQuery(
+                    "INSERT INTO forwext_staff_role_history(history_id,user_id,team_key,role_key,started_at_utc,ended_at_utc,assigned_by_user_id,created_at_utc) "
+                    . "SELECT :history_id,a.user_id,CASE "
+                    . "WHEN r.role_key LIKE 'moderator%' OR r.role_key IN ('mod_intern','section_moderator') THEN 'moderation' "
+                    . "WHEN r.role_key LIKE 'support_%' OR r.role_key='support_officer' THEN 'support' "
+                    . "WHEN r.role_key LIKE 'writer%' OR r.role_key='writer' THEN 'writing' "
+                    . "WHEN r.role_key IN ('developer','lead_developer') THEN 'development' "
+                    . "WHEN r.role_key='auditor' THEN 'oversight' ELSE 'management' END,r.role_key,a.assigned_at_utc,NULL,:actor,UTC_TIMESTAMP(6) "
+                    . "FROM forwext_user_role_assignments a INNER JOIN forwext_roles r ON r.role_id=a.role_id "
+                    . "WHERE a.user_id=:user_id AND a.role_id=:role_id AND r.kind='staff'",
+                    ['history_id'=>bin2hex(random_bytes(16)),'actor'=>$actor->value(),'user_id'=>$userId->value(),'role_id'=>$roleId],
+                ));
             }
         });
+        try {
+            $this->discordRoleSync?->synchronize($userId);
+        } catch (\Throwable $failure) {
+            error_log('Forwext Discord role synchronization after access update failed (' . $failure::class . ').');
+        }
     }
 
     public function changeUserStatus(
@@ -432,7 +637,7 @@ final readonly class AdminCommunityService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
+        $this->requirePermission($actor, self::MANAGE_USERS);
         if ($actor->equals($userId)) {
             throw new InvalidArgumentException('Administrators cannot change their own account state from this surface.');
         }
@@ -467,7 +672,13 @@ final readonly class AdminCommunityService
                 $requestId,
                 $at,
             ),
-            fn (): mixed => $this->users->save($user),
+            function () use ($user, $status, $userId, $at): mixed {
+                $this->users->save($user);
+                if ($status === UserStatus::Active) {
+                    $this->registrationAccess->transitionTemplate($userId, 'new_user', 'verified', $at);
+                }
+                return null;
+            },
         );
     }
 
@@ -480,7 +691,7 @@ final readonly class AdminCommunityService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): string {
-        $this->requireManage($actor);
+        $this->requirePermissionRuleManagement($actor);
         $identifier = AccessIdentifier::fromString($key);
         $groupId = $groupId === null || $groupId === ''
             ? bin2hex(random_bytes(16))
@@ -540,7 +751,7 @@ final readonly class AdminCommunityService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): string {
-        $this->requireManage($actor);
+        $this->requirePermissionRuleManagement($actor);
         $identifier = AccessIdentifier::fromString($key);
         $roleId = $roleId === null || $roleId === ''
             ? bin2hex(random_bytes(16))
@@ -599,13 +810,44 @@ final readonly class AdminCommunityService
         return $roleId;
     }
 
+    /** @param array<string,array{effect:string,numeric_limit:?int}> $rules */
+    public function saveRoleWithAccessRules(
+        EntityId $actor,
+        ?string $roleId,
+        string $key,
+        string $name,
+        RoleKind $kind,
+        int $priority,
+        array $rules,
+        AuditRequestId $requestId,
+        DateTimeImmutable $at,
+        ?EntityId $nodeId = null,
+        array $nodeRules = [],
+    ): string {
+        return $this->database->transaction(function () use (
+            $actor, $roleId, $key, $name, $kind, $priority, $rules, $requestId, $at, $nodeId, $nodeRules,
+        ): string {
+            if ($nodeRules !== [] && $nodeId === null) {
+                throw new InvalidArgumentException('Forum başlangıç izinleri için bir forum seçilmelidir.');
+            }
+            $savedRoleId = $this->saveRole($actor, $roleId, $key, $name, $kind, $priority, $requestId, $at);
+            if ($rules !== []) {
+                $this->saveAccessRules($actor, 'role', $savedRoleId, $rules, $requestId, $at);
+            }
+            if ($nodeRules !== [] && $nodeId !== null) {
+                $this->saveAccessRules($actor, 'role', $savedRoleId, $nodeRules, $requestId, $at, $nodeId);
+            }
+            return $savedRoleId;
+        });
+    }
+
     public function saveRoleAppearance(
         EntityId $actor,
         RoleAppearance $appearance,
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
+        $this->requirePermissionRuleManagement($actor);
         $this->requireExisting('forwext_roles', 'role_id', $appearance->roleId()->value());
         $before = $this->roleAppearances->find($appearance->roleId());
         $this->audit->mutate(
@@ -623,13 +865,172 @@ final readonly class AdminCommunityService
         );
     }
 
+    /** @param array<string,array{effect:string,numeric_limit:?int}> $rules */
+    public function saveAccessRules(
+        EntityId $actor,
+        string $subjectType,
+        string $subjectId,
+        array $rules,
+        AuditRequestId $requestId,
+        DateTimeImmutable $at,
+        ?EntityId $nodeId = null,
+    ): void {
+        $this->requirePermissionRuleManagement($actor);
+        if (!in_array($subjectType, ['group', 'role'], true)) {
+            throw new InvalidArgumentException('Permission rules can only target a group or role.');
+        }
+        $subjectId = self::storedIdentifier($subjectId);
+        $scopeNode = $nodeId === null ? null : $this->nodes->find($nodeId);
+        if ($nodeId !== null && ($scopeNode === null || $scopeNode->type() !== ForumNodeType::Forum)) {
+            throw new InvalidArgumentException('Permission scope forum was not found.');
+        }
+        $table = $subjectType === 'group' ? 'forwext_user_groups' : 'forwext_roles';
+        $column = $subjectType === 'group' ? 'group_id' : 'role_id';
+        $this->requireExisting($table, $column, $subjectId);
+        $protectedAdministratorRole = false;
+        if ($subjectType === 'role') {
+            $role = $this->database->fetchOne(new CompiledQuery(
+                'SELECT role_key,is_protected FROM forwext_roles WHERE role_id=:role_id',
+                ['role_id'=>$subjectId],
+            ));
+            $protectedAdministratorRole = $role !== null
+                && (bool) $role['is_protected']
+                && (string) $role['role_key'] === 'administrator';
+        }
+        if (count($rules) > 1000) {
+            throw new InvalidArgumentException('Permission rule batch is too large.');
+        }
+
+        $catalog = [];
+        foreach (\Forwext\Core\Domain\Access\Permission\FirstPartyPermissionCatalog::entries() as $entry) {
+            $catalog[$entry->key()->value()] = $entry->valueType();
+        }
+        foreach ($this->database->fetchAll(new CompiledQuery(
+            'SELECT permission_key,value_type FROM forwext_permissions',
+        )) as $entry) {
+            $key = (string) $entry['permission_key'];
+            if (!array_key_exists($key, $catalog)) {
+                $catalog[$key] = PermissionValueType::tryFrom((string) $entry['value_type'])
+                    ?? throw new InvalidArgumentException('Unknown permission value type.');
+            }
+        }
+
+        $normalized = [];
+        foreach ($rules as $key => $rule) {
+            if (!is_string($key) || !isset($catalog[$key]) || !is_array($rule)
+                || !is_string($rule['effect'] ?? null)
+            ) {
+                throw new InvalidArgumentException('Permission rule payload is invalid.');
+            }
+            $effect = PermissionEffect::from($rule['effect']);
+            if ($nodeId !== null && !str_starts_with($key, 'forum.')) {
+                throw new InvalidArgumentException('Forum-scoped rules can only target forum permissions.');
+            }
+            $limit = $rule['numeric_limit'] ?? null;
+            $protectedAcpPermissions = [
+                'acp.access', 'acp.manage', self::MANAGE_PERMISSION_RULES,
+                self::MANAGE_USERS, self::MANAGE_FORUMS, self::VIEW_CONTENT,
+                self::VIEW_MODERATION, 'acp.navigation.manage', 'appearance.theme.manage',
+            ];
+            if ($protectedAdministratorRole
+                && in_array($key, $protectedAcpPermissions, true)
+                && $effect !== PermissionEffect::Allow
+            ) {
+                throw new InvalidArgumentException('The protected administrator role must retain its core ACP permissions.');
+            }
+            if ($subjectType === 'group'
+                && $effect === PermissionEffect::Deny
+                && $this->groupContainsProtectedAdministrator($subjectId)
+                && in_array($key, $protectedAcpPermissions, true)
+            ) {
+                throw new InvalidArgumentException('This group contains a protected administrator; its core ACP permissions cannot be denied.');
+            }
+            if ($effect === PermissionEffect::Allow && !$this->allows($actor, $key, $nodeId)) {
+                throw new PermissionDeniedException(\Forwext\Core\Domain\Access\Permission\PermissionDecision::deny(
+                    'cannot_grant_permission_not_held',
+                ));
+            }
+            if ($catalog[$key] === PermissionValueType::Flag && $limit !== null) {
+                throw new InvalidArgumentException('Flag permissions cannot have a numeric limit.');
+            }
+            if ($catalog[$key] === PermissionValueType::Numeric && $effect !== PermissionEffect::Inherit
+                && (!is_int($limit) || $limit < 0 || $limit > 2147483647)
+            ) {
+                throw new InvalidArgumentException('Numeric permission limit is invalid.');
+            }
+            if ($catalog[$key] === PermissionValueType::Numeric && $effect === PermissionEffect::Inherit) {
+                $limit = null;
+            }
+            $normalized[$key] = ['effect'=>$effect, 'numeric_limit'=>$limit];
+        }
+
+        $ruleTable = $nodeId === null ? 'forwext_permission_global_rules' : 'forwext_permission_node_rules';
+        $scopeWhere = $nodeId === null ? '' : ' AND node_id=:node_id';
+        $scopeParameters = ['subject_type'=>$subjectType,'subject_id'=>$subjectId];
+        if ($nodeId !== null) {
+            $scopeParameters['node_id'] = $nodeId->value();
+        }
+        $before = [];
+        foreach ($this->database->fetchAll(new CompiledQuery(
+            'SELECT permission_key,effect,numeric_limit FROM ' . $ruleTable . ' '
+            . 'WHERE subject_type=:subject_type AND subject_id=:subject_id' . $scopeWhere,
+            $scopeParameters,
+        )) as $row) {
+            $before[(string) $row['permission_key']] = [
+                'effect'=>(string) $row['effect'],
+                'numeric_limit'=>$row['numeric_limit'] === null ? null : (int) $row['numeric_limit'],
+            ];
+        }
+        $after = [];
+        foreach ($normalized as $key => $rule) {
+            if ($rule['effect'] !== PermissionEffect::Inherit) {
+                $after[$key] = ['effect'=>$rule['effect']->value, 'numeric_limit'=>$rule['numeric_limit']];
+            }
+        }
+
+        $this->audit->mutate(
+            $this->event(
+                $actor,
+                $nodeId === null ? 'acp.permission_rules.save' : 'acp.permission_node_rules.save',
+                $nodeId === null ? 'access.' . $subjectType : 'access.' . $subjectType . '.forum',
+                $subjectId,
+                $before, $after, $requestId, $at, $nodeId),
+            function () use ($subjectType, $subjectId, $normalized, $nodeId, $ruleTable, $scopeWhere, $scopeParameters): void {
+                foreach ($normalized as $key => $rule) {
+                    if ($rule['effect'] === PermissionEffect::Inherit) {
+                        $this->database->execute(new CompiledQuery(
+                            'DELETE FROM ' . $ruleTable . ' '
+                            . 'WHERE subject_type=:subject_type AND subject_id=:subject_id AND permission_key=:permission_key' . $scopeWhere,
+                            $scopeParameters + ['permission_key'=>$key],
+                        ));
+                        continue;
+                    }
+                    $columns = 'subject_type,subject_id,permission_key,effect,numeric_limit,updated_at_utc';
+                    $values = ':subject_type,:subject_id,:permission_key,:effect,:numeric_limit,UTC_TIMESTAMP(6)';
+                    if ($nodeId !== null) {
+                        $columns = 'node_id,' . $columns;
+                        $values = ':node_id,' . $values;
+                    }
+                    $this->database->execute(new CompiledQuery(
+                        'INSERT INTO ' . $ruleTable . ' (' . $columns . ') '
+                        . 'VALUES (' . $values . ') '
+                        . 'ON DUPLICATE KEY UPDATE effect=VALUES(effect),numeric_limit=VALUES(numeric_limit),'
+                        . 'updated_at_utc=VALUES(updated_at_utc)',
+                        $scopeParameters + ['permission_key'=>$key,
+                            'effect'=>$rule['effect']->value,'numeric_limit'=>$rule['numeric_limit']],
+                    ));
+                }
+            },
+        );
+    }
+
     public function saveForumNode(
         EntityId $actor,
         ForumNode $node,
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
+        $this->requirePermission($actor, self::MANAGE_FORUMS);
         $before = $this->nodes->find($node->id());
         if ($before !== null && $before->type() !== $node->type()) {
             throw new InvalidArgumentException('Existing forum node type cannot be changed from ACP.');
@@ -651,6 +1052,22 @@ final readonly class AdminCommunityService
     }
 
     /** @return array{primary:?string,secondary:list<string>,roles:list<string>} */
+    /** @param list<array<string,mixed>> $rows */
+    private static function selectedUserId(?EntityId $requested, array $rows): ?EntityId
+    {
+        if ($requested !== null) {
+            return $requested;
+        }
+
+        $firstId = $rows[0]['user_id'] ?? null;
+        if (!is_string($firstId) && !is_int($firstId)) {
+            return null;
+        }
+
+        $firstId = trim((string) $firstId);
+        return $firstId === '' ? null : EntityId::fromString($firstId);
+    }
+
     private function directAccess(EntityId $userId): array
     {
         $primary = $this->database->fetchOne(new CompiledQuery(
@@ -691,17 +1108,87 @@ final readonly class AdminCommunityService
         return max(0, (int) $this->database->fetchValue(new CompiledQuery($sql)));
     }
 
-    private function requireManage(EntityId $actor): void
+    private function requirePermission(EntityId $actor, string $permission): void
     {
-        $decision = $this->authorizer->resolve($actor, PermissionKey::fromString(self::MANAGE_PERMISSION));
+        $decision = $this->authorizer->resolve($actor, PermissionKey::fromString($permission));
         if (!$decision->isAllowed()) {
             throw new PermissionDeniedException($decision);
         }
     }
 
-    private function allows(EntityId $actor, string $permission): bool
+    private function requirePermissionRuleManagement(EntityId $actor): void
     {
-        return $this->authorizer->allows($actor, PermissionKey::fromString($permission));
+        $decision = $this->authorizer->resolve($actor, PermissionKey::fromString(self::MANAGE_PERMISSION_RULES));
+        if (!$decision->isAllowed()) {
+            throw new PermissionDeniedException($decision);
+        }
+    }
+
+    private function groupContainsProtectedAdministrator(string $groupId): bool
+    {
+        $result = $this->database->fetchOne(new CompiledQuery(
+            'SELECT g.group_id FROM forwext_user_groups g '
+            . 'WHERE g.group_id=:group_id AND ('
+            . 'EXISTS (SELECT 1 FROM forwext_user_primary_groups pg '
+            . 'INNER JOIN forwext_user_role_assignments ura ON ura.user_id=pg.user_id '
+            . 'WHERE pg.group_id=g.group_id AND ura.role_id IN '
+            . '(SELECT r.role_id FROM forwext_roles r WHERE r.is_protected=1 AND r.role_key=\'administrator\')) '
+            . 'OR EXISTS (SELECT 1 FROM forwext_user_secondary_groups sg '
+            . 'INNER JOIN forwext_user_role_assignments ura2 ON ura2.user_id=sg.user_id '
+            . 'WHERE sg.group_id=g.group_id AND ura2.role_id IN '
+            . '(SELECT r2.role_id FROM forwext_roles r2 WHERE r2.is_protected=1 AND r2.role_key=\'administrator\'))'
+            . ') LIMIT 1',
+            ['group_id'=>$groupId],
+        ));
+
+        return $result !== null;
+    }
+
+    private function ensureDelegatedAssignmentDoesNotEscalate(EntityId $actor, string $subjectType, string $subjectId): void
+    {
+        if ($this->allows($actor, self::MANAGE_PERMISSION_RULES)) {
+            return;
+        }
+        $grants = $this->database->fetchAll(new CompiledQuery(
+            'SELECT p.permission_key,p.value_type,r.numeric_limit FROM forwext_permission_global_rules r '
+            . 'INNER JOIN forwext_permissions p ON p.permission_key=r.permission_key '
+            . 'WHERE r.subject_type=:subject_type AND r.subject_id=:subject_id AND r.effect=\'allow\'',
+            ['subject_type'=>$subjectType,'subject_id'=>$subjectId],
+        ));
+        foreach ($this->database->fetchAll(new CompiledQuery(
+            'SELECT p.permission_key,p.value_type,r.numeric_limit,r.node_id FROM forwext_permission_node_rules r '
+            . 'INNER JOIN forwext_permissions p ON p.permission_key=r.permission_key '
+            . 'WHERE r.subject_type=:subject_type AND r.subject_id=:subject_id AND r.effect=\'allow\'',
+            ['subject_type'=>$subjectType,'subject_id'=>$subjectId],
+        )) as $rule) {
+            $grants[] = $rule;
+        }
+
+        foreach ($grants as $rule) {
+            $key = (string) $rule['permission_key'];
+            $nodeId = isset($rule['node_id']) && $rule['node_id'] !== null
+                ? EntityId::fromString((string) $rule['node_id'])
+                : null;
+            $decision = $this->authorizer->resolve($actor, PermissionKey::fromString($key), $nodeId);
+            if (!$decision->isAllowed()) {
+                throw new PermissionDeniedException(\Forwext\Core\Domain\Access\Permission\PermissionDecision::deny(
+                    'cannot_assign_access_beyond_own_permissions',
+                ));
+            }
+            if ((string) $rule['value_type'] === PermissionValueType::Numeric->value) {
+                $grantedLimit = $rule['numeric_limit'] === null ? null : (int) $rule['numeric_limit'];
+                if ($grantedLimit === null || $decision->numericLimit() === null || $grantedLimit > $decision->numericLimit()) {
+                    throw new PermissionDeniedException(\Forwext\Core\Domain\Access\Permission\PermissionDecision::deny(
+                        'cannot_assign_numeric_access_beyond_own_permissions',
+                    ));
+                }
+            }
+        }
+    }
+
+    private function allows(EntityId $actor, string $permission, ?EntityId $nodeId = null): bool
+    {
+        return $this->authorizer->allows($actor, PermissionKey::fromString($permission), $nodeId);
     }
 
     private function requireExisting(string $table, string $column, string $id): void
@@ -730,6 +1217,7 @@ final readonly class AdminCommunityService
         array $after,
         AuditRequestId $requestId,
         DateTimeImmutable $at,
+        ?EntityId $forumNodeId = null,
     ): AuditEvent {
         return new AuditEvent(
             AuditEvent::generateId(),
@@ -738,7 +1226,7 @@ final readonly class AdminCommunityService
             AuditAction::fromString($action),
             $targetType,
             $targetId,
-            null,
+            $forumNodeId,
             $action,
             $requestId,
             $before,
@@ -779,6 +1267,7 @@ final readonly class AdminCommunityService
             'gradient_to'=>$appearance->gradientTo()?->value(),
             'gradient_angle'=>$appearance->gradientAngle(),
             'icon'=>$appearance->icon()?->value,
+            'custom_icon'=>$appearance->customIcon(),
             'banner_text'=>$appearance->bannerText(),
             'banner_color'=>$appearance->bannerColor()?->value(),
             'pattern'=>$appearance->pattern()->value,

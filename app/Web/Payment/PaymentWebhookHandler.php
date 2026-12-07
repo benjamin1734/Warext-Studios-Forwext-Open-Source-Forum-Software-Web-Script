@@ -12,12 +12,13 @@ use Forwext\Core\Http\Response;
 use Forwext\Core\Payment\PaymentService;
 use Forwext\Core\Payment\PaymentWebhookRequest;
 use Forwext\Core\Payment\PaymentWebhookVerificationException;
+use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Routing\Router;
 use InvalidArgumentException;
 
 final readonly class PaymentWebhookHandler implements RequestHandlerInterface
 {
-    public function __construct(private PaymentService $payments){}
+    public function __construct(private PaymentService $payments,private BasePath $basePath){}
 
     public function handle(Request $request):Response
     {
@@ -31,10 +32,17 @@ final readonly class PaymentWebhookHandler implements RequestHandlerInterface
         }
 
         try{
-            $this->payments->handleWebhook($provider,new PaymentWebhookRequest(
+            $attempt=$this->payments->handleWebhook($provider,new PaymentWebhookRequest(
                 $request->rawBody(),$request->headers()->all(),
                 new DateTimeImmutable('now',new DateTimeZone('UTC'))
             ));
+            if($provider==='paytr')return Response::text('OK',200)->withHeader('Cache-Control','no-store');
+            // iyzico V3 server-to-server notifications must receive a successful
+            // response; only the browser's form-token return should be redirected.
+            if($provider==='iyzico'&&!str_starts_with(ltrim($request->rawBody()),'{'))return Response::redirect(
+                $this->basePath->prepend('/marketplace/orders/'.$attempt->orderId->value())
+                    .'?'.http_build_query(['payment'=>$attempt->state->value]),303
+            )->withHeader('Cache-Control','no-store')->withHeader('X-Robots-Tag','noindex,nofollow');
             return new Response('',204)
                 ->withHeader('Cache-Control','no-store')
                 ->withHeader('X-Robots-Tag','noindex,nofollow');

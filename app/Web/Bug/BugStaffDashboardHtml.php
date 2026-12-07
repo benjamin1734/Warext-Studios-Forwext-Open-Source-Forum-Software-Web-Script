@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Bug;
 
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
+use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Bug\Report\BugReportSeverity;
 use Forwext\Core\Bug\Report\BugReportStatus;
 use Forwext\Core\Bug\Staff\BugStaffDashboard;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Ui\Breadcrumb\BreadcrumbItem;
+use Forwext\Core\Ui\Breadcrumb\BreadcrumbTrail;
 
 final class BugStaffDashboardHtml
 {
@@ -20,6 +25,8 @@ final class BugStaffDashboardHtml
         BasePath $basePath,
         array $usernames,
         ?string $assigneeQuery,
+        EntityId $viewerId,
+        PermissionAuthorizer $staffAuthorizer,
     ): string {
         $s=$dashboard->summary;
         $stats='<div class="staff-dashboard-stats">'
@@ -28,14 +35,14 @@ final class BugStaffDashboardHtml
             .self::stat('İncelemede',(string)$s->inReview)
             .self::stat('Çözüldü',(string)$s->resolved)
             .self::stat('Reddedildi',(string)$s->rejected)
-            .self::stat('Duplicate',(string)$s->duplicate)
+            .self::stat('Yinelenen',(string)$s->duplicate)
             .self::stat('Atanmamış',(string)$s->unassigned)
             .'</div>';
 
         $filter='<section class="surface-panel staff-filter-panel"><header><h2>Filtreler ve arama</h2>'
             .($dashboard->canExport?'<a class="fx-btn" href="'.self::e(self::exportPath($dashboard,$basePath,$assigneeQuery)).'">CSV dışa aktar</a>':'')
             .'</header><form method="get" action="'.self::e($basePath->prepend('/bugs/staff')).'" class="search-form staff-filter-form">'
-            .'<label><span>Arama</span><input name="q" maxlength="200" value="'.self::e($dashboard->filter->text??'').'" placeholder="Başlık veya özet"></label>'
+            .'<label><span>Arama</span><input name="q" maxlength="200" value="'.self::e($dashboard->filter->text??'').'" placeholder="Başlık veya açıklama"></label>'
             .'<label><span>Durum</span><select name="status"><option value="">Tümü</option>';
         foreach(BugReportStatus::cases() as $status){
             $filter.='<option value="'.self::e($status->value).'"'.($dashboard->filter->status===$status?' selected':'').'>'
@@ -52,7 +59,7 @@ final class BugStaffDashboardHtml
                 .($dashboard->filter->categoryKey===$category->key?' selected':'').'>'.self::e($category->label).'</option>';
         }
         $filter.='</select></label><label><span>Atanan kullanıcı</span><input name="assignee" maxlength="80" value="'
-            .self::e($assigneeQuery??'').'" placeholder="Kullanıcı adı veya unassigned"></label>'
+            .self::e($assigneeQuery??'').'" placeholder="Kullanıcı adı veya atanmamış"></label>'
             .'<div class="search-actions"><button type="submit">Uygula</button><a href="'
             .self::e($basePath->prepend('/bugs/staff')).'">Temizle</a></div></form></section>';
 
@@ -91,7 +98,7 @@ final class BugStaffDashboardHtml
         $audit='';
         if($dashboard->canViewAudit){
             if($dashboard->audit===[]){
-                $audit='<div class="surface-empty"><strong>Audit kaydı yok.</strong><span>Yeni işlemler burada görünecek.</span></div>';
+                $audit='<div class="surface-empty"><strong>İşlem kaydı yok.</strong><span>Yeni işlemler burada görünecek.</span></div>';
             }else{
                 $audit='<ul class="staff-audit-list">';
                 foreach($dashboard->audit as $entry){
@@ -106,23 +113,39 @@ final class BugStaffDashboardHtml
 
         $body='<section class="staff-dashboard discovery-page"><header class="surface-head staff-dashboard-head"><div>'
             .'<span class="forum-eyebrow">HATA YÖNETİMİ</span><h1>Hata yönetimi</h1>'
-            .'<p>Staff kuyruğu, duplicate inceleme, atama, filtreleme ve raporlamayı tek yerde yönet.</p></div>'
+            .'<p>Yetkili kuyruğunu, yinelenen kayıt incelemesini, atamaları ve raporlamayı tek yerde yönet.</p></div>'
             .'<a class="fx-btn" href="'.self::e($basePath->prepend('/bugs')).'">Hata bildirimlerim</a></header>'
             .$stats.$filter
             .'<section class="surface-panel staff-panel"><header><h2>Hata kuyruğu</h2><span>'
             .count($dashboard->reports).'</span></header><div class="staff-queue-list">'.$queue.'</div></section>'
             .'<section class="surface-panel staff-panel"><header><h2>Kategori analitiği</h2><span>'
             .count($dashboard->categoryMetrics).'</span></header><div class="staff-table-wrap"><table>'
-            .'<thead><tr><th>Kategori</th><th>Toplam</th><th>Aktif</th><th>Terminal</th><th>Duplicate</th></tr></thead><tbody>'
+            .'<thead><tr><th>Kategori</th><th>Toplam</th><th>Aktif</th><th>Sonuçlanan</th><th>Yinelenen</th></tr></thead><tbody>'
             .$metricRows.'</tbody></table></div></section>';
 
         if($dashboard->canViewAudit){
-            $body.='<section class="surface-panel staff-panel"><header><h2>Bug audit</h2><span>'
+            $body.='<section class="surface-panel staff-panel"><header><h2>Hata işlem kayıtları</h2><span>'
                 .count($dashboard->audit).'</span></header>'.$audit.'</section>';
         }
 
         $body.='</section>';
-        return ProfileHtml::page('Hata yönetimi',$body,$basePath,authenticated:true);
+        $hasAdminAccess = $staffAuthorizer->allows($viewerId, PermissionKey::fromString('acp.access'));
+        $breadcrumbs = $hasAdminAccess
+            ? new BreadcrumbTrail([
+                new BreadcrumbItem('Yönetim paneli', '/admin'),
+                new BreadcrumbItem('Hata bildirimleri'),
+                new BreadcrumbItem('Hata yönetimi'),
+            ])
+            : \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Destek', '/bugs/staff', 'Hata yönetimi');
+        return ProfileHtml::page(
+            'Hata yönetimi',
+            $body,
+            $basePath,
+            breadcrumbs:$breadcrumbs,
+            authenticated:true,
+            viewerId:$viewerId->value(),
+            staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     private static function exportPath(BugStaffDashboard $dashboard,BasePath $basePath,?string $assigneeQuery):string

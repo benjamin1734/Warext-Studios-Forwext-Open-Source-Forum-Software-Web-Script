@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Domain\User\Username;
@@ -31,6 +32,7 @@ final readonly class MinecraftServerTeamHandler implements RequestHandlerInterfa
         private UserRepository $users,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -98,6 +100,8 @@ final readonly class MinecraftServerTeamHandler implements RequestHandlerInterfa
                 $actor !== null,
                 ($request->query()['updated'] ?? null) === '1',
                 $actor !== null && $this->servers->canManageVoteIntegration($actor, $server),
+                $actor?->value(),
+                $this->staffAuthorizer,
             ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=60' : 'private, no-store');
         } catch (PermissionDeniedException) {
             return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');

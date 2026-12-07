@@ -17,6 +17,7 @@ final class CoreAuditHtml
         BasePath $basePath,
         ?string $actorFilter = null,
         ?string $requestFilter = null,
+        bool $canViewWorkspace = true,
     ): string {
         $rows='';
         foreach($events as $event){
@@ -35,15 +36,15 @@ final class CoreAuditHtml
             .'</form></section>';
 
         $content='<section class="moderation-subpage discovery-page"><header class="surface-head moderation-subpage-head"><div>'
-            .'<span class="forum-eyebrow">AUDIT</span><h1>Core Audit Stream</h1>'
+            .'<span class="forum-eyebrow">DENETİM</span><h1>Denetim kayıtları</h1>'
             .'<p>Moderasyon ve yönetim eylemlerini actor, target, request-id ve redacted snapshotlarla incele.</p></div>'
             .'<a class="fx-btn" href="'.self::e($basePath->prepend('/moderation/oversight')).'">Bağımsız denetim</a></header>'
-            .ModerationNavigationHtml::render($basePath, 'audit', true)
+            .ModerationNavigationHtml::render($basePath, 'audit', true, canViewWorkspace: $canViewWorkspace)
             .$filters
             .'<section class="surface-panel moderation-report-panel"><header><h2>Son olaylar</h2><span>'
             .count($events).'</span></header><div class="moderation-list">'.$rows.'</div></section></section>';
 
-        return ProfileHtml::page('Core Audit Stream',$content,$basePath,authenticated:true);
+        return ProfileHtml::page('Denetim kayıtları',$content,$basePath,breadcrumbs:$canViewWorkspace ? \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon','/moderation','Denetim kayıtları') : null,authenticated:true);
     }
 
     private static function event(AuditEvent $event): string

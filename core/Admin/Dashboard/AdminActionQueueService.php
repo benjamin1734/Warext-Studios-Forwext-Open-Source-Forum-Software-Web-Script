@@ -23,7 +23,10 @@ final readonly class AdminActionQueueService
     {
         $items = [];
 
-        if ($this->allows($actor, 'support.ticket.view_all')) {
+        if (
+            $this->allows($actor, 'support.ticket.management_team')
+            && $this->allows($actor, 'support.ticket.view_all')
+        ) {
             $items[] = new AdminActionQueueItem(
                 'support-active',
                 'Destek bekliyor',
@@ -35,19 +38,10 @@ final readonly class AdminActionQueueService
             );
         }
 
-        if ($this->allows($actor, 'bug.report.view_all')) {
-            $items[] = new AdminActionQueueItem(
-                'bugs-active',
-                'Hata incelemesi',
-                'Yeni veya inceleme durumundaki hata bildirimleri.',
-                'admin.bugs',
-                $this->count(
-                    "SELECT COUNT(*) FROM forwext_bug_reports WHERE status IN ('new','in_review')",
-                ),
-            );
-        }
-
-        if ($this->allows($actor, 'moderation.access')) {
+        // This queue opens the ACP moderation summary. Forum-side moderation
+        // access is intentionally independent and must not expose ACP counts
+        // or create a dead-end link for staff without ACP moderation access.
+        if ($this->allows($actor, 'acp.moderation.view')) {
             $items[] = new AdminActionQueueItem(
                 'reports-active',
                 'Moderasyon raporları',

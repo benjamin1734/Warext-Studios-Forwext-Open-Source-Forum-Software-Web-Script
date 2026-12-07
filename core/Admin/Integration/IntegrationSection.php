@@ -8,7 +8,11 @@ enum IntegrationSection: string
 {
     case Mail = 'mail';
     case OAuth = 'oauth';
+    case Discord = 'discord';
+    case Mfa = 'mfa';
     case Turnstile = 'turnstile';
+    case Payments = 'payments';
+    case Seo = 'seo';
     case Ai = 'ai';
     case Storage = 'storage';
     case Cache = 'cache';
@@ -22,7 +26,11 @@ enum IntegrationSection: string
         return match ($this) {
             self::Mail => 'Mail',
             self::OAuth => 'OAuth',
+            self::Discord => 'Discord sunucu entegrasyonu',
+            self::Mfa => 'MFA / Duo',
             self::Turnstile => 'Turnstile',
+            self::Payments => 'Payments',
+            self::Seo => 'Site ve SEO',
             self::Ai => 'AI Providers',
             self::Storage => 'Storage',
             self::Cache => 'Cache',
@@ -38,7 +46,11 @@ enum IntegrationSection: string
         return match ($this) {
             self::Mail => 'Outgoing transactional mail for account verification, password recovery and runtime delivery.',
             self::OAuth => 'Google/Discord provider enablement, client ids and HTTPS redirect allowlists.',
+            self::Discord => 'Bot bağlantısı, grup-rol eşlemesi ve Discord kanal bildirimleri.',
+            self::Mfa => 'Multi-factor authentication providers and Duo Universal Prompt settings.',
             self::Turnstile => 'Registration CAPTCHA behavior and Cloudflare Turnstile identity settings.',
+            self::Payments => 'Marketplace payment provider credentials and checkout settings.',
+            self::Seo => 'Site adını, arama sonucu açıklamasını ve uyumluluk anahtar kelimelerini yönetin.',
             self::Ai => 'AI moderation provider/model/endpoint policy. Credentials remain in encrypted secret storage.',
             self::Storage => 'Native local storage and preconfiguration for advanced S3-compatible deployments.',
             self::Cache => 'Cache backend selection and TTL policy for native/advanced runtime compositions.',

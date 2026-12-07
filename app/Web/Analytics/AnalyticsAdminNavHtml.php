@@ -20,12 +20,12 @@ final class AnalyticsAdminNavHtml
             'overview' => ['Genel', '/admin/analytics'],
             'content' => ['İçerik', '/admin/analytics/content'],
             'operations' => ['Operasyon', '/admin/analytics/operations'],
-            'commerce' => ['Commerce', '/admin/analytics/commerce'],
+            'commerce' => ['Ticaret', '/admin/analytics/commerce'],
             'reports' => ['Raporlar', '/admin/analytics/reports'],
             'history' => ['Kullanıcı geçmişi', '/admin/users'],
         ];
 
-        $tabs = '<nav class="analytics-tabs" aria-label="Analytics yönetimi">';
+        $tabs = '<nav class="analytics-tabs" aria-label="Yönetim analitiği">';
         foreach ($items as $key => [$label, $path]) {
             $tabs .= '<a href="' . self::e($basePath->prepend($path)) . '"'
                 . ($active === $key ? ' aria-current="page"' : '') . '>'
@@ -44,7 +44,7 @@ final class AnalyticsAdminNavHtml
             $range .= '</nav>';
         }
 
-        return '<section class="card analytics-head"><div><span class="analytics-kicker">ACP OBSERVABILITY</span>'
+        return '<section class="card analytics-head"><div><span class="analytics-kicker">YÖNETİM · ANALİTİK</span>'
             . '<h1 class="acp-title-reset">' . self::e($title) . '</h1><p class="muted">'
             . self::e($description) . '</p></div>' . $tabs . $range . '</section>';
     }

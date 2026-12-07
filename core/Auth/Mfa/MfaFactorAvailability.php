@@ -7,10 +7,15 @@ namespace Forwext\Core\Auth\Mfa;
 use Forwext\Core\Database\CompiledQuery;
 use Forwext\Core\Database\QueryExecutor;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Auth\Mfa\Email\DatabaseMfaEmailCodeService;
 
 final readonly class MfaFactorAvailability
 {
-    public function __construct(private QueryExecutor $database)
+    public function __construct(
+        private QueryExecutor $database,
+        private ?DatabaseMfaEmailCodeService $emailCodes = null,
+        private bool $duoEnabled = false,
+    )
     {
     }
 
@@ -35,6 +40,19 @@ final readonly class MfaFactorAvailability
             ['user_id' => $userId->value()],
         )) > 0) {
             $methods[] = MfaMethod::Passkey;
+        }
+        return $methods;
+    }
+
+    /** @return list<MfaMethod> */
+    public function loginMethods(EntityId $userId): array
+    {
+        $methods = $this->methods($userId);
+        if ($this->emailCodes?->available($userId) && !in_array(MfaMethod::EmailCode,$methods,true)) {
+            $methods[] = MfaMethod::EmailCode;
+        }
+        if ($this->duoEnabled) {
+            $methods[] = MfaMethod::Duo;
         }
         return $methods;
     }

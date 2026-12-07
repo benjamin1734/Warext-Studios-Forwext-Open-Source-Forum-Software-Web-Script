@@ -39,6 +39,9 @@ final readonly class MarketplaceCheckoutHandler implements RequestHandlerInterfa
                     self::required($body,'billing_country',2),
                     self::optional($body,'billing_tax_id',64),
                     self::optional($body,'billing_address',1000),
+                    self::optional($body,'billing_phone',32),
+                    self::optional($body,'billing_city',100),
+                    self::optional($body,'billing_zip',24),
                 );
                 $checkoutKey=self::required($body,'checkout_key',32);
                 $this->purchases->checkout(

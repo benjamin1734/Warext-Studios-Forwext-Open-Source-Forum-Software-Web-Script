@@ -34,7 +34,14 @@ final class BackgroundCssCompiler
                     . $selector . '::before{animation:none!important}}';
             }
 
-            $inset = $definition->scope === BackgroundScope::Site ? '-25vmax' : '-25%';
+            $inset = match ($definition->scope) {
+                BackgroundScope::Site => '-25vmax',
+                // The header contains sticky navigation and dropdowns. Its
+                // generated background must stay inside the header box or the
+                // expanded pseudo-element paints a stray band below the nav.
+                BackgroundScope::Header => '0',
+                default => '-25%',
+            };
             $position = $definition->scope === BackgroundScope::Site ? 'fixed' : 'absolute';
             $size = max($definition->scalePercent, $definition->animatedGradient ? 200 : 25);
 

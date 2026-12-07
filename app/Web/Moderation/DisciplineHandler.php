@@ -33,9 +33,19 @@ final readonly class DisciplineHandler
     ) {
     }
 
-    public function view(): Response
+    public function view(Request $request): Response
     {
         $overview = $this->discipline->overview();
+        $query = $request->query();
+        $targetUsername = null;
+        if (is_string($query['target'] ?? null) && trim($query['target']) !== '') {
+            try {
+                $target = $this->users->findByUsername(Username::fromString(trim($query['target'])));
+                $targetUsername = $target?->username()->display();
+            } catch (InvalidArgumentException) {
+                $targetUsername = null;
+            }
+        }
         $usernames = [];
         foreach ($overview->actions as $action) {
             $key = $action->userId->value();
@@ -52,6 +62,28 @@ final readonly class DisciplineHandler
             $this->basePath,
             $this->capabilities,
             $this->canViewAudit,
+            $targetUsername,
+        )));
+    }
+
+    public function issueWarningForm(Request $request): Response
+    {
+        $definitions = $this->discipline->warningDefinitionsForIssue();
+        $targetUsername = null;
+        $query = $request->query();
+        if (is_string($query['target'] ?? null) && trim($query['target']) !== '') {
+            try {
+                $target = $this->users->findByUsername(Username::fromString(trim($query['target'])));
+                $targetUsername = $target?->username()->display();
+            } catch (InvalidArgumentException) {
+                $targetUsername = null;
+            }
+        }
+
+        return $this->secure(Response::html(DisciplineWarningFormHtml::page(
+            $definitions,
+            $this->basePath,
+            $targetUsername,
         )));
     }
 

@@ -33,15 +33,15 @@ final readonly class SupportReportingService
     public function staffDashboard(?DateTimeImmutable $now=null,int $queueLimit=100):SupportStaffDashboard
     {
         $this->gate->require(PermissionKey::fromString(SupportTicketService::VIEW_ALL_PERMISSION));
-        $this->gate->require(PermissionKey::fromString(self::REPORT_PERMISSION));
         $now=self::utc($now);
+        $canViewReports = $this->gate->allows(PermissionKey::fromString(self::REPORT_PERMISSION));
         $audit=$this->gate->allows(PermissionKey::fromString(self::AUDIT_PERMISSION))
             ? $this->reporting->recentAudit(50)
             : [];
         return new SupportStaffDashboard(
-            $this->reporting->summary($now),
+            $canViewReports ? $this->reporting->summary($now) : null,
             $this->tickets->activeQueue($queueLimit),
-            $this->reporting->categoryMetrics($now),
+            $canViewReports ? $this->reporting->categoryMetrics($now) : [],
             $audit,
         );
     }

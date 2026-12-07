@@ -21,6 +21,7 @@ final readonly class OversightHandler
         private BasePath $basePath,
         private OversightCapabilities $capabilities,
         private ?OversightReviewerDirectory $reviewers = null,
+        private bool $canViewWorkspace = true,
     ) {
     }
 
@@ -32,6 +33,7 @@ final readonly class OversightHandler
             $this->basePath,
             $this->capabilities,
             $this->reviewers?->list(50) ?? [],
+            $this->canViewWorkspace,
         )));
     }
 
@@ -41,6 +43,7 @@ final readonly class OversightHandler
             $this->oversight->caseDetail(EntityId::fromString($caseId)),
             $this->basePath,
             $this->capabilities,
+            $this->canViewWorkspace,
         )));
     }
 

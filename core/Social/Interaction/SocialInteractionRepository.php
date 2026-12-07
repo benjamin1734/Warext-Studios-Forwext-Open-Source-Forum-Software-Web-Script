@@ -16,6 +16,9 @@ interface SocialInteractionRepository
 
     public function reactionSummary(EntityId $postId): ReactionSummary;
 
+    /** @return list<ReactionReceivedEntry> */
+    public function reactionsReceived(EntityId $actorId, int $limit = 50, int $offset = 0): array;
+
     public function saveBookmark(EntityId $actorId, EntityId $postId, ?string $note): void;
 
     public function removeBookmark(EntityId $actorId, EntityId $postId): void;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Giveaway;
 
+use Forwext\App\Web\Admin\AdminAssetsHtml;
+use Forwext\App\Web\Forum\ForumCommunityHeroHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\Core\Giveaway\Giveaway;
 use Forwext\Core\Giveaway\GiveawayDrawProof;
@@ -17,36 +19,114 @@ use Forwext\Core\Routing\BasePath;
 
 final class GiveawayHtml
 {
+    public static function authenticationRequired(BasePath $basePath): string
+    {
+        $body = '<section class="giveaway-index discovery-page"><div class="surface-panel surface-empty">'
+            . '<h1>Oturum gerekli</h1><p>Çekilişleri ve katılım koşullarını görmek için giriş yapmalısın.</p>'
+            . '<div class="surface-empty-actions"><a class="fx-btn fx-btn--primary" href="'
+            . self::e($basePath->prepend('/login')) . '">Giriş yap</a><a class="fx-btn" href="'
+            . self::e($basePath->prepend('/forums')) . '">Forumları keşfet</a></div></div></section>';
+
+        return ProfileHtml::page('Çekilişler', $body, $basePath);
+    }
+
+    public static function permissionDenied(BasePath $basePath): string
+    {
+        $body = '<section class="giveaway-index discovery-page"><div class="surface-panel surface-empty">'
+            . '<h1>Bu sayfaya erişilemiyor</h1><p>Çekilişleri görüntüleme iznin bu hesapta bulunmuyor.</p>'
+            . '<a class="fx-btn" href="' . self::e($basePath->prepend('/')) . '">Ana sayfaya dön</a>'
+            . '</div></section>';
+
+        return ProfileHtml::page('Çekilişler', $body, $basePath, authenticated: true);
+    }
+
     /** @param list<Giveaway> $giveaways */
     public static function index(
         array $giveaways,
         BasePath $basePath,
         bool $canCreate,
+        string $filter = 'all',
     ): string {
+        $active = array_values(array_filter(
+            $giveaways,
+            static fn (Giveaway $item): bool => $item->state === GiveawayState::Open || $item->state === GiveawayState::Scheduled,
+        ));
+        $completed = array_values(array_filter(
+            $giveaways,
+            static fn (Giveaway $item): bool => $item->state === GiveawayState::Closed,
+        ));
+        $visible = match ($filter) {
+            'active' => $active,
+            'completed' => $completed,
+            default => $giveaways,
+        };
         $actions = $canCreate
             ? '<a class="fx-btn fx-btn--primary" href="' . self::e($basePath->prepend('/giveaways/manage'))
                 . '">Yeni çekiliş</a>'
             : '';
-
-        $body = '<section class="giveaway-index discovery-page"><header class="surface-head giveaway-head"><div>'
-            . '<span class="forum-eyebrow">TOPLULUK</span><h1>Çekilişler</h1>'
-            . '<p>Aktif, planlanmış ve tamamlanmış topluluk çekilişlerini takip et.</p></div>'
-            . $actions . '</header>';
-
-        if ($giveaways === []) {
+        $next = $active;
+        usort($next, static fn (Giveaway $a, Giveaway $b): int => $a->startsAt <=> $b->startsAt);
+        $nextHtml = $next === []
+            ? '<p>Yaklaşan veya devam eden çekiliş bulunmuyor.</p>'
+            : '<strong>' . self::e($next[0]->title) . '</strong><span>' . self::e(self::date($next[0]->startsAt))
+                . ' – ' . self::e(self::date($next[0]->endsAt)) . '</span><a href="'
+                . self::e($basePath->prepend('/giveaways/' . rawurlencode($next[0]->giveawayId->value()))) . '">Çekilişi incele →</a>';
+        $tabs = '<nav class="giveaway-index-tabs" aria-label="Çekiliş durumları">'
+            . self::indexTab('all', 'Tümü', count($giveaways), $filter, $basePath)
+            . self::indexTab('active', 'Aktif ve planlanan', count($active), $filter, $basePath)
+            . self::indexTab('completed', 'Tamamlanan', count($completed), $filter, $basePath) . '</nav>';
+        $hero = ForumCommunityHeroHtml::render(
+            $basePath,
+            'Topluluk çekilişleri',
+            'Ödül detaylarını, katılım koşullarını ve tarihleri incele; sana uygun çekilişlere topluluk üzerinden katıl.',
+            [
+                ['label' => 'Görüntülenebilir', 'value' => count($giveaways)],
+                ['label' => 'Aktif / planlanan', 'value' => count($active)],
+                ['label' => 'Tamamlanan', 'value' => count($completed)],
+            ],
+            true,
+            null,
+            [
+                ['eyebrow' => 'TOPLULUK · ETKİNLİKLER', 'title' => 'Topluluk çekilişleri', 'intro' => 'Ödül detaylarını, katılım koşullarını ve tarihleri incele; sana uygun çekilişlere topluluk üzerinden katıl.', 'stats' => [
+                    ['label' => 'Görüntülenebilir', 'value' => count($giveaways)], ['label' => 'Aktif / planlanan', 'value' => count($active)], ['label' => 'Tamamlanan', 'value' => count($completed)],
+                ]],
+                ['eyebrow' => 'KEŞFET · KATIL · KAZAN', 'title' => 'Sana uygun etkinliği keşfet.', 'intro' => 'Açık ve yakında başlayacak çekilişleri görüntüle; uygunluk şartlarını etkinlik sayfasında kontrol et.', 'stats' => [
+                    ['label' => 'Toplam etkinlik', 'value' => count($giveaways)], ['label' => 'Katılıma açık', 'value' => count($active)], ['label' => 'Sonuçlanan', 'value' => count($completed)],
+                ]],
+                ['eyebrow' => 'ÖDÜL · KOŞULLAR · TARİHLER', 'title' => 'Katılmadan önce tüm ayrıntıları gör.', 'intro' => 'Ödülü ve katılım koşullarını incele; çekiliş takvimini takip ederek topluluk etkinliklerine katıl.', 'stats' => [
+                    ['label' => 'Listelenen', 'value' => count($giveaways)], ['label' => 'Devam eden', 'value' => count($active)], ['label' => 'Arşivlenen', 'value' => count($completed)],
+                ]],
+            ],
+        );
+        $body = '<section class="giveaway-index discovery-page giveaway-index-modern">'
+            . $hero
+            . '<nav class="breadcrumb" aria-label="İçerik yolu"><a href="' . self::e($basePath->prepend('/')) . '">Ana Sayfa</a><span aria-hidden="true">›</span>'
+            . '<a href="' . self::e($basePath->prepend('/community')) . '">Topluluk</a><span aria-hidden="true">›</span><span>Çekilişler</span></nav>'
+            . ($canCreate ? '<div class="giveaway-index-page-actions">' . $actions . '</div>' : '')
+            . '<div id="giveaway-list" class="giveaway-index-layout"><div class="giveaway-index-main">' . $tabs;
+        if ($visible === []) {
             $body .= '<section class="surface-panel giveaway-index-panel"><div class="surface-empty">'
-                . '<strong>Görüntülenebilir çekiliş yok.</strong>'
-                . '<span>Yeni bir çekiliş yayımlandığında burada görünecek.</span></div></section>';
+                . '<strong>' . ($filter === 'completed' ? 'Tamamlanan çekiliş yok.' : ($filter === 'active' ? 'Aktif çekiliş yok.' : 'Görüntülenebilir çekiliş yok.')) . '</strong>'
+                . '<span>Çekilişler yayımlandığında ve erişim iznin olduğunda bu listede görünür.</span></div></section>';
         } else {
-            $body .= '<section class="surface-panel giveaway-index-panel"><div class="giveaway-grid">';
-            foreach ($giveaways as $giveaway) {
+            $body .= '<section class="giveaway-index-cards">';
+            foreach ($visible as $giveaway) {
                 $body .= self::card($giveaway, $basePath);
             }
-            $body .= '</div></section>';
+            $body .= '</section>';
         }
-        $body .= '</section>';
+        $body .= '</div><aside class="giveaway-index-aside"><section class="surface-panel"><h2>Sıradaki çekiliş</h2>'
+            . $nextHtml . '</section><section class="surface-panel"><h2>Katılmadan önce</h2><p>Ödül ve katılım koşullarını çekiliş detayında incele. Uygunluk ve hak sayısı, etkinlik kurallarına göre belirlenir.</p>'
+            . '<a href="' . self::e($basePath->prepend('/help')) . '">Yardım merkezine git →</a></section></aside></div></section>';
 
         return ProfileHtml::page('Çekilişler', $body, $basePath, authenticated:true);
+    }
+
+    private static function indexTab(string $key, string $label, int $count, string $current, BasePath $basePath): string
+    {
+        $href = $basePath->prepend('/giveaways' . ($key === 'all' ? '' : '?state=' . rawurlencode($key)));
+        return '<a href="' . self::e($href) . '"' . ($current === $key ? ' aria-current="page"' : '') . '>'
+            . '<span>' . self::e($label) . '</span><strong>' . $count . '</strong></a>';
     }
 
     public static function detail(
@@ -293,7 +373,7 @@ final class GiveawayHtml
         }
 
         $body .= '</section>';
-        return ProfileHtml::page('Çekiliş Yönetimi', $body, $basePath, authenticated:true);
+        return ProfileHtml::page('Çekiliş Yönetimi', $body, $basePath, authenticated:true, breadcrumbs:AdminAssetsHtml::breadcrumbTrail('Çekiliş yönetimi', 'Topluluk Araçları'), headAssets:AdminAssetsHtml::headAssets($basePath));
     }
 
     /**

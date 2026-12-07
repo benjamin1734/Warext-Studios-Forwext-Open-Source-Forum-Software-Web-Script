@@ -7,11 +7,12 @@ namespace Forwext\App\Web\Analytics;
 use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\Core\Analytics\Operations\OperationsAnalyticsSnapshot;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Routing\BasePath;
 
 final class OperationsAnalyticsHtml
 {
-    public static function page(OperationsAnalyticsSnapshot $snapshot, BasePath $basePath): string
+    public static function page(OperationsAnalyticsSnapshot $snapshot, BasePath $basePath, string $viewerId, PermissionAuthorizer $authorizer): string
     {
         $base = self::e($basePath->prepend('/admin/analytics/operations'));
         $overview = self::e($basePath->prepend('/admin/analytics'));
@@ -70,7 +71,7 @@ final class OperationsAnalyticsHtml
             . 'updated_at zamanını kullanır. Destek ve bug süreleri kendi authoritative response/resolved/finalized zaman alanlarından hesaplanır.</p>'
             . '<p class="muted">Üretildi: '.self::e($snapshot->generatedAt->format('Y-m-d H:i:s')).' UTC</p></section>';
 
-        return ProfileHtml::page('Moderasyon, Destek ve Hata Analizleri', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Moderasyon, Destek ve Hata Analizleri'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
+        return ProfileHtml::page('Moderasyon, Destek ve Hata Analizleri', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Moderasyon, Destek ve Hata Analizleri', 'Analiz ve Raporlama'), authenticated: true, viewerId: $viewerId, headAssets: AdminAssetsHtml::headAssets($basePath), staffAuthorizer: $authorizer);
     }
 
     private static function bugCategoryTable(OperationsAnalyticsSnapshot $snapshot): string

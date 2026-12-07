@@ -39,7 +39,7 @@ final readonly class CommunityGroupService
     public function detail(EntityId $groupId, ?EntityId $actor): CommunityGroup
     {
         $group = $this->groups->byId($groupId)
-            ?? throw new InvalidArgumentException('Community group was not found.');
+            ?? throw new CommunityGroupNotFoundException('Community group was not found.');
         if (!$group->isActive() && ($actor === null || !$this->canManage($actor, $group))) {
             throw new InvalidArgumentException('Community group is unavailable.');
         }
@@ -113,6 +113,36 @@ final readonly class CommunityGroupService
         );
         $this->groups->create($group, $owner);
         return $groupId;
+    }
+
+    public function update(
+        EntityId $actor,
+        EntityId $groupId,
+        string $name,
+        string $tagline,
+        string $description,
+        string $joinPolicy,
+        DateTimeImmutable $now,
+    ): void {
+        $group = $this->detail($groupId, $actor);
+        if (!$this->canManage($actor, $group)) {
+            $this->require($actor, 'group.moderate_any');
+        }
+        $updated = new CommunityGroup(
+            $group->groupId,
+            $group->ownerUserId,
+            $group->slug,
+            trim($name),
+            trim($tagline),
+            trim($description),
+            $joinPolicy,
+            $group->state,
+            $group->activeMemberCount,
+            $group->pendingMemberCount,
+            $group->createdAt,
+            $now,
+        );
+        $this->groups->update($updated);
     }
 
     public function join(EntityId $actor, EntityId $groupId, DateTimeImmutable $now): string

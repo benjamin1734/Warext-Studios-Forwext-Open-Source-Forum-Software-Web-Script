@@ -38,6 +38,7 @@ final readonly class RegistrationService
         private LegalAcceptanceStore $legalAcceptances,
         private EmailVerificationTokenStore $verificationTokens,
         private CredentialProvisioner $credentials,
+        private DatabaseRegistrationAccessProvisioner $accessProvisioner,
         private Clock $clock = new SystemClock(),
         private ?AbuseEngine $abuse = null,
         private ?ReferralRegistrationAttribution $referrals = null,
@@ -151,6 +152,11 @@ final readonly class RegistrationService
             );
             $this->users->save($user);
             $this->credentials->provision($user->id(), $password, $now);
+            $this->accessProvisioner->provision(
+                $user->id(),
+                $now,
+                $initialStatus === UserStatus::Active ? 'verified' : 'new_user',
+            );
 
             if ($this->abuse !== null && $abuseContext !== null && $abuseDecision->requiresReview()) {
                 $this->abuse->record($abuseContext, $abuseDecision, 'user.account', $user->id(), $now);

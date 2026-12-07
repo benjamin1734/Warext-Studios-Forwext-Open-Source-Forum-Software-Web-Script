@@ -55,7 +55,10 @@ final class RoleAppearanceHtml
         }
         $html .= '>';
 
-        if ($appearance->icon() !== null) {
+        if ($appearance->customIcon() !== null) {
+            $html .= '<span class="role-appearance__icon role-appearance__icon--custom" aria-hidden="true">'
+                . $this->escape($appearance->customIcon()) . '</span>';
+        } elseif ($appearance->icon() !== null) {
             $icon = $appearance->icon()->value;
             $html .= '<span class="role-appearance__icon role-appearance__icon--'
                 . $icon . '" aria-hidden="true"></span>';

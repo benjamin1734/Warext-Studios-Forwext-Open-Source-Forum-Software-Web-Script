@@ -51,8 +51,9 @@ final readonly class PortfolioProject
             if (!is_string($tag)) {
                 throw new InvalidArgumentException('Portfolio tags must be strings.');
             }
-            $tag = strtolower(trim($tag));
-            if (preg_match('/^[a-z0-9][a-z0-9._-]{0,63}$/D', $tag) !== 1) {
+            $tag = trim($tag);
+            $tag = function_exists('mb_strtolower') ? mb_strtolower($tag, 'UTF-8') : strtolower($tag);
+            if (preg_match('/^[\\p{L}\\p{N}][\\p{L}\\p{N}._-]{0,63}$/uD', $tag) !== 1) {
                 throw new InvalidArgumentException('Portfolio tag is invalid.');
             }
             $tagMap[$tag] = true;

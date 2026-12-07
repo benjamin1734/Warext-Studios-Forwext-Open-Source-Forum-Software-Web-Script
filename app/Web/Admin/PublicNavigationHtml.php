@@ -6,6 +6,8 @@ namespace Forwext\App\Web\Admin;
 
 use Forwext\Core\Admin\Navigation\ManagedPublicNavigationItem;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Ui\Navigation\NavigationAudience;
 use Forwext\Core\Ui\Navigation\NavigationPlacement;
 
@@ -20,6 +22,8 @@ final class PublicNavigationHtml
         string $search = '',
         string $state = 'all',
         string $placement = 'all',
+        ?EntityId $actor = null,
+        ?PermissionAuthorizer $authorizer = null,
     ): string {
         $action = self::escape($basePath->prepend('/admin/navigation'));
         $search = trim($search);
@@ -102,14 +106,11 @@ final class PublicNavigationHtml
             . '</section>';
 
         return '<section class="nav-admin platform-workspace">'
-            . AdminBreadcrumbsHtml::render([
-                ['label'=>'Admin', 'path'=>'/admin'],
-                ['label'=>'Platform', 'path'=>null],
-                ['label'=>'Navigasyon', 'path'=>null],
-            ], $basePath)
-            . AdminPlatformNavHtml::render($basePath, 'navigation')
-            . '<header class="platform-head nav-admin-head"><div><span class="platform-kicker">ACP PLATFORM</span>'
-            . '<h1>Navigasyon Yönetimi</h1><p>Üst navigasyondaki bağlantıları, sıralamayı, görünürlüğü ve hedef kitleyi gerçek runtime yapılandırması üzerinden yönet.</p></div>'
+            . (($actor !== null && $authorizer !== null)
+                ? AdminPlatformNavHtml::render($basePath, 'navigation', $actor, $authorizer)
+                : '')
+            . '<header class="platform-head nav-admin-head"><div><span class="platform-kicker">YÖNETİM PANELİ · PLATFORM</span>'
+            . '<h1>Gezinme menüsü yönetimi</h1><p>Üst menü bağlantılarını, sıralamayı, görünürlüğü ve hedef kitleyi yapılandır.</p></div>'
             . '<a class="acp-button" href="' . self::escape($basePath->prepend('/')) . '">Siteyi görüntüle</a></header>'
             . $notice
             . $overview

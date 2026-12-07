@@ -51,7 +51,7 @@ final readonly class DatabaseDirectConversationRepository implements DirectConve
             $at,
             $pairKey,
         ): EntityId {
-            $candidate = EntityId::generate();
+            $candidate = EntityId::fromString(bin2hex(random_bytes(16)));
             $database->execute(new CompiledQuery(
                 'INSERT INTO forwext_direct_conversations '
                 . '(conversation_id,pair_key,last_message_id,created_at_utc,updated_at_utc) '
@@ -308,7 +308,7 @@ final readonly class DatabaseDirectConversationRepository implements DirectConve
         DateTimeImmutable $at,
     ): DirectMessage {
         $message = new DirectMessage(
-            EntityId::generate(),
+            EntityId::fromString(bin2hex(random_bytes(16))),
             $conversationId,
             $actorId,
             'self',

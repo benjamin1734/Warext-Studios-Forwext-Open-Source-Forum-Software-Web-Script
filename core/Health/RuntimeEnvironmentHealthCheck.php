@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Forwext\Core\Health;
 
+use Forwext\Core\Support\RuntimeRequirements;
+
 final readonly class RuntimeEnvironmentHealthCheck implements HealthCheck
 {
     /** @param list<string> $requiredExtensions */
     public function __construct(
-        private int $minimumPhpVersionId = 80400,
-        private array $requiredExtensions = ['json', 'openssl', 'pdo', 'pdo_mysql'],
+        private array $requiredExtensions = ['json', 'openssl', 'pdo', 'pdo_mysql', 'mbstring'],
     ) {
     }
 
@@ -27,7 +28,7 @@ final readonly class RuntimeEnvironmentHealthCheck implements HealthCheck
             }
         }
 
-        if (PHP_VERSION_ID < $this->minimumPhpVersionId || $missing !== []) {
+        if (!RuntimeRequirements::phpSupported() || $missing !== []) {
             return new HealthCheckResult(
                 $this->name(),
                 HealthStatus::Unhealthy,

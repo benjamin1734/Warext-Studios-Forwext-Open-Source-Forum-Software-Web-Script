@@ -14,6 +14,7 @@ final class WatchedContentHtml
 {
     /**
      * @param list<array{
+     *   kind:string,
      *   title:string,
      *   subtitle:string,
      *   href:string,
@@ -23,25 +24,36 @@ final class WatchedContentHtml
      */
     public static function page(
         array $rows,
-        bool $threadList,
+        ?bool $threadList,
         BasePath $basePath,
         DateTimeZone $timezone,
     ): string {
-        $title = $threadList ? 'Takip edilen konular' : 'Takip edilen forumlar';
-        $description = $threadList
-            ? 'Takip ettiğin ve hâlâ erişebildiğin konular.'
-            : 'Takip ettiğin ve hâlâ erişebildiğin forumlar.';
+        $title = match ($threadList) {
+            true => 'Takip edilen konular',
+            false => 'Takip edilen forumlar',
+            null => 'Takip ettiklerin',
+        };
+        $description = match ($threadList) {
+            true => 'Takip ettiğin ve hâlâ erişebildiğin konular.',
+            false => 'Takip ettiğin ve hâlâ erişebildiğin forumlar.',
+            null => 'Takip ettiğin konular ve forumlar tek yerde.',
+        };
 
         $tabs = '<nav class="tabs surface-tabs watched-tabs" aria-label="Takip edilen içerikler">'
-            . '<a' . ($threadList ? ' aria-current="page"' : '') . ' href="'
+            . '<a' . ($threadList === null ? ' aria-current="page"' : '') . ' href="'
+            . self::e($basePath->prepend('/account/watched')) . '">Tümü</a>'
+            . '<a' . ($threadList === true ? ' aria-current="page"' : '') . ' href="'
             . self::e($basePath->prepend('/account/watched/threads')) . '">Konular</a>'
-            . '<a' . (!$threadList ? ' aria-current="page"' : '') . ' href="'
-            . self::e($basePath->prepend('/account/watched/forums')) . '">Forumlar</a></nav>';
+            . '<a' . ($threadList === false ? ' aria-current="page"' : '') . ' href="'
+            . self::e($basePath->prepend('/account/watched/forums')) . '">Forumlar</a>'
+            . '<a href="' . self::e($basePath->prepend('/account/bookmarks')) . '">Yer imleri</a>'
+            . '<a href="' . self::e($basePath->prepend('/account/reactions')) . '">Reaksiyonlar</a></nav>';
 
         $items = '';
         foreach ($rows as $row) {
             $updated = $row['updated_at']->setTimezone($timezone);
             $items .= '<article class="watched-row"><div class="watched-row-main">'
+                . '<span class="watched-row-kind">' . self::e($row['kind']) . '</span>'
                 . '<h2><a href="' . self::e($row['href']) . '">' . self::e($row['title']) . '</a></h2>'
                 . ($row['subtitle'] === '' ? '' : '<p>' . self::e($row['subtitle']) . '</p>')
                 . '</div><div class="watched-row-meta"><span>' . self::e(self::modeLabel($row['mode'])) . '</span>'
@@ -54,9 +66,10 @@ final class WatchedContentHtml
                 . '<span>Bir forumu veya konuyu takip ettiğinde burada görünecek.</span></div>';
         }
 
-        $content = '<section class="watched-content discovery-page"><header class="surface-head watched-head">'
-            . '<div><span class="forum-eyebrow">HESAP</span><h1>' . self::e($title) . '</h1><p>'
-            . self::e($description) . '</p></div></header>'
+        $contentHeader = '<header class="watched-content-head"><div><span class="forum-eyebrow">HESAP · TAKİP</span>'
+            . '<h1>' . self::e($title) . '</h1><p>' . self::e($description) . '</p></div>'
+            . '<a class="fx-btn" href="' . self::e($basePath->prepend('/forums')) . '">Forumları keşfet →</a></header>';
+        $content = '<section class="watched-content discovery-page">' . $contentHeader
             . $tabs
             . '<section class="surface-panel watched-panel"><div class="watched-list">' . $items
             . '</div></section></section>';

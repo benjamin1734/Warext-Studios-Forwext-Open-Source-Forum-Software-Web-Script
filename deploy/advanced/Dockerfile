@@ -1,4 +1,4 @@
-FROM php:8.4-fpm-bookworm
+FROM php:8.4.26-fpm-bookworm
 
 ARG FORWEXT_BUILD_VERSION=dev
 
@@ -33,6 +33,6 @@ EXPOSE 9000
 USER www-data
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD php -r 'exit(PHP_VERSION_ID >= 80400 ? 0 : 1);'
+    CMD php -r 'exit(PHP_VERSION_ID >= 80511 || (PHP_VERSION_ID >= 80426 && PHP_VERSION_ID < 80500) ? 0 : 1);'
 
 CMD ["php-fpm", "-F"]

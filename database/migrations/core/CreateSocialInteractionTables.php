@@ -27,7 +27,8 @@ final readonly class CreateSocialInteractionTables implements Migration
         'haha' => ['label' => 'Haha', 'score' => 1, 'order' => 30],
         'wow' => ['label' => 'Wow', 'score' => 1, 'order' => 40],
         'sad' => ['label' => 'Sad', 'score' => 0, 'order' => 50],
-        'angry' => ['label' => 'Angry', 'score' => 0, 'order' => 60],
+        'angry' => ['label' => 'Angry', 'score' => -1, 'order' => 60],
+        'dislike' => ['label' => 'Dislike', 'score' => -1, 'order' => 70],
     ];
 
     public function id(): MigrationId
@@ -151,7 +152,7 @@ final readonly class CreateSocialInteractionTables implements Migration
         ));
         $reactions = $context->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM `forwext_reaction_types` WHERE `reaction_key` IN '
-            . "('like','love','haha','wow','sad','angry')",
+            . "('like','love','haha','wow','sad','angry','dislike')",
         ));
         $permissions = $context->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM `forwext_permissions` WHERE `permission_key` IN '
@@ -163,7 +164,7 @@ final readonly class CreateSocialInteractionTables implements Migration
             . "AND `permission_key` IN ('forum.reaction.use','forum.bookmark.use','social.follow.use','social.ignore.use')",
         ));
 
-        return (int) $tables === 5 && (int) $reactions === 6 && (int) $permissions === 4 && (int) $rules === 20
+        return (int) $tables === 5 && (int) $reactions === 7 && (int) $permissions === 4 && (int) $rules === 20
             ? MigrationVerification::passed()
             : MigrationVerification::failed('Social interaction schema, reactions, permissions or starter rules are incomplete.');
     }

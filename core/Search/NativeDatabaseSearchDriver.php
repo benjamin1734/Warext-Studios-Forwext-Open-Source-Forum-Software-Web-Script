@@ -123,7 +123,9 @@ final readonly class NativeDatabaseSearchDriver implements SearchDriver
         }
 
         $rows = $this->database->fetchAll(new CompiledQuery(
-            'SELECT `d`.`document_type`,`d`.`document_id`,`d`.`title`,'
+            'SELECT `d`.`document_type`,`d`.`document_id`,`d`.`title`, '
+            . '(SELECT `a`.`attribute_value` FROM `forwext_search_document_attributes` `a` '
+            . 'WHERE `a`.`document_key`=`d`.`document_key` AND `a`.`attribute_key`=\'thread_id\' LIMIT 1) AS `related_thread_id`, '
             . 'MATCH(`d`.`title`,`d`.`body`) AGAINST (:score_query IN NATURAL LANGUAGE MODE) AS `score` '
             . 'FROM `forwext_search_documents` `d` WHERE ' . implode(' AND ', $where) . ' '
             . 'ORDER BY `score` DESC,`d`.`updated_at_utc` DESC,`d`.`document_type` ASC,`d`.`document_id` ASC '
@@ -135,11 +137,14 @@ final readonly class NativeDatabaseSearchDriver implements SearchDriver
         foreach ($rows as $row) {
             $type = $row['document_type'] ?? null; $id = $row['document_id'] ?? null;
             $title = $row['title'] ?? null; $score = $row['score'] ?? null;
-            if (!is_string($type) || !is_string($id) || ($title !== null && !is_string($title)) || (!is_float($score) && !is_int($score) && !is_string($score))) {
+            $relatedThreadId = $row['related_thread_id'] ?? null;
+            if (!is_string($type) || !is_string($id) || ($title !== null && !is_string($title))
+                || ($relatedThreadId !== null && !is_string($relatedThreadId))
+                || (!is_float($score) && !is_int($score) && !is_string($score))) {
                 throw new SearchException('Native search returned a malformed hit.');
             }
             if (is_string($score) && !is_numeric($score)) throw new SearchException('Native search returned an invalid score.');
-            $hits[] = new SearchHit($type, $id, (float) $score, $title);
+            $hits[] = new SearchHit($type, $id, (float) $score, $title, $relatedThreadId);
         }
         return $hits;
     }

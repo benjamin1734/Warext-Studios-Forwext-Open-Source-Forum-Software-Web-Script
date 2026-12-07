@@ -16,6 +16,7 @@ use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Access\Permission\PermissionKey;
+use Forwext\Core\Domain\Access\Permission\RestrictedPermissionAssignmentPolicy;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Payment\PaymentAttemptState;
 use Forwext\Core\Payment\PaymentCreateRequest;
@@ -39,7 +40,7 @@ final readonly class SubscriptionService
     /** @return list<string> */
     public function providerKeys():array
     {
-        return $this->providers->keys();
+        return $this->providers->subscriptionKeys();
     }
 
     /** @return array{plans:list<SubscriptionPlan>,subscriptions:list<UserSubscription>,purchases:list<SubscriptionPurchase>,providers:list<string>,can_purchase:bool} */
@@ -51,7 +52,7 @@ final readonly class SubscriptionService
             'plans'=>$this->subscriptions->plans(true),
             'subscriptions'=>$this->subscriptions->subscriptionsForUser($actor),
             'purchases'=>$this->subscriptions->purchasesForUser($actor),
-            'providers'=>$this->providers->keys(),
+            'providers'=>$this->providers->subscriptionKeys(),
             'can_purchase'=>$this->allows($actor,'subscription.purchase'),
         ];
     }
@@ -69,7 +70,7 @@ final readonly class SubscriptionService
                 $this->subscriptions->eligiblePermissions(),
                 fn(string $permission):bool=>$this->permissionSafeForUpgrade($permission)
             )),
-            'providers'=>$this->providers->keys(),
+            'providers'=>$this->providers->subscriptionKeys(),
         ];
     }
 
@@ -211,6 +212,9 @@ final readonly class SubscriptionService
     ):SubscriptionPurchase{
         $this->require($actor,'subscription.purchase');
         self::assertIdempotencyKey($idempotencyKey);
+        if(!in_array($providerKey,$this->providers->subscriptionKeys(),true)){
+            throw new InvalidArgumentException('Payment provider is not available for subscriptions.');
+        }
         $provider=$this->providers->require($providerKey);
         $at=self::utc($now);
 
@@ -432,6 +436,7 @@ final readonly class SubscriptionService
     private function permissionSafeForUpgrade(string $permission):bool
     {
         if(preg_match('/^[a-z][a-z0-9_.-]{1,95}$/D',$permission)!==1)return false;
+        if(RestrictedPermissionAssignmentPolicy::isRestrictedPermission($permission))return false;
         if(preg_match('/^(?:acp|moderation|audit|payment)\./D',$permission)===1)return false;
         if(preg_match('/(?:^|\.)(?:manage_all|manage|moderate|override|refund|export)$/D',$permission)===1)return false;
         return !in_array($permission,[

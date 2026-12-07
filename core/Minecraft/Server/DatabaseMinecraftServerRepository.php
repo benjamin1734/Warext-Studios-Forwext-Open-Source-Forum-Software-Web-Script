@@ -24,6 +24,7 @@ final readonly class DatabaseMinecraftServerRepository implements MinecraftServe
         ?string $edition = null,
         int $limit = 30,
         int $offset = 0,
+        string $sort = 'recommended',
     ): array {
         $where = ["s.listing_state='published'"];
         $parameters = [];
@@ -41,14 +42,60 @@ final readonly class DatabaseMinecraftServerRepository implements MinecraftServe
             $parameters['query_mode'] = $like;
         }
 
+        $ordering = match ($sort) {
+            'players' => '(CASE WHEN COALESCE(st.reachability,\'unknown\')=\'online\' THEN COALESCE(st.online_players,-1) ELSE -1 END) DESC,'
+                . '(s.verification_state=\'verified\') DESC,s.updated_at_utc DESC,s.server_id DESC',
+            'recent' => 's.updated_at_utc DESC,s.server_id DESC',
+            default => '(s.verification_state=\'verified\') DESC,'
+                . '(COALESCE(st.reachability,\'unknown\')=\'online\') DESC,s.updated_at_utc DESC,s.server_id DESC',
+        };
         $rows = $this->database->fetchAll(new CompiledQuery(
             $this->selectSql() . ' WHERE ' . implode(' AND ', $where)
-            . ' ORDER BY (s.verification_state=\'verified\') DESC,'
-            . '(COALESCE(st.reachability,\'unknown\')=\'online\') DESC,'
-            . 's.updated_at_utc DESC,s.server_id DESC LIMIT ' . $limit . ' OFFSET ' . $offset,
+            . ' ORDER BY ' . $ordering . ' LIMIT ' . $limit . ' OFFSET ' . $offset,
             $parameters,
         ));
         return array_map($this->hydrate(...), $rows);
+    }
+
+    public function publicDirectorySummary(): MinecraftServerDirectorySummary
+    {
+        $row = $this->database->fetchOne(new CompiledQuery(
+            'SELECT COUNT(*) AS total_servers,'
+            . 'SUM(CASE WHEN COALESCE(st.reachability,\'unknown\')=\'online\' THEN 1 ELSE 0 END) AS online_servers,'
+            . 'SUM(CASE WHEN COALESCE(st.reachability,\'unknown\')=\'online\' AND st.online_players IS NOT NULL '
+            . 'THEN st.online_players ELSE 0 END) AS known_online_players,'
+            . 'SUM(CASE WHEN s.edition=\'java\' THEN 1 ELSE 0 END) AS java_servers,'
+            . 'SUM(CASE WHEN s.edition=\'bedrock\' THEN 1 ELSE 0 END) AS bedrock_servers,'
+            . 'SUM(CASE WHEN s.edition=\'crossplay\' THEN 1 ELSE 0 END) AS crossplay_servers '
+            . 'FROM forwext_minecraft_servers s LEFT JOIN forwext_minecraft_server_status st ON st.server_id=s.server_id '
+            . 'WHERE s.listing_state=\'published\'',
+        ));
+        return new MinecraftServerDirectorySummary(
+            (int) ($row['total_servers'] ?? 0),
+            (int) ($row['online_servers'] ?? 0),
+            (int) ($row['known_online_players'] ?? 0),
+            [
+                'java' => (int) ($row['java_servers'] ?? 0),
+                'bedrock' => (int) ($row['bedrock_servers'] ?? 0),
+                'crossplay' => (int) ($row['crossplay_servers'] ?? 0),
+            ],
+        );
+    }
+
+    public function publicPopularGameModes(int $limit = 8): array
+    {
+        if ($limit < 1 || $limit > 20) {
+            throw new InvalidArgumentException('Minecraft popular game mode limit is invalid.');
+        }
+        $rows = $this->database->fetchAll(new CompiledQuery(
+            'SELECT game_mode,COUNT(*) AS server_count FROM forwext_minecraft_servers '
+            . 'WHERE listing_state=\'published\' AND game_mode<>\'\' '
+            . 'GROUP BY game_mode ORDER BY server_count DESC,game_mode ASC LIMIT ' . $limit,
+        ));
+        return array_map(static fn (array $row): array => [
+            'gameMode' => (string) $row['game_mode'],
+            'serverCount' => (int) $row['server_count'],
+        ], $rows);
     }
 
     public function publicById(EntityId $serverId): ?MinecraftServer
@@ -383,6 +430,38 @@ final readonly class DatabaseMinecraftServerRepository implements MinecraftServe
             $parameters,
         ));
         return array_map($this->hydrate(...), $rows);
+    }
+
+    public function create(MinecraftServer $server, EntityId $actorUserId): void
+    {
+        UserId::assert($actorUserId);
+        if ($server->ownerUserId === null || !$server->ownerUserId->equals($actorUserId)) {
+            throw new InvalidArgumentException('New Minecraft server must be owned by its creator.');
+        }
+        $this->database->transaction(function (TransactionalQueryExecutor $database) use ($server, $actorUserId): void {
+            $database->execute(new CompiledQuery(
+                'INSERT INTO forwext_minecraft_servers '
+                . '(server_id,owner_user_id,slug,name,summary,description,host,port,edition,version_label,game_mode,'
+                . 'website_url,discord_url,listing_state,verification_state,created_at_utc,updated_at_utc) '
+                . 'VALUES (:server_id,:owner_user_id,:slug,:name,:summary,:description,:host,:port,:edition,'
+                . ':version_label,:game_mode,:website_url,:discord_url,\'draft\',\'unverified\',:created_at,:updated_at)',
+                [
+                    'server_id'=>$server->serverId->value(),'owner_user_id'=>$actorUserId->value(),
+                    'slug'=>$server->slug,'name'=>$server->name,'summary'=>$server->summary,
+                    'description'=>$server->description,'host'=>$server->host,'port'=>$server->port,
+                    'edition'=>$server->edition,'version_label'=>$server->versionLabel,'game_mode'=>$server->gameMode,
+                    'website_url'=>$server->websiteUrl,'discord_url'=>$server->discordUrl,
+                    'created_at'=>self::format($server->createdAt),'updated_at'=>self::format($server->updatedAt),
+                ],
+                true,
+            ));
+            $database->execute(new CompiledQuery(
+                'INSERT INTO forwext_minecraft_server_status (server_id) VALUES (:server_id)',
+                ['server_id'=>$server->serverId->value()],
+                true,
+            ));
+            $this->appendOwnershipEvent($database, $server->serverId, 'server_created', $actorUserId, null, $actorUserId, null, $server->createdAt);
+        });
     }
 
     public function team(EntityId $serverId): array

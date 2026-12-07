@@ -16,6 +16,7 @@ use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Discord\DiscordRoleSyncService;
 use InvalidArgumentException;
 use Throwable;
 
@@ -27,13 +28,14 @@ final readonly class RewardService implements RewardGrantGateway
         private RewardProviderRegistry $providers,
         private PermissionAuthorizer $authorizer,
         private AuditRecorder $audit,
+        private ?DiscordRoleSyncService $discordRoleSync = null,
     ) {
     }
 
     public function grant(RewardGrantRequest $request, DateTimeImmutable $now): RewardGrant
     {
         $now=self::utc($now);
-        return $this->database->transaction(function()use($request,$now):RewardGrant{
+        $grant = $this->database->transaction(function()use($request,$now):RewardGrant{
             if(!$this->repository->lockUser($request->recipientUserId)){
                 throw new InvalidArgumentException('Reward recipient was not found.');
             }
@@ -88,6 +90,11 @@ final readonly class RewardService implements RewardGrantGateway
             $this->repository->saveGrant($grant);
             return $grant;
         });
+        if ($grant->state === RewardGrantState::Applied
+            && in_array($grant->providerKey, ['role', 'secondary_group'], true)) {
+            $this->synchronizeDiscordRoles($grant->recipientUserId);
+        }
+        return $grant;
     }
 
     public function fulfillBindings(
@@ -116,7 +123,7 @@ final readonly class RewardService implements RewardGrantGateway
         $changed=[];
         foreach($this->repository->grantsBySource($sourceType,$sourceEventId,$recipientUserId) as $grant){
             if($grant->state!==RewardGrantState::Applied||$grant->providerKey===null||$grant->targetId===null)continue;
-            $changed[]=$this->database->transaction(function()use($grant,$now):RewardGrant{
+            $revoked = $this->database->transaction(function()use($grant,$now):RewardGrant{
                 if(!$this->repository->lockUser($grant->recipientUserId)){
                     return $grant;
                 }
@@ -141,6 +148,11 @@ final readonly class RewardService implements RewardGrantGateway
                 }
                 return $revoked;
             });
+            $changed[] = $revoked;
+            if ($revoked->state === RewardGrantState::Revoked
+                && in_array($grant->providerKey, ['role', 'secondary_group'], true)) {
+                $this->synchronizeDiscordRoles($grant->recipientUserId);
+            }
         }
         return $changed;
     }
@@ -269,6 +281,15 @@ final readonly class RewardService implements RewardGrantGateway
     {
         $decision=$this->authorizer->resolve($actor,PermissionKey::fromString($permission));
         if(!$decision->isAllowed())throw new PermissionDeniedException($decision);
+    }
+
+    private function synchronizeDiscordRoles(EntityId $userId): void
+    {
+        try {
+            $this->discordRoleSync?->synchronize($userId);
+        } catch (Throwable $failure) {
+            error_log('Forwext Discord role synchronization after reward change failed (' . $failure::class . ').');
+        }
     }
 
     /** @return array<string,scalar|null> */

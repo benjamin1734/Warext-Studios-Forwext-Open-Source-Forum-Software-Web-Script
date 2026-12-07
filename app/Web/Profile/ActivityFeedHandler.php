@@ -25,19 +25,29 @@ final readonly class ActivityFeedHandler implements RequestHandlerInterface
         private BasePath $basePath,
         private DateTimeZone $timezone,
         private ?array $types = null,
-        private string $title = 'Neler yeni?',
-        private string $description = 'Erişebildiğin forum ve profil hareketlerini kronolojik olarak takip et.',
+        private string $title = 'Toplulukta neler oluyor?',
+        private string $description = 'Yeni konuları, mesajları ve profil hareketlerini tek akışta takip et.',
         private string $routePath = '/activity',
     ) {}
 
     public function handle(Request $request): Response
     {
         $actor = $this->viewers->resolve($request);
-        if ($actor === null) return $this->json(['error' => 'authentication_required'], 401);
+        if ($actor === null) {
+            if ($this->wantsHtml($request)) {
+                return Response::html(ActivityFeedHtml::authenticationRequired($this->basePath, $this->title), 401)
+                    ->withHeader('Cache-Control', 'private, no-store')
+                    ->withHeader('X-Robots-Tag', 'noindex,nofollow');
+            }
+
+            return $this->json(['error' => 'authentication_required'], 401);
+        }
         try {
             if ($this->wantsHtml($request)) {
                 $page = $this->page($request->query()['page'] ?? null);
-                $items = $this->service->feed($actor, 31, ($page - 1) * 30, $this->types);
+                $selectedType = $this->selectedType($request);
+                $types = $selectedType === null ? $this->types : [$selectedType];
+                $items = $this->service->feed($actor, 31, ($page - 1) * 30, $types);
                 $hasMore = count($items) > 30;
                 if ($hasMore) {
                     array_pop($items);
@@ -51,6 +61,7 @@ final readonly class ActivityFeedHandler implements RequestHandlerInterface
                     $this->title,
                     $this->description,
                     $this->routePath,
+                    $selectedType,
                 ))->withHeader('Cache-Control', 'private, no-store')
                     ->withHeader('X-Robots-Tag', 'noindex,nofollow');
             }
@@ -62,6 +73,15 @@ final readonly class ActivityFeedHandler implements RequestHandlerInterface
                 ? Response::text('Bad Request', 400)->withHeader('Cache-Control', 'private, no-store')
                 : $this->json(['error' => 'invalid_activity_request'], 400);
         }
+    }
+
+    private function selectedType(Request $request): ?ActivityFeedType
+    {
+        $raw = $request->query()['type'] ?? null;
+        if (!is_string($raw) || $raw === '') return null;
+        $selected = ActivityFeedType::tryFrom($raw);
+        if ($selected !== null && $this->types !== null && !in_array($selected, $this->types, true)) return null;
+        return $selected;
     }
 
     private function wantsHtml(Request $request): bool

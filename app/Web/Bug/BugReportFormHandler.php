@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Bug;
 
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Forum\UploadedAttachmentReader;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Bug\Diagnostic\BugDiagnosticContextCollector;
@@ -19,6 +20,7 @@ use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Access\Permission\PermissionGate;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Forum\Attachment\AttachmentInspector;
 use Forwext\Core\Forum\Attachment\AttachmentOperationException;
 use Forwext\Core\Forum\Attachment\AttachmentQuotaPolicy;
@@ -76,12 +78,16 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
             }
             return $this->view($request, $reportService);
         } catch (PermissionDeniedException) {
-            return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+            return StaffAccessDeniedResponse::create(
+                $this->basePath,
+                $this->authorizer->allows($actor, PermissionKey::fromString('acp.access')),
+            );
         } catch (InvalidArgumentException|AttachmentOperationException|HttpException) {
             $source = $this->safeSource($request->parsedBody()['source_path'] ?? $request->query()['source'] ?? null);
             $suffix = $source === null ? '' : '&source=' . rawurlencode($source);
+            $panel = ($request->query()['panel'] ?? null) === '1' ? '&panel=1' : '';
             return Response::text('', 303)
-                ->withHeader('Location', $this->basePath->prepend('/bugs/report?error=1' . $suffix))
+                ->withHeader('Location', $this->basePath->prepend('/bugs/report?error=1' . $suffix . $panel))
                 ->withHeader('Cache-Control', 'no-store');
         }
     }
@@ -102,6 +108,7 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
             $this->safeSource($request->query()['source'] ?? null),
             $created,
             ($request->query()['error'] ?? null) === '1',
+            ($request->query()['panel'] ?? null) === '1',
         ))->withHeader('Cache-Control', 'private, no-store');
     }
 
@@ -137,11 +144,15 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
             $uploads,
         );
 
+        $panel = ($request->query()['panel'] ?? null) === '1';
+        $source = $this->safeSource($body['source_path'] ?? null);
+        $target = $panel
+            ? '/bugs/report?created=' . rawurlencode($receipt->submission->report->reportId->value())
+                . '&panel=1' . ($source === null ? '' : '&source=' . rawurlencode($source))
+            : '/bugs/' . rawurlencode($receipt->submission->report->reportId->value());
+
         return Response::text('', 303)
-            ->withHeader(
-                'Location',
-                $this->basePath->prepend('/bugs/' . rawurlencode($receipt->submission->report->reportId->value())),
-            )
+            ->withHeader('Location', $this->basePath->prepend($target))
             ->withHeader('Cache-Control', 'no-store');
     }
 

@@ -19,14 +19,14 @@ final class ModerationWorkspaceHtml
         bool $canViewAudit = false,
     ): string {
         $cards = '';
-        foreach (ModerationWorkspaceSection::cases() as $section) {
+        foreach ($snapshot->visibleSections as $section) {
             $cards .= '<a class="moderation-stat" href="#moderation-' . self::e($section->value) . '">'
                 . '<span>' . self::e($section->label()) . '</span><strong>' . $snapshot->count($section)
                 . '</strong></a>';
         }
 
         $sections = '';
-        foreach (ModerationWorkspaceSection::cases() as $section) {
+        foreach ($snapshot->visibleSections as $section) {
             $rows = '';
             foreach ($snapshot->itemsFor($section) as $item) {
                 $rows .= self::item($item, $basePath, $canManage);
@@ -38,6 +38,12 @@ final class ModerationWorkspaceHtml
                 . '<header><div><h2>' . self::e($section->label()) . '</h2><p>'
                 . $snapshot->count($section) . ' kayıt</p></div></header><div class="moderation-section-list">'
                 . $rows . '</div></section>';
+        }
+        if ($sections === '') {
+            $sections = '<section class="surface-panel moderation-section"><div class="surface-empty">'
+                . '<strong>Bu çalışma alanında görüntülenecek bölüm yok.</strong>'
+                . '<span>Yetkili işlemlerini forum içindeki araçlardan yapabilir veya yöneticinden ek görüntüleme izni isteyebilirsin.</span>'
+                . '</div></section>';
         }
 
         $create = '';
@@ -61,16 +67,31 @@ final class ModerationWorkspaceHtml
                 . '<a class="fx-btn" href="' . self::e($basePath->prepend('/moderation/oversight'))
                 . '">Bağımsız Denetim</a></div>'
             : '';
+        $sectionNames = array_map(
+            static fn (ModerationWorkspaceSection $section): string => $section->label(),
+            $snapshot->visibleSections,
+        );
+        $description = $sectionNames === []
+            ? 'Yetkili olduğun ekip araçları bu çalışma alanında gösterilir.'
+            : implode(' · ', $sectionNames) . ' için izinli kayıtları ve işlemleri tek yerde görüntüle.';
         $script = '<script src="' . self::e($basePath->prepend('/assets/moderation-workspace.js')) . '" defer></script>';
         $content = '<section class="moderation-workspace discovery-page"><header class="surface-head moderation-head"><div>'
             . '<span class="forum-eyebrow">MODERASYON</span><h1>Çalışma alanı</h1>'
-            . '<p>Raporlar, onay bekleyen içerikler, disiplin kayıtları, anti-spam olayları ve ekip görevlerini tek yerde yönet.</p>'
+            . '<p>' . self::e($description) . '</p>'
             . '</div>' . $auditLink . '</header>'
-            . ModerationNavigationHtml::render($basePath, 'workspace', $canViewAudit)
+            . ModerationNavigationHtml::render(
+                $basePath,
+                'workspace',
+                $canViewAudit,
+                $canManage,
+                in_array(ModerationWorkspaceSection::Warnings, $snapshot->visibleSections, true)
+                    || in_array(ModerationWorkspaceSection::Bans, $snapshot->visibleSections, true),
+                in_array(ModerationWorkspaceSection::Abuse, $snapshot->visibleSections, true),
+            )
             . '<nav class="moderation-stats" aria-label="Moderasyon bölümleri">' . $cards . '</nav>'
             . $create . '<div class="moderation-sections">' . $sections . '</div>' . $script . '</section>';
 
-        return ProfileHtml::page('Moderasyon', $content, $basePath, authenticated: true);
+        return ProfileHtml::page('Moderasyon', $content, $basePath, breadcrumbs: \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon', '/moderation', 'Çalışma alanı'), authenticated: true);
     }
 
     private static function item(ModerationWorkspaceItem $item, BasePath $basePath, bool $canManage): string

@@ -23,6 +23,7 @@ final readonly class ProfileService
         return $this->store->find($userId) ?? new UserProfile(
             $userId,
             '',
+            '',
             null,
             null,
             ProfileVisibility::Public,
@@ -52,6 +53,7 @@ final readonly class ProfileService
         EntityId $userId,
         EntityId $actorId,
         string $about,
+        string $signature,
         ProfileVisibility $profileVisibility,
         ProfileVisibility $aboutVisibility,
         ProfileVisibility $socialVisibility,
@@ -59,6 +61,10 @@ final readonly class ProfileService
         array $links,
         array $tabs,
         DateTimeImmutable $now,
+        string $location = '',
+        string $interests = '',
+        ProfileVisibility $locationVisibility = ProfileVisibility::Private,
+        ProfileVisibility $interestsVisibility = ProfileVisibility::Private,
     ): UserProfile {
         UserId::assert($userId);
         UserId::assert($actorId);
@@ -71,6 +77,7 @@ final readonly class ProfileService
         $profile = new UserProfile(
             $userId,
             trim($about),
+            trim($signature),
             $current->avatarPath,
             $current->bannerPath,
             $profileVisibility,
@@ -80,6 +87,10 @@ final readonly class ProfileService
             $links,
             $tabs,
             UserProfile::utc($now),
+            trim($location),
+            trim($interests),
+            $locationVisibility,
+            $interestsVisibility,
         );
 
         $this->store->save($profile);

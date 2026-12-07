@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Faq;
 
 use Forwext\App\Web\Profile\ProfileViewerResolver;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Faq\FaqOperationException;
 use Forwext\Core\Faq\FaqService;
 use Forwext\Core\Http\HttpMethod;
@@ -22,6 +23,7 @@ final readonly class FaqArticleHandler implements RequestHandlerInterface
         private FaqService $faq,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -60,6 +62,8 @@ final readonly class FaqArticleHandler implements RequestHandlerInterface
                 $token,
                 $actor !== null,
                 ($request->query()['voted'] ?? null) === '1',
+                $actor?->value(),
+                $this->staffAuthorizer,
             ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=120' : 'private, no-store');
         } catch (FaqOperationException) {
             return Response::text('Not Found',404)->withHeader('Cache-Control','no-store');

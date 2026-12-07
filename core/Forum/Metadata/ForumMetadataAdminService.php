@@ -298,7 +298,7 @@ final readonly class ForumMetadataAdminService
 
     private function requireAdmin(): void
     {
-        $this->gate->require(PermissionKey::fromString('acp.manage'));
+        $this->gate->require(PermissionKey::fromString('acp.forums.manage'));
     }
 
     private function requireForum(EntityId $forumNodeId): void

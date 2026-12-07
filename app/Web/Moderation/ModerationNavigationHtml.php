@@ -9,15 +9,29 @@ use Forwext\Core\Routing\BasePath;
 
 final class ModerationNavigationHtml
 {
-    public static function render(BasePath $basePath, string $active, bool $canViewAudit): string
+    public static function render(
+        BasePath $basePath,
+        string $active,
+        bool $canViewAudit,
+        bool $canManage = false,
+        bool $canViewDiscipline = false,
+        bool $canViewAbuse = false,
+        bool $canViewWorkspace = true,
+    ): string
     {
-        $links = [
-            'workspace' => ['/moderation', 'Çalışma alanı'],
-            'approval' => ['/moderation/approval', 'Onay kuyruğu'],
-            'reports' => ['/moderation#moderation-reports', 'Raporlar'],
-            'discipline' => ['/moderation/discipline', 'Disiplin'],
-            'abuse' => ['/moderation/abuse', 'Anti-abuse'],
-        ];
+        $links = [];
+        if ($canViewWorkspace) {
+            $links['workspace'] = ['/moderation', 'Çalışma alanı'];
+        }
+        if ($canManage && $canViewWorkspace) {
+            $links['approval'] = ['/moderation/approval', 'Onay kuyruğu'];
+        }
+        if ($canViewDiscipline && $canViewWorkspace) {
+            $links['discipline'] = ['/moderation/discipline', 'Disiplin'];
+        }
+        if ($canViewAbuse && $canViewWorkspace) {
+            $links['abuse'] = ['/moderation/abuse', 'Kötüye kullanım'];
+        }
         if ($canViewAudit) {
             $links['audit'] = ['/moderation/audit', 'Audit'];
             $links['oversight'] = ['/moderation/oversight', 'Bağımsız denetim'];

@@ -5,24 +5,45 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Support;
 
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Support\Reporting\SupportStaffDashboard;
 
 final class SupportStaffDashboardHtml
 {
-    public static function page(SupportStaffDashboard $dashboard,BasePath $basePath):string
+    public static function page(SupportStaffDashboard $dashboard,BasePath $basePath,?string $viewerId=null,?PermissionAuthorizer $authorizer=null,bool $adminSurface=false):string
     {
-        $s=$dashboard->summary;
-        $stats='<div class="staff-dashboard-stats">'
-            .self::stat('Toplam',(string)$s->total)
-            .self::stat('Aktif',(string)$s->active)
-            .self::stat('Çözüldü',(string)$s->resolved)
-            .self::stat('Kapalı',(string)$s->closed)
-            .self::stat('İlk yanıt ihlali',(string)$s->firstResponseBreaches)
-            .self::stat('Çözüm ihlali',(string)$s->resolutionBreaches)
-            .self::stat('Ort. ilk yanıt',self::duration($s->averageFirstResponseSeconds))
-            .self::stat('Ort. çözüm',self::duration($s->averageResolutionSeconds))
-            .'</div>';
+        $stats = '';
+        $categorySection = '';
+        if ($dashboard->summary !== null) {
+            $s = $dashboard->summary;
+            $stats = '<div class="staff-dashboard-stats">'
+                . self::stat('Toplam', (string) $s->total)
+                . self::stat('Aktif', (string) $s->active)
+                . self::stat('Çözüldü', (string) $s->resolved)
+                . self::stat('Kapalı', (string) $s->closed)
+                . self::stat('İlk yanıt ihlali', (string) $s->firstResponseBreaches)
+                . self::stat('Çözüm ihlali', (string) $s->resolutionBreaches)
+                . self::stat('Ort. ilk yanıt', self::duration($s->averageFirstResponseSeconds))
+                . self::stat('Ort. çözüm', self::duration($s->averageResolutionSeconds))
+                . '</div>';
+
+            $categoryRows = '';
+            foreach ($dashboard->categories as $metric) {
+                $categoryRows .= '<tr><td>' . self::e($metric->categoryLabel) . '</td><td>' . $metric->total . '</td><td>' . $metric->active . '</td>'
+                    . '<td>' . $metric->resolvedOrClosed . '</td><td>' . $metric->firstResponseBreaches . '</td><td>' . $metric->resolutionBreaches . '</td>'
+                    . '<td>' . self::e(self::duration($metric->averageFirstResponseSeconds)) . '</td>'
+                    . '<td>' . self::e(self::duration($metric->averageResolutionSeconds)) . '</td></tr>';
+            }
+            if ($categoryRows === '') {
+                $categoryRows = '<tr><td colspan="8" class="muted">Kategori metriği bulunmuyor.</td></tr>';
+            }
+            $categorySection = '<section class="surface-panel staff-panel"><header><h2>Kategori istatistikleri</h2><span>'
+                . count($dashboard->categories) . '</span></header><div class="staff-table-wrap"><table><thead><tr>'
+                . '<th>Kategori</th><th>Toplam</th><th>Aktif</th><th>Çözülen/Kapalı</th><th>İlk yanıt ihlali</th>'
+                . '<th>Çözüm ihlali</th><th>Ort. ilk yanıt</th><th>Ort. çözüm</th></tr></thead><tbody>'
+                . $categoryRows . '</tbody></table></div></section>';
+        }
 
         $queue='';
         if($dashboard->queue===[]){
@@ -30,7 +51,7 @@ final class SupportStaffDashboardHtml
         }else{
             $now=new \DateTimeImmutable('now',new \DateTimeZone('UTC'));
             foreach($dashboard->queue as $ticket){
-                $href=$basePath->prepend('/support/tickets/'.rawurlencode($ticket->ticketId->value()));
+                $href=$basePath->prepend(($adminSurface?'/admin/support/tickets':'/support/tickets').'/'.rawurlencode($ticket->ticketId->value()));
                 $firstBreach=$ticket->sla->firstResponseBreached($now);
                 $resolutionBreach=$ticket->sla->resolutionBreached($now);
                 $queue.='<a class="staff-queue-row" href="'.self::e($href).'"><div class="staff-queue-main">'
@@ -64,17 +85,15 @@ final class SupportStaffDashboardHtml
         }
 
         $body='<section class="staff-dashboard discovery-page"><header class="surface-head staff-dashboard-head"><div>'
-            .'<span class="forum-eyebrow">DESTEK EKİBİ</span><h1>Destek paneli</h1>'
-            .'<p>Aktif kuyruk, SLA sağlığı, kategori performansı ve audit hareketlerini tek yerde izle.</p></div>'
-            .'<a class="fx-btn" href="'.self::e($basePath->prepend('/support/tickets')).'">Taleplerim</a></header>'
+            .'<span class="forum-eyebrow">YÖNETİM EKİBİ</span><h1>Destek talepleri</h1>'
+            .'<p>'.($dashboard->summary === null
+                ? 'Yönetim ekibinin erişebildiği destek taleplerini yanıtla ve durumlarını yönet.'
+                : 'Aktif kuyruk, SLA sağlığı, kategori performansı ve audit hareketlerini tek yerde izle.').'</p></div>'
+            .'<a class="fx-btn" href="'.self::e($basePath->prepend($adminSurface?'/admin':'/support/tickets')).'">'.($adminSurface?'Yönetim paneli':'Taleplerim').'</a></header>'
             .$stats
             .'<section class="surface-panel staff-panel"><header><h2>Aktif kuyruk</h2><span>'.count($dashboard->queue).'</span></header>'
             .'<div class="staff-queue-list">'.$queue.'</div></section>'
-            .'<section class="surface-panel staff-panel"><header><h2>Kategori istatistikleri</h2><span>'
-            .count($dashboard->categories).'</span></header><div class="staff-table-wrap"><table><thead><tr>'
-            .'<th>Kategori</th><th>Toplam</th><th>Aktif</th><th>Çözülen/Kapalı</th><th>İlk yanıt ihlali</th>'
-            .'<th>Çözüm ihlali</th><th>Ort. ilk yanıt</th><th>Ort. çözüm</th></tr></thead><tbody>'
-            .$categoryRows.'</tbody></table></div></section>';
+            .$categorySection;
 
         if($audit!==''){
             $body.='<section class="surface-panel staff-panel"><header><h2>Destek audit</h2><span>'
@@ -82,7 +101,19 @@ final class SupportStaffDashboardHtml
         }
 
         $body.='</section>';
-        return ProfileHtml::page('Destek paneli',$body,$basePath,authenticated:true);
+        $breadcrumbs=$adminSurface
+            ? \Forwext\App\Web\Admin\AdminAssetsHtml::staffWorkflowBreadcrumbTrail('Destek','/admin/support','Destek talepleri')
+            : \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Destek','/support/staff','Destek talepleri');
+        return ProfileHtml::page(
+            'Destek paneli',
+            $body,
+            $basePath,
+            breadcrumbs:$breadcrumbs,
+            authenticated:true,
+            viewerId:$viewerId,
+            staffAuthorizer:$authorizer,
+            headAssets:$adminSurface ? \Forwext\App\Web\Admin\AdminAssetsHtml::headAssets($basePath) : '',
+        );
     }
 
     private static function stat(string $label,string $value):string

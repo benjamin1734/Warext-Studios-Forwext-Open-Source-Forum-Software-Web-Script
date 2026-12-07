@@ -96,11 +96,13 @@ final readonly class ProfileMediaService
         }
 
         $profile = $this->profiles->find($userId);
-        if ($profile === null || !$this->accessPolicy->canViewSection(
+        // Avatars identify authors across public forum content, as in established
+        // forum software. The profile media visibility preference controls banners.
+        if ($profile === null || ($kind === ProfileMediaKind::Banner && !$this->accessPolicy->canViewSection(
             $profile,
             $profile->mediaVisibility,
             $viewerId,
-        )) {
+        ))) {
             return null;
         }
 
@@ -122,6 +124,18 @@ final readonly class ProfileMediaService
         );
 
         return new ProfileMedia($contents, $image['mime']);
+    }
+
+    public function storedObjectExists(?string $relativePath): bool
+    {
+        if ($relativePath === null) {
+            return false;
+        }
+
+        return $this->storage->exists(
+            StoragePath::fromString($relativePath),
+            StorageVisibility::Private,
+        );
     }
 
     public function remove(

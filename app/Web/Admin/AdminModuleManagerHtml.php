@@ -12,6 +12,8 @@ use Forwext\Core\Module\FirstParty\FirstPartyModuleSettingDefinition;
 use Forwext\Core\Module\FirstParty\FirstPartyModuleSettingType;
 use Forwext\Core\Module\FirstParty\FirstPartyModuleState;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Entity\EntityId;
 
 final class AdminModuleManagerHtml
 {
@@ -23,6 +25,8 @@ final class AdminModuleManagerHtml
         bool $updated,
         string $search,
         string $state,
+        ?EntityId $actor = null,
+        ?PermissionAuthorizer $authorizer = null,
     ): string {
         /** @var list<FirstPartyModuleDefinition> $definitions */
         $definitions = $snapshot['definitions'];
@@ -70,18 +74,13 @@ final class AdminModuleManagerHtml
         }
 
         $overview = '<section class="platform-overview" aria-label="Modül özeti">'
-            . AdminPlatformNavHtml::stat('Toplam', count($definitions), 'First-party modül')
+            . AdminPlatformNavHtml::stat('Toplam', count($definitions), 'Yerleşik modül')
             . AdminPlatformNavHtml::stat('Aktif', $enabledCount, 'Runtime açık')
             . AdminPlatformNavHtml::stat('Kapalı', $disabledCount, 'Kurulu ama pasif')
             . AdminPlatformNavHtml::stat('Kaldırılmış', $uninstalledCount, 'Uninstalled state')
             . '</section>';
 
         $action = self::escape($basePath->prepend('/admin/modules'));
-        $breadcrumbs = AdminBreadcrumbsHtml::render([
-            ['label'=>'Admin', 'path'=>'/admin'],
-            ['label'=>'First-party Modüller', 'path'=>null],
-        ], $basePath);
-
         $moduleList = '';
         foreach ($visibleDefinitions as $definition) {
             $record = $records[$definition->key];
@@ -94,7 +93,7 @@ final class AdminModuleManagerHtml
         }
 
         if ($moduleList === '') {
-            $moduleList = '<p class="mod-muted">Filtreyle eşleşen first-party modül yok.</p>';
+            $moduleList = '<p class="mod-muted">Filtreyle eşleşen yerleşik modül yok.</p>';
         }
 
         $detail = $selected !== null && $selectedRecord !== null
@@ -112,7 +111,7 @@ final class AdminModuleManagerHtml
                 $action,
                 $csrf,
             )
-            : '<section class="mod-empty"><h2>Bir modül seç</h2><p>Lifecycle, dependency graph, veri politikası ve scope ayarlarını yönetmek için soldan bir first-party modül seç.</p></section>';
+            : '<section class="mod-empty"><h2>Bir modül seç</h2><p>Yaşam döngüsü, bağımlılıklar, veri politikası ve kapsam ayarlarını yönetmek için soldan bir yerleşik modül seç.</p></section>';
 
         $notice = $updated
             ? '<div class="mod-notice" role="status">Modül yapılandırması güncellendi.</div>'
@@ -129,22 +128,23 @@ final class AdminModuleManagerHtml
             . '<a class="mod-button" href="' . $action . '">Filtreyi sıfırla</a></form>';
 
         return '<section class="module-manager platform-workspace">'
-            . $breadcrumbs
-            . AdminPlatformNavHtml::render($basePath, 'modules')
-            . '<header class="platform-head"><div><span class="platform-kicker">ACP PLATFORM</span><h1>First-party Modüller</h1>'
+            . (($actor !== null && $authorizer !== null)
+                ? AdminPlatformNavHtml::render($basePath, 'modules', $actor, $authorizer)
+                : '')
+            . '<header class="platform-head"><div><span class="platform-kicker">PLATFORM</span><h1>Forwext modülleri</h1>'
             . '<p>Lifecycle, dependency/conflict graph, veri politikası ve scoped ayarları tek yoğun çalışma alanında yönet.</p></div>'
             . '<span class="platform-badge">' . count($visibleDefinitions) . ' / ' . count($definitions) . ' görünür</span></header>'
             . $overview
             . AdminUxQualityHtml::guidance(
-                'First-party modülleri ad/key/açıklama ve lifecycle durumuna göre filtrele; dependency graph ile etki alanını kontrol et.',
+                'Yerleşik modülleri adına, anahtarına, açıklamasına ve durumuna göre filtrele; bağımlılıkları ve etki alanını incele.',
                 'Scoped ayarlar post → thread → forum → group → global → güvenli varsayılan sırasıyla çözülür; filtreleme hiçbir state değiştirmez.',
                 'Effective değer, dependency/conflict graph ve veri durumu mutasyondan önce görünür.',
                 'Setting override kaldırılabilir; uninstall sırasında veriyi koruma seçeneği vardır ve veri silme exact module key onayı ister.',
             )
             . $notice
             . $filter
-            . '<div class="mod-shell"><aside class="mod-sidebar" aria-label="First-party modüller">' . $moduleList
-            . '</aside><main class="mod-detail">' . $detail . '</main></div></section>';
+            . '<div class="mod-shell"><aside class="mod-sidebar" aria-label="Yerleşik modüller">' . $moduleList
+            . '</aside><div class="mod-detail">' . $detail . '</div></div></section>';
     }
 
     /**

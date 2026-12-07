@@ -38,10 +38,13 @@ final readonly class MarketplaceOrderPaymentHandler implements RequestHandlerInt
             $body=$request->parsedBody();
             $provider=self::required($body,'provider_key',64);
             $idempotency=self::required($body,'idempotency_key',32);
+            $identityNumber=self::optional($body,'identity_number',32);
             $path=$this->basePath->prepend('/marketplace/orders/'.$orderId->value());
+            $remoteAddress=$request->server()['REMOTE_ADDR']??null;
             $attempt=$this->payments->initiate(
                 $actor,$orderId,$provider,$idempotency,$path,$path,
-                new DateTimeImmutable('now',new DateTimeZone('UTC'))
+                new DateTimeImmutable('now',new DateTimeZone('UTC')),
+                is_string($remoteAddress)?$remoteAddress:null,$identityNumber
             );
 
             if($attempt->state===PaymentAttemptState::RequiresAction&&$attempt->checkoutUrl!==null){
@@ -78,5 +81,14 @@ final readonly class MarketplaceOrderPaymentHandler implements RequestHandlerInt
             throw new InvalidArgumentException('Payment request field is invalid.');
         }
         return trim($value);
+    }
+
+    /** @param array<string,mixed> $body */
+    private static function optional(array $body,string $key,int $max):?string
+    {
+        $value=$body[$key]??null;
+        if($value===null||$value==='')return null;
+        if(!is_string($value)||strlen(trim($value))>$max)throw new InvalidArgumentException('Payment request field is invalid.');
+        $value=trim($value);return $value===''?null:$value;
     }
 }

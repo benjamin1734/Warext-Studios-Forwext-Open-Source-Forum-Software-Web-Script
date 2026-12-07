@@ -30,7 +30,7 @@ final readonly class WatchedContentHandler implements RequestHandlerInterface
         private PermissionAuthorizer $authorizer,
         private BasePath $basePath,
         private DateTimeZone $timezone,
-        private bool $threadList,
+        private ?bool $threadList,
     ) {
     }
 
@@ -46,7 +46,7 @@ final readonly class WatchedContentHandler implements RequestHandlerInterface
         $authorization = new ForumNodeAuthorization(new PermissionGate($this->authorizer, $actor));
         $rows = [];
 
-        if ($this->threadList) {
+        if ($this->threadList !== false) {
             foreach ($this->state->watchedThreads($actor, 100) as $record) {
                 $thread = $this->threads->find($record->targetId);
                 if ($thread === null || $thread->moderationState() !== ThreadModerationState::Visible) {
@@ -61,6 +61,7 @@ final readonly class WatchedContentHandler implements RequestHandlerInterface
                     continue;
                 }
                 $rows[] = [
+                    'kind' => 'Konu',
                     'title' => $thread->title()->value(),
                     'subtitle' => $forum->title(),
                     'href' => $this->basePath->prepend('/threads/' . rawurlencode($thread->id()->value())),
@@ -68,7 +69,8 @@ final readonly class WatchedContentHandler implements RequestHandlerInterface
                     'updated_at' => $record->updatedAt,
                 ];
             }
-        } else {
+        }
+        if ($this->threadList !== true) {
             foreach ($this->state->watchedForums($actor, 100) as $record) {
                 $forum = $hierarchy->find($record->targetId);
                 if (
@@ -79,6 +81,7 @@ final readonly class WatchedContentHandler implements RequestHandlerInterface
                     continue;
                 }
                 $rows[] = [
+                    'kind' => 'Forum',
                     'title' => $forum->title(),
                     'subtitle' => $forum->description(),
                     'href' => $this->basePath->prepend('/forums/' . rawurlencode($forum->slug()->value())),
@@ -86,6 +89,10 @@ final readonly class WatchedContentHandler implements RequestHandlerInterface
                     'updated_at' => $record->updatedAt,
                 ];
             }
+        }
+
+        if ($this->threadList === null) {
+            usort($rows, static fn (array $left, array $right): int => $right['updated_at'] <=> $left['updated_at']);
         }
 
         return Response::html(WatchedContentHtml::page(

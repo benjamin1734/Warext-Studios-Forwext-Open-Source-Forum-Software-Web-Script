@@ -11,6 +11,8 @@ use Forwext\Core\Admin\Integration\IntegrationSettingType;
 use Forwext\Core\Admin\Integration\SystemIntegrationSnapshot;
 use Forwext\Core\Capability\CapabilityEntry;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Entity\EntityId;
 
 final class SystemIntegrationHtml
 {
@@ -21,13 +23,11 @@ final class SystemIntegrationHtml
         string $search,
         ?IntegrationSection $selectedSection,
         ?string $updated,
+        ?EntityId $actor = null,
+        ?PermissionAuthorizer $authorizer = null,
+        ?string $discordTestResult = null,
     ): string {
         $action = self::escape($basePath->prepend('/admin/integrations'));
-        $breadcrumbs = AdminBreadcrumbsHtml::render([
-            ['label'=>'Admin', 'path'=>'/admin'],
-            ['label'=>'Sistem ve Entegrasyonlar', 'path'=>null],
-        ], $basePath);
-
         $notice = match ($updated) {
             'setting' => '<div class="int-notice">Ayar kaydedildi. PHP web isteklerinde yeni değer sonraki request ile yüklenir.</div>',
             'reset' => '<div class="int-notice">Generated override kaldırıldı; değer default/environment katmanına döndü.</div>',
@@ -35,6 +35,14 @@ final class SystemIntegrationHtml
             'secret-delete' => '<div class="int-notice">Secret encrypted store içinden silindi.</div>',
             default => '',
         };
+        if ($discordTestResult !== null) {
+            $notice = match ($discordTestResult) {
+                'connection-ok' => '<div class="int-notice">Discord bot bağlantısı başarılı; sunucu ve rol listesi okunabildi.</div>',
+                'webhook-ok' => '<div class="int-notice">Discord kanalına test bildirimi gönderildi.</div>',
+                'failed' => '<div class="int-notice is-error">Discord testi başarısız. Bot tokenı, sunucu kimliğini ve bot izinlerini kontrol et.</div>',
+                default => $notice,
+            };
+        }
 
         $sectionNav = '<a class="int-chip" href="' . $action . '"'
             . ($selectedSection === null ? ' aria-current="page"' : '') . '>Tümü</a>';
@@ -114,10 +122,11 @@ final class SystemIntegrationHtml
             . '</section>';
 
         return '<section class="integration-admin platform-workspace">'
-            . $breadcrumbs
-            . AdminPlatformNavHtml::render($basePath, 'integrations')
+            . (($actor !== null && $authorizer !== null)
+                ? AdminPlatformNavHtml::render($basePath, 'integrations', $actor, $authorizer)
+                : '')
             . '<header class="platform-head"><div><span class="platform-kicker">ACP PLATFORM</span><h1>Sistem ve Entegrasyonlar</h1>'
-            . '<p>Config precedence, encrypted secrets ve runtime capability durumunu tek veri-odaklı çalışma alanında yönet.</p></div>'
+            . '<p>Site bilgilerini, SEO alanlarını, entegrasyon ayarlarını ve runtime capability durumunu tek çalışma alanında yönet.</p></div>'
             . '<span class="platform-badge">' . $visibleCount . ' görünür giriş</span></header>'
             . $overview
             . AdminUxQualityHtml::guidance(
@@ -127,12 +136,12 @@ final class SystemIntegrationHtml
                 'Generated override tek tıkla kaldırılabilir; secret silme exact key onayı ister ve audit yalnız configured-state kaydeder.',
             )
             . '<header class="int-hero"><div><h2>Yapılandırma dizini</h2>'
-            . '<p class="int-muted">Mail, OAuth, Turnstile, AI, storage, cache, queue, search, realtime ve API/webhook hazırlığını tek yerde yönet. Secret değerleri hiçbir zaman ekrana geri basılmaz.</p></div>'
+            . '<p class="int-muted">Site ve SEO bilgileriyle mail, OAuth, Turnstile, AI, storage, cache, queue, search, realtime ve API/webhook ayarlarını yönet. Secret değerleri hiçbir zaman ekrana geri basılmaz.</p></div>'
             . $notice
             . '<form class="int-search" method="get" action="' . $action . '">'
             . '<label class="sr-only" for="integration-search">Entegrasyon ayarlarında ara</label>'
             . '<input id="integration-search" name="q" maxlength="80" value="' . self::escape($search)
-            . '" placeholder="SMTP, OAuth, Redis, Turnstile, AI…">'
+            . '" placeholder="SEO, site adı, SMTP, OAuth, Redis, AI…">'
             . '<select name="section" aria-label="Entegrasyon bölümü"><option value="all">Tüm bölümler</option>'
             . self::sectionOptions($selectedSection)
             . '</select><button type="submit">Filtrele</button></form>'
@@ -142,10 +151,26 @@ final class SystemIntegrationHtml
             . '<section class="int-panel"><div class="int-heading"><div><h2>Görünen yapılandırma</h2><p class="int-muted">'
             . $visibleCount . ' ayar/secret girişi gösteriliyor. Reset yalnız generated override’ı kaldırır; default veya environment değerini silmez.</p></div></div></section>'
             . $sectionsHtml
+            . (($selectedSection === null || $selectedSection === IntegrationSection::Discord)
+                ? self::discordActions($action, $csrf, $selectedSection)
+                : '')
             . '<section class="int-panel"><div class="int-heading"><div><h2>Runtime capabilities</h2>'
             . '<p class="int-muted">Minimum cPanel profilini ve advanced runtime seçeneklerini teşhis etmek için salt-okunur capability görünümü.</p></div></div>'
             . '<div class="int-capabilities">' . $capabilities . '</div></section>'
             . '</section>';
+    }
+
+    private static function discordActions(string $action, string $csrf, ?IntegrationSection $section): string
+    {
+        $form = static function (string $label, string $operation) use ($action, $csrf, $section): string {
+            return '<form method="post" action="' . $action . '">'
+                . self::hidden($csrf, $operation, 'integration.discord', $section)
+                . '<button class="int-button primary" type="submit">' . self::escape($label) . '</button></form>';
+        };
+        return '<section class="int-panel"><div class="int-heading"><div><h2>Discord bağlantı kontrolleri</h2>'
+            . '<p class="int-muted">Botu sunucuya ekledikten, tokenı ve sunucu kimliğini kaydettikten sonra bağlantıyı sınayabilirsin. Webhook testi kanala örnek mesaj yollar.</p>'
+            . '</div></div><div class="int-discord-actions">' . $form('Bot bağlantısını test et', 'discord_test_connection')
+            . $form('Webhook test mesajı gönder', 'discord_test_webhook') . '</div></section>';
     }
 
     private static function settingCard(
@@ -167,14 +192,14 @@ final class SystemIntegrationHtml
 
         $forms = '';
         if ($definition->editable) {
-            $forms .= '<form method="post" action="' . $action . '">'
+            $forms .= '<form class="int-setting-form" method="post" action="' . $action . '">'
                 . self::hidden($csrf, 'save_setting', $definition->key, $selectedSection)
                 . '<label for="' . self::escape('setting-' . $definition->key) . '">Yeni değer</label>'
                 . self::control($definition, $value)
                 . '<button class="int-button primary" type="submit">Kaydet</button></form>';
         }
 
-        $forms .= '<form method="post" action="' . $action . '">'
+        $forms .= '<form class="int-reset-form" method="post" action="' . $action . '">'
             . self::hidden($csrf, 'reset_setting', $definition->key, $selectedSection)
             . '<button class="int-button" type="submit">Generated override’ı kaldır</button></form>';
 
@@ -251,8 +276,13 @@ final class SystemIntegrationHtml
 
         if (in_array($definition->type, [IntegrationSettingType::StringList, IntegrationSettingType::HttpsUrlList], true)) {
             return '<textarea class="int-control" id="' . $id . '" name="value" rows="4" maxlength="'
-                . min(20000, max(500, $definition->maxLength * 20)) . '">'
+                . min(20000, max(500, $definition->maxLength * 50)) . '">'
                 . self::escape($current) . '</textarea>';
+        }
+
+        if ($definition->key === 'integration.seo.site_description') {
+            return '<textarea class="int-control" id="' . $id . '" name="value" rows="3" maxlength="'
+                . $definition->maxLength . '">' . self::escape($current) . '</textarea>';
         }
 
         $type = match ($definition->type) {

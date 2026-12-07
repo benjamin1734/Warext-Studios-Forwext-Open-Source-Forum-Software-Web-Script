@@ -69,6 +69,26 @@ final readonly class SearchHandler implements RequestHandlerInterface
             }
 
             $requestedTypes = self::list($query, 'type');
+            $range = self::scalar($query, 'range') ?? 'all';
+            if (!in_array($range, ['all', 'day', 'week', 'month', 'year', 'custom'], true)) {
+                throw new InvalidArgumentException('Search time range is invalid.');
+            }
+            $updatedAfter = self::date(self::scalar($query, 'after'), false);
+            $updatedBefore = self::date(self::scalar($query, 'before'), true);
+            if (in_array($range, ['day', 'week', 'month', 'year'], true)) {
+                $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+                $updatedAfter = match ($range) {
+                    'day' => $now->modify('-24 hours'),
+                    'week' => $now->modify('-7 days'),
+                    'month' => $now->modify('-30 days'),
+                    'year' => $now->modify('-365 days'),
+                    default => throw new InvalidArgumentException('Search time range is invalid.'),
+                };
+                $updatedBefore = null;
+            }
+            if ($range === 'custom' && $updatedAfter === null && $updatedBefore === null) {
+                throw new InvalidArgumentException('Custom search date range requires a start or end date.');
+            }
             $filters = new AdvancedSearchFilters(
                 forumIds: self::list($query, 'forum'),
                 userIds: self::list($query, 'user'),
@@ -76,8 +96,8 @@ final readonly class SearchHandler implements RequestHandlerInterface
                 tagIds: self::list($query, 'tag'),
                 states: self::list($query, 'state'),
                 threadTypes: self::list($query, 'thread_type'),
-                updatedAfter: self::date(self::scalar($query, 'after'), false),
-                updatedBefore: self::date(self::scalar($query, 'before'), true),
+                updatedAfter: $updatedAfter,
+                updatedBefore: $updatedBefore,
             );
             $page = self::page($query);
             $pageSize = 20;

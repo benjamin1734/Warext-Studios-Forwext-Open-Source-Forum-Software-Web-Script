@@ -88,8 +88,13 @@ final readonly class DisciplineWorkspaceSource implements ModerationWorkspaceSou
         );
     }
 
-    private function canView(): bool
+    public function isVisible(): bool
     {
         return $this->gate->allows(PermissionKey::fromString('moderation.discipline.view'));
+    }
+
+    private function canView(): bool
+    {
+        return $this->isVisible();
     }
 }

@@ -22,11 +22,29 @@ final readonly class UpdateFileTransaction
         $this->assertRoot($this->projectRoot, false);
         $this->assertRoot($this->snapshotRoot, true);
 
+        $alreadyPresent = [];
         foreach ($package->manifest->add as $path) {
             $target = $this->target($path);
             $this->assertNoSymlinkParents($target);
             if (file_exists($target) || is_link($target)) {
-                throw new UpdateException('Update add target already exists: ' . $path);
+                if (is_link($target) || !is_file($target)) {
+                    throw new UpdateException('Update add target already exists and is not a regular file: ' . $path);
+                }
+
+                $existingHash = hash_file('sha256', $target);
+                $expectedHash = $package->manifest->checksums[$path] ?? null;
+                if (
+                    !is_string($existingHash)
+                    || !is_string($expectedHash)
+                    || !hash_equals($expectedHash, $existingHash)
+                ) {
+                    throw new UpdateException('Update add target already exists with different contents: ' . $path);
+                }
+
+                // A generated file may already exist on an older installation.
+                // Treat an identical add as idempotent and leave it out of the
+                // rollback-created list so rollback cannot delete user files.
+                $alreadyPresent[$path] = true;
             }
         }
         foreach (array_merge($package->manifest->replace, $package->manifest->delete) as $path) {
@@ -43,28 +61,40 @@ final readonly class UpdateFileTransaction
             throw new UpdateException('Update file snapshot directory cannot be created.');
         }
 
-        $backups = [];
-        foreach (array_merge($package->manifest->replace, $package->manifest->delete) as $path) {
-            $source = $this->target($path);
-            $backup = $directory . '/files/' . $path;
-            $this->ensureParent($backup);
-            if (!@copy($source, $backup)) {
-                throw new UpdateException('Update file snapshot could not copy: ' . $path);
+        try {
+            $backups = [];
+            foreach (array_merge($package->manifest->replace, $package->manifest->delete) as $path) {
+                $source = $this->target($path);
+                $backup = $directory . '/files/' . $path;
+                $this->ensureParent($backup);
+                if (!@copy($source, $backup)) {
+                    throw new UpdateException('Update file snapshot could not copy: ' . $path);
+                }
+                @chmod($backup, 0600);
+                $hash = hash_file('sha256', $backup);
+                if (!is_string($hash)) {
+                    throw new UpdateException('Update file snapshot checksum failed.');
+                }
+                $backups[$path] = $hash;
             }
-            @chmod($backup, 0600);
-            $hash = hash_file('sha256', $backup);
-            if (!is_string($hash)) {
-                throw new UpdateException('Update file snapshot checksum failed.');
-            }
-            $backups[$path] = $hash;
-        }
-        ksort($backups, SORT_STRING);
+            ksort($backups, SORT_STRING);
 
-        $snapshot = new UpdateFileSnapshot($id, $directory, $package->manifest->add, $backups);
-        $this->writeSnapshotManifest($snapshot, $package);
+            $added = array_values(array_filter(
+                $package->manifest->add,
+                static fn (string $path): bool => !isset($alreadyPresent[$path]),
+            ));
+            $snapshot = new UpdateFileSnapshot($id, $directory, $added, $backups);
+            $this->writeSnapshotManifest($snapshot, $package);
+        } catch (\Throwable $failure) {
+            $this->removeIncompleteSnapshot($directory);
+            throw $failure;
+        }
 
         try {
             foreach ($package->manifest->changedFiles() as $path) {
+                if (isset($alreadyPresent[$path])) {
+                    continue;
+                }
                 $this->atomicWrite($this->target($path), $package->payload($path));
             }
             foreach ($package->manifest->delete as $path) {
@@ -208,6 +238,33 @@ final readonly class UpdateFileTransaction
         if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new UpdateException('Update staging directory cannot be created.');
         }
+    }
+
+    /** Remove only a newly-created snapshot that failed before file changes began. */
+    private function removeIncompleteSnapshot(string $directory): void
+    {
+        $root = rtrim($this->snapshotRoot, '/\\');
+        if (
+            !str_starts_with($directory, $root . '/')
+            || is_link($directory)
+            || !is_dir($directory)
+        ) {
+            return;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($iterator as $entry) {
+            $path = $entry->getPathname();
+            if ($entry->isLink() || !$entry->isDir()) {
+                @unlink($path);
+            } else {
+                @rmdir($path);
+            }
+        }
+        @rmdir($directory);
     }
 
     private function atomicWrite(string $path, string $payload, int $mode = 0644): void

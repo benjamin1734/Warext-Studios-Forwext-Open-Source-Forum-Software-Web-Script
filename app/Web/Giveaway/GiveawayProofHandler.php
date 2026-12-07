@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Giveaway;
 
-use DateTimeImmutable;
-use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Entity\EntityId;
@@ -43,7 +41,6 @@ final readonly class GiveawayProofHandler implements RequestHandlerInterface
         }
 
         try {
-            $this->giveaways->syncDue(new DateTimeImmutable('now', new DateTimeZone('UTC')), 100);
             $giveaway = $this->giveaways->find($actor, $giveawayId);
             $proofs = $this->draws->proof($actor, $giveawayId);
             $names = [];

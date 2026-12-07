@@ -100,13 +100,16 @@ final readonly class DatabaseThreadDiscoveryRepository implements ThreadDiscover
                 . 'AND `vp`.`deleted` = 0 AND `vp`.`moderation_state` = \'visible\'))';
         }
 
-        $sql = 'SELECT `t`.`thread_id`, `t`.`forum_node_id`, `t`.`author_user_id`, `t`.`title`, '
+        $sql = 'SELECT `t`.`thread_id`, `t`.`forum_node_id`, `t`.`author_user_id`, `u`.`username` AS `author_username`, '
+            . '`n`.`title` AS `forum_title`, `t`.`title`, '
             . '`t`.`featured`, `t`.`created_at_utc`, '
             . $activityExpression . ' AS `activity_at_utc`, '
             . 'COUNT(`p`.`post_id`) AS `visible_post_count`, '
             . $recentExpression . ' AS `recent_post_count`, '
             . 'CASE WHEN ' . $unreadExpression . ' THEN 1 ELSE 0 END AS `unread` '
             . 'FROM `forwext_threads` `t` '
+            . 'LEFT JOIN `forwext_users` `u` ON `u`.`user_id` = `t`.`author_user_id` AND `u`.`status` = \'active\' '
+            . 'INNER JOIN `forwext_nodes` `n` ON `n`.`node_id` = `t`.`forum_node_id` AND `n`.`node_type` = \'forum\' '
             . 'LEFT JOIN `forwext_posts` `p` ON `p`.`thread_id` = `t`.`thread_id` '
             . 'AND `p`.`deleted` = 0 AND `p`.`moderation_state` = \'visible\' '
             . 'LEFT JOIN `forwext_thread_read_state` `r` ON `r`.`thread_id` = `t`.`thread_id` '
@@ -114,7 +117,7 @@ final readonly class DatabaseThreadDiscoveryRepository implements ThreadDiscover
             . 'LEFT JOIN `forwext_forum_read_state` `f` ON `f`.`forum_node_id` = `t`.`forum_node_id` '
             . 'AND `f`.`user_id` = :forum_user_id '
             . 'WHERE ' . implode(' AND ', $where) . ' '
-            . 'GROUP BY `t`.`thread_id`, `t`.`forum_node_id`, `t`.`author_user_id`, `t`.`title`, '
+            . 'GROUP BY `t`.`thread_id`, `t`.`forum_node_id`, `t`.`author_user_id`, `u`.`username`, `n`.`title`, `t`.`title`, '
             . '`t`.`featured`, `t`.`created_at_utc`, `r`.`last_read_post_position`, `f`.`marked_read_at_utc` '
             . ($having === [] ? '' : 'HAVING ' . implode(' AND ', $having) . ' ')
             . 'ORDER BY ' . $order . ' '
@@ -160,6 +163,8 @@ final readonly class DatabaseThreadDiscoveryRepository implements ThreadDiscover
             (bool) $row['unread'],
             (int) $row['visible_post_count'],
             (int) $row['recent_post_count'],
+            isset($row['author_username']) ? (string) $row['author_username'] : null,
+            isset($row['forum_title']) ? (string) $row['forum_title'] : '',
         );
     }
 

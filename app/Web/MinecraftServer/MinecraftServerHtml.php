@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Forwext\App\Web\MinecraftServer;
 
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Forum\ForumCommunityHeroHtml;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Minecraft\Server\MinecraftServer;
+use Forwext\Core\Minecraft\Server\MinecraftServerDirectorySummary;
 use Forwext\Core\Minecraft\Server\MinecraftServerClaim;
 use Forwext\Core\Minecraft\Server\MinecraftServerSeason;
 use Forwext\Core\Minecraft\Server\MinecraftServerStatistics;
@@ -14,6 +17,7 @@ use Forwext\Core\Minecraft\Server\MinecraftServerUpdate;
 use Forwext\Core\Minecraft\Server\MinecraftServerVoteIntegration;
 use Forwext\Core\Minecraft\Server\MinecraftServerVoteSummary;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Ui\Breadcrumb\BreadcrumbTrail;
 
 final class MinecraftServerHtml
 {
@@ -26,7 +30,18 @@ final class MinecraftServerHtml
         ?string $edition,
         int $page,
         bool $hasMore,
+        bool $canCreate = false,
+        ?MinecraftServerDirectorySummary $summary = null,
+        array $popularGameModes = [],
+        string $sort = 'recommended',
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
+        $summary ??= new MinecraftServerDirectorySummary(count($servers), 0, 0, [
+            'java' => count(array_filter($servers, static fn (MinecraftServer $s): bool => $s->edition === 'java')),
+            'bedrock' => count(array_filter($servers, static fn (MinecraftServer $s): bool => $s->edition === 'bedrock')),
+            'crossplay' => count(array_filter($servers, static fn (MinecraftServer $s): bool => $s->edition === 'crossplay')),
+        ]);
         $rows = '';
         foreach ($servers as $server) {
             $rows .= self::directoryRow($server, $basePath);
@@ -36,32 +51,107 @@ final class MinecraftServerHtml
                 . '<span>Filtreyi değiştir veya daha sonra tekrar kontrol et.</span></div>';
         }
 
-        $tabs = '<nav class="surface-tabs minecraft-server-tabs" aria-label="Minecraft sürüm filtreleri">'
-            . self::tab('Tümü', null, $edition, $query, $basePath)
-            . self::tab('Java', 'java', $edition, $query, $basePath)
-            . self::tab('Bedrock', 'bedrock', $edition, $query, $basePath)
-            . self::tab('Crossplay', 'crossplay', $edition, $query, $basePath)
+        $counts = $summary->editionCounts;
+        $tabs = '<nav class="server-directory-tabs" aria-label="Sunucu sürümü">'
+            . self::tab('Tümü', null, $edition, $query, $sort, $basePath, $summary->totalServers)
+            . self::tab('Java', 'java', $edition, $query, $sort, $basePath, $counts['java'])
+            . self::tab('Bedrock', 'bedrock', $edition, $query, $sort, $basePath, $counts['bedrock'])
+            . self::tab('Crossplay', 'crossplay', $edition, $query, $sort, $basePath, $counts['crossplay'])
             . '</nav>';
 
-        $form = '<form class="surface-panel minecraft-server-filter" action="'
-            . self::e($basePath->prepend('/servers')) . '" method="get">'
-            . '<label><span>Sunucu ara</span><input type="search" name="q" maxlength="120" value="'
-            . self::e($query ?? '') . '" placeholder="Sunucu adı, adres veya oyun modu"></label>';
+        $form = '<form class="server-directory-search" action="' . self::e($basePath->prepend('/servers')) . '" method="get">'
+            . '<label class="server-directory-search-field"><span class="sr-only">Sunucu adı, açıklama, adres veya oyun modu ara</span>'
+            . '<span aria-hidden="true">⌕</span><input type="search" name="q" maxlength="120" value="'
+            . self::e($query ?? '') . '" placeholder="Sunucu adı, açıklama veya oyun modu ara..." autocomplete="off"></label>';
         if ($edition !== null) {
             $form .= '<input type="hidden" name="edition" value="' . self::e($edition) . '">';
         }
-        $form .= '<button class="fx-btn fx-btn--primary" type="submit">Ara</button></form>';
+        $form .= '<label class="server-directory-sort"><span class="sr-only">Sıralama</span><select name="sort">'
+            . self::option('recommended', 'Öne çıkanlar', $sort)
+            . self::option('players', 'Oyuncu sayısı', $sort)
+            . self::option('recent', 'Son güncellenen', $sort)
+            . '</select></label><button class="fx-btn fx-btn--primary" type="submit">Ara</button></form>';
 
-        $pagination = self::pagination($page, $hasMore, $query, $edition, $basePath);
-        $body = '<section class="minecraft-server-page discovery-page">'
-            . '<header class="surface-head minecraft-server-head"><div><span class="forum-eyebrow">MINECRAFT</span>'
-            . '<h1>Minecraft Sunucuları</h1>'
-            . '<p>Topluluk sunucularını sürüm, erişilebilirlik ve temel sunucu bilgileriyle keşfet.</p></div></header>'
-            . $tabs . $form
-            . '<section class="surface-panel minecraft-server-directory"><div class="minecraft-server-list">'
-            . $rows . '</div>' . $pagination . '</section></section>';
+        $pagination = self::pagination($page, $hasMore, $query, $edition, $sort, $basePath);
+        $createAction = $canCreate
+            ? '<a class="fx-btn server-directory-add" href="' . self::e($basePath->prepend('/servers/manage')) . '">＋ Sunucu ekle</a>'
+            : '';
+        $heroActions = '';
+        $hero = ForumCommunityHeroHtml::render(
+            $basePath,
+            'En iyi oyun sunucularını keşfedin.',
+            'Topluluk tarafından paylaşılan Minecraft sunucularını karşılaştır, oyun tarzına uygun dünyayı bul ve yeni oyuncularla tanış.',
+            [
+                ['label' => 'Yayımlanmış sunucu', 'value' => $summary->totalServers],
+                ['label' => 'Şu an çevrimiçi', 'value' => $summary->onlineServers],
+                ['label' => 'Bilinen oyuncu', 'value' => $summary->knownOnlinePlayers],
+            ],
+            true,
+            $heroActions,
+            [
+                ['eyebrow' => 'OYNA · KEŞFET · TOPLULUK', 'title' => 'En iyi oyun sunucularını keşfedin.', 'intro' => 'Topluluk tarafından paylaşılan Minecraft sunucularını karşılaştır, oyun tarzına uygun dünyayı bul ve yeni oyuncularla tanış.', 'stats' => [
+                    ['label' => 'Yayımlanmış sunucu', 'value' => $summary->totalServers], ['label' => 'Şu an çevrimiçi', 'value' => $summary->onlineServers], ['label' => 'Bilinen oyuncu', 'value' => $summary->knownOnlinePlayers],
+                ]],
+                ['eyebrow' => 'OYUN TARZINI SEÇ · DÜNYANI BUL', 'title' => 'Oyun tarzına uygun dünyayı bul.', 'intro' => 'Java, Bedrock ve crossplay seçeneklerini incele; sunucu ayrıntılarını ve güncel oyuncu durumunu karşılaştır.', 'stats' => [
+                    ['label' => 'Java Edition', 'value' => $counts['java']], ['label' => 'Bedrock Edition', 'value' => $counts['bedrock']], ['label' => 'Crossplay', 'value' => $counts['crossplay']],
+                ]],
+                ['eyebrow' => 'KATIL · PAYLAŞ · BİRLİKTE OYNA', 'title' => 'Topluluk sunucularını karşılaştır.', 'intro' => 'Sunucu etiketlerini ve oyun modlarını keşfet; sana uygun topluluğa katıl veya kendi sunucunu listele.', 'stats' => [
+                    ['label' => 'Toplam sunucu', 'value' => $summary->totalServers], ['label' => 'Çevrimiçi sunucu', 'value' => $summary->onlineServers], ['label' => 'Oyuncu', 'value' => $summary->knownOnlinePlayers],
+                ]],
+            ],
+        );
+        $body = '<section class="minecraft-server-page server-directory-page discovery-page">'
+            . $hero
+            . '<nav class="server-directory-breadcrumbs" aria-label="İçerik yolu"><a href="' . self::e($basePath->prepend('/'))
+            . '">Ana sayfa</a><span aria-hidden="true">›</span><span>Sunucular</span></nav>'
+            . '<div id="server-directory" class="server-directory-layout"><div class="server-directory-main">'
+            . (($createAction !== '') ? '<div class="server-directory-page-actions">' . $createAction . '</div>' : '')
+            . '<section class="surface-panel server-directory-controls">' . $tabs . $form . '</section>'
+            . '<div class="server-directory-results-head"><div><h2>Sunucuları keşfet</h2><p>'
+            . ($hasMore ? count($servers) . ' sunucu listeleniyor · Sayfa ' . $page : count($servers) . ' sunucu listeleniyor')
+            . '</p></div><span class="server-directory-online-count"><i aria-hidden="true"></i>'
+            . $summary->onlineServers . ' çevrimiçi</span></div>'
+            . '<section class="server-directory-results" aria-label="Sunucu sonuçları">' . $rows . '</section>' . $pagination
+            . '</div><aside class="server-directory-sidebar">'
+            . '<section class="surface-panel server-directory-side-card"><header><h2>Sunucu kategorileri</h2></header><nav aria-label="Sunucu kategorileri">'
+            . self::sideCategory('Tümü', null, $edition, $query, $sort, $basePath, $summary->totalServers, 'all')
+            . self::sideCategory('Java Edition', 'java', $edition, $query, $sort, $basePath, $counts['java'], 'java')
+            . self::sideCategory('Bedrock Edition', 'bedrock', $edition, $query, $sort, $basePath, $counts['bedrock'], 'bedrock')
+            . self::sideCategory('Crossplay', 'crossplay', $edition, $query, $sort, $basePath, $counts['crossplay'], 'crossplay')
+            . '</nav></section>'
+            . '<section class="surface-panel server-directory-side-card"><header><h2>Popüler oyun modları</h2></header><div class="server-directory-tags">';
+        if ($popularGameModes === []) {
+            $body .= '<p class="muted">Oyun modu etiketi eklenmiş sunucu bulunmuyor.</p>';
+        } else {
+            foreach ($popularGameModes as $mode) {
+                $body .= '<a href="' . self::e(self::queryPath($mode['gameMode'], $edition, $sort, $basePath)) . '">'
+                    . self::e($mode['gameMode']) . '<span>' . $mode['serverCount'] . '</span></a>';
+            }
+        }
+        $body .= '</div></section><section class="surface-panel server-directory-side-card server-directory-stats">'
+            . '<header><h2>Sunucu istatistikleri</h2></header><dl>'
+            . '<div><dt>Yayımlanmış sunucu</dt><dd>' . $summary->totalServers . '</dd></div>'
+            . '<div><dt>Çevrimiçi sunucu</dt><dd>' . $summary->onlineServers . '</dd></div>'
+            . '<div><dt>Java Edition</dt><dd>' . $counts['java'] . '</dd></div>'
+            . '<div><dt>Bedrock Edition</dt><dd>' . $counts['bedrock'] . '</dd></div>'
+            . '<div><dt>Crossplay</dt><dd>' . $counts['crossplay'] . '</dd></div></dl></section>'
+            . ((!$authenticated)
+                ? '<section class="surface-panel server-directory-submit"><span aria-hidden="true">＋</span><div><strong>Sunucu mu eklemek istiyorsun?</strong>'
+                    . '<p>Toplulukla paylaş, yeni oyunculara ulaş.</p></div>'
+                    . '<a class="fx-btn fx-btn--primary" href="' . self::e($basePath->prepend('/login')) . '">Giriş yapıp sunucu ekle</a>'
+                    . '</section>'
+                : '')
+            . '</aside></div></section>';
 
-        return ProfileHtml::page('Minecraft Sunucuları', $body, $basePath, authenticated:$authenticated);
+        return ProfileHtml::page(
+            'Minecraft Sunucuları',
+            $body,
+            $basePath,
+            authenticated: $authenticated,
+            viewerId: $viewerId,
+            staffAuthorizer: $staffAuthorizer,
+            breadcrumbs: new BreadcrumbTrail([]),
+        );
     }
 
     public static function detail(
@@ -74,6 +164,8 @@ final class MinecraftServerHtml
         bool $canVote = false,
         ?string $csrf = null,
         ?string $voteStatus = null,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string
     {
         $status = self::statusLabel($server);
@@ -84,31 +176,10 @@ final class MinecraftServerHtml
         $website = self::safeExternal($server->websiteUrl);
         $discord = self::safeExternal($server->discordUrl);
 
-        $links = '';
-        if ($website !== null) {
-            $links .= '<a class="fx-btn" href="' . self::e($website) . '" rel="nofollow noopener noreferrer">Web sitesi</a>';
-        }
-        if ($discord !== null) {
-            $links .= '<a class="fx-btn" href="' . self::e($discord) . '" rel="nofollow noopener noreferrer">Discord</a>';
-        }
-        $serverBase = '/servers/' . rawurlencode($server->serverId->value());
-        $links .= '<a class="fx-btn" href="' . self::e($basePath->prepend($serverBase . '/updates')) . '">Güncellemeler</a>';
-        $links .= '<a class="fx-btn" href="' . self::e($basePath->prepend($serverBase . '/stats')) . '">İstatistikler</a>';
-        $links .= '<a class="fx-btn" href="' . self::e($basePath->prepend($serverBase . '/team')) . '">Ekip</a>';
-        if ($canManage) {
-            $links .= '<a class="fx-btn fx-btn--primary" href="'
-                . self::e($basePath->prepend('/servers/' . rawurlencode($server->serverId->value()) . '/edit'))
-                . '">Sunucuyu yönet</a>';
-        } elseif ($canClaim) {
-            $links .= '<a class="fx-btn fx-btn--primary" href="'
-                . self::e($basePath->prepend('/servers/' . rawurlencode($server->serverId->value()) . '/verify'))
-                . '">Sahipliği talep et</a>';
-        }
-
         $votePanel = '';
         if ($voteSummary !== null) {
             $notice = match ($voteStatus) {
-                'recorded' => '<div class="surface-notice" role="status">Oyun kaydedildi.</div>',
+                'recorded' => '<div class="surface-notice" role="status">Oy kaydedildi.</div>',
                 'already' => '<div class="surface-notice" role="status">Bugün bu sunucuya zaten oy verdin.</div>',
                 default => '',
             };
@@ -133,31 +204,101 @@ final class MinecraftServerHtml
                 . '<div class="minecraft-server-vote-action">' . $voteAction . '</div></section>';
         }
 
-        $body = '<section class="minecraft-server-page minecraft-server-detail discovery-page">'
-            . '<header class="surface-head minecraft-server-detail-head"><div>'
-            . '<a class="surface-back-link" href="' . self::e($basePath->prepend('/servers')) . '">← Sunucular</a>'
-            . '<span class="forum-eyebrow">' . self::e(strtoupper($server->edition)) . ' · '
-            . self::e($server->versionLabel !== '' ? $server->versionLabel : 'Sürüm belirtilmedi') . '</span>'
-            . '<h1>' . self::e($server->name) . '</h1><p>' . self::e($server->summary) . '</p></div>'
-            . '<div class="minecraft-server-detail-actions">' . $verified . $links . '</div></header>'
-            . $votePanel
-            . '<div class="minecraft-server-detail-grid"><section class="surface-panel minecraft-server-overview">'
-            . '<h2>Sunucu bilgileri</h2><dl>'
-            . self::fact('Adres', $server->address())
-            . self::fact('Durum', $status)
-            . self::fact('Oyuncular', $players)
-            . self::fact('Oyun modu', $server->gameMode !== '' ? $server->gameMode : 'Belirtilmedi')
-            . self::fact('Sürüm', $server->versionLabel !== '' ? $server->versionLabel : 'Belirtilmedi')
-            . self::fact('Gecikme', $server->latencyMs === null ? '—' : $server->latencyMs . ' ms')
-            . '</dl></section>'
-            . '<section class="surface-panel minecraft-server-description"><h2>Hakkında</h2><div>'
+        $serverPath = '/servers/' . rawurlencode($server->serverId->value());
+        $editionLabel = match ($server->edition) {
+            'java' => 'Java Edition',
+            'bedrock' => 'Bedrock Edition',
+            default => 'Crossplay',
+        };
+        $chips = '<span>' . self::e($editionLabel) . '</span>';
+        if ($server->gameMode !== '') {
+            $chips .= '<span>' . self::e($server->gameMode) . '</span>';
+        }
+        if ($server->versionLabel !== '') {
+            $chips .= '<span>' . self::e($server->versionLabel) . '</span>';
+        }
+        $copyButton = '<div class="minecraft-server-copy" data-minecraft-server-copy>'
+            . '<code data-minecraft-server-address>' . self::e($server->address()) . '</code>'
+            . '<button class="fx-btn fx-btn--primary" type="button" data-minecraft-server-copy-button>Adresi kopyala</button>'
+            . '<span class="sr-only" role="status" aria-live="polite" data-minecraft-server-copy-status></span></div>';
+        $nav = '<nav class="minecraft-server-detail-nav" aria-label="Sunucu sayfaları">'
+            . '<span aria-current="page">Genel bakış</span>'
+            . '<a href="' . self::e($basePath->prepend($serverPath . '/updates')) . '">Güncellemeler</a>'
+            . '<a href="' . self::e($basePath->prepend($serverPath . '/team')) . '">Yetkili kadrosu</a>'
+            . '<a href="' . self::e($basePath->prepend($serverPath . '/stats')) . '">İstatistikler</a></nav>';
+        $about = '<section class="surface-panel minecraft-server-about"><header><span aria-hidden="true">▤</span>'
+            . '<h2>Sunucu hakkında</h2></header><div class="minecraft-server-about-copy">'
             . nl2br(self::e($server->description), false) . '</div>';
         if ($server->motd !== null && trim($server->motd) !== '') {
-            $body .= '<div class="minecraft-server-motd"><strong>MOTD</strong><span>' . self::e($server->motd) . '</span></div>';
+            $about .= '<div class="minecraft-server-motd"><strong>Sunucu mesajı</strong><span>'
+                . self::e($server->motd) . '</span></div>';
         }
-        $body .= '</section></div></section>';
+        $about .= '</section>';
+        $sideLinks = '<a href="' . self::e($basePath->prepend($serverPath . '/updates')) . '">'
+            . '<span>Sunucu güncellemeleri</span><b aria-hidden="true">→</b></a>'
+            . '<a href="' . self::e($basePath->prepend($serverPath . '/team')) . '">'
+            . '<span>Yetkili kadrosu</span><b aria-hidden="true">→</b></a>'
+            . '<a href="' . self::e($basePath->prepend($serverPath . '/stats')) . '">'
+            . '<span>Sunucu istatistikleri</span><b aria-hidden="true">→</b></a>';
+        $externalLinks = ($website !== null
+            ? '<a href="' . self::e($website) . '" rel="nofollow noopener noreferrer">Resmî web sitesi ↗</a>' : '')
+            . ($discord !== null
+                ? '<a href="' . self::e($discord) . '" rel="nofollow noopener noreferrer">Discord topluluğu ↗</a>' : '');
+        if ($externalLinks === '') {
+            $externalLinks = '<p>Bu sunucu için harici bağlantı paylaşılmamış.</p>';
+        }
 
-        return ProfileHtml::page($server->name, $body, $basePath, authenticated:$authenticated);
+        $body = '<section class="minecraft-server-page minecraft-server-detail discovery-page">'
+            . '<nav class="minecraft-server-detail-breadcrumb" aria-label="İçerik yolu">'
+            . '<a href="' . self::e($basePath->prepend('/')) . '">Ana sayfa</a><span aria-hidden="true">›</span>'
+            . '<a href="' . self::e($basePath->prepend('/servers')) . '">Minecraft sunucuları</a>'
+            . '<span aria-hidden="true">›</span><span aria-current="page">' . self::e($server->name) . '</span></nav>'
+            . '<header class="minecraft-server-detail-hero minecraft-server-detail-hero--' . self::e($server->edition) . '">'
+            . '<div class="minecraft-server-detail-banner" aria-hidden="true"><span>' . self::e(strtoupper($server->edition)) . '</span></div>'
+            . '<div class="minecraft-server-detail-identity"><span class="minecraft-server-detail-mark" aria-hidden="true">'
+            . self::e(self::initial($server->name)) . '</span><div class="minecraft-server-detail-name">'
+            . '<span class="forum-eyebrow">' . self::e($editionLabel) . '</span><h1>' . self::e($server->name) . '</h1>'
+            . '<p>' . self::e($server->summary) . '</p><div class="minecraft-server-detail-chips">' . $chips . '</div></div>'
+            . '<div class="minecraft-server-detail-hero-aside"><span class="server-directory-status"><i aria-hidden="true"></i>'
+            . self::e($status) . '</span><span class="minecraft-server-verified-state">' . $verified . '</span>'
+            . '<span class="minecraft-server-detail-player-count"><strong>' . self::e($players) . '</strong><small>'
+            . ($server->maxPlayers !== null ? ' / ' . $server->maxPlayers : '') . ' oyuncu</small></span></div></div>'
+            . '<div class="minecraft-server-detail-hero-join">' . $copyButton . '</div></header>'
+            . $nav . '<div class="minecraft-server-detail-layout"><div class="minecraft-server-detail-main">'
+            . $votePanel . '<section class="surface-panel minecraft-server-overview"><header><span aria-hidden="true">▦</span>'
+            . '<h2>Hızlı bilgiler</h2></header><dl>'
+            . self::fact('Sunucu durumu', $status)
+            . self::fact('Oyun sürümü', $server->versionLabel !== '' ? $server->versionLabel : 'Belirtilmedi')
+            . self::fact('Oyun modu', $server->gameMode !== '' ? $server->gameMode : 'Belirtilmedi')
+            . self::fact('Oyuncu sayısı', $players . ($server->maxPlayers !== null ? ' / ' . $server->maxPlayers : ''))
+            . self::fact('Bağlantı türü', $editionLabel)
+            . self::fact('Gecikme', $server->latencyMs === null ? 'Ölçüm yok' : $server->latencyMs . ' ms')
+            . '</dl></section>' . $about . '</div><aside class="minecraft-server-detail-sidebar">'
+            . '<section class="surface-panel minecraft-server-join-card"><header><span aria-hidden="true">◈</span><h2>Sunucuya katıl</h2></header>'
+            . $copyButton . '<div class="minecraft-server-join-facts"><span><small>Sürüm</small><b>'
+            . self::e($server->versionLabel !== '' ? $server->versionLabel : 'Belirtilmedi') . '</b></span>'
+            . '<span><small>Oyuncular</small><b>' . self::e($players)
+            . ($server->maxPlayers !== null ? ' / ' . $server->maxPlayers : '') . '</b></span></div>'
+            . '<div class="minecraft-server-join-status"><span><small>Durum</small><b>' . self::e($status)
+            . '</b></span><span><small>Platform</small><b>' . self::e($editionLabel) . '</b></span></div></section>'
+            . '<section class="surface-panel minecraft-server-quicklinks"><header><span aria-hidden="true">↗</span><h2>Sunucu bölümleri</h2></header>'
+            . '<nav aria-label="Sunucu bölümleri">' . $sideLinks . '</nav></section>'
+            . '<section class="surface-panel minecraft-server-external-links"><header><h2>Bağlantılar</h2></header>'
+            . $externalLinks . '</section>';
+        if ($canManage) {
+            $body .= '<a class="fx-btn fx-btn--primary minecraft-server-manage-link" href="'
+                . self::e($basePath->prepend($serverPath . '/edit')) . '">Sunucuyu yönet</a>';
+        } elseif ($canClaim) {
+            $body .= '<a class="fx-btn fx-btn--primary minecraft-server-manage-link" href="'
+                . self::e($basePath->prepend($serverPath . '/verify')) . '">Sahipliği talep et</a>';
+        }
+        $body .= '</aside></div></section>';
+        $copyScript = '<script src="' . self::e($basePath->prepend('/assets/minecraft-server-copy.js?v=1.0.132')) . '" defer></script>';
+        return ProfileHtml::page(
+            $server->name, $body, $basePath, authenticated:$authenticated,
+            headAssets:$copyScript, breadcrumbs:new BreadcrumbTrail([]),
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /**
@@ -172,6 +313,8 @@ final class MinecraftServerHtml
         ?string $warning,
         BasePath $basePath,
         bool $authenticated,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $selected = array_fill_keys($selectedIds, true);
         $options = '';
@@ -215,11 +358,57 @@ final class MinecraftServerHtml
                 . '<div class="minecraft-compare-grid">' . $cards . '</div></section>';
         }
 
+        $heroActions = '<div class="forum-home-hero-actions"><a class="fx-btn" href="'
+            . self::e($basePath->prepend('/servers')) . '">Sunucu dizinine dön</a><a class="fx-btn fx-btn--primary" href="#server-comparison">'
+            . 'Sunucuları seç</a></div>';
+        $hero = ForumCommunityHeroHtml::render(
+            $basePath,
+            'Sunucuları yan yana karşılaştır.',
+            'İki ile dört yayınlanmış sunucunun sürümünü, çevrimiçi durumunu ve oyuncu ölçümlerini birlikte incele.',
+            [
+                ['label' => 'Karşılaştırılabilir sunucu', 'value' => count($candidates)],
+                ['label' => 'Seçili sunucu', 'value' => count($selectedIds)],
+                ['label' => 'Maksimum seçim', 'value' => 4],
+            ],
+            true,
+            $heroActions,
+            [
+                [
+                    'eyebrow' => 'SUNUCU · KARŞILAŞTIR · SEÇ',
+                    'title' => 'Sunucuları yan yana karşılaştır.',
+                    'intro' => 'İki ile dört yayınlanmış sunucunun sürümünü, çevrimiçi durumunu ve oyuncu ölçümlerini birlikte incele.',
+                    'stats' => [
+                        ['label' => 'Karşılaştırılabilir sunucu', 'value' => count($candidates)],
+                        ['label' => 'Seçili sunucu', 'value' => count($selectedIds)],
+                        ['label' => 'Maksimum seçim', 'value' => 4],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'SÜRÜM · OYUNCU · DURUM',
+                    'title' => 'Aradığın oyun dünyasını bul.',
+                    'intro' => 'Sunucuların sürümünü, çevrimiçi durumunu ve oyuncu sayılarını tek görünümde karşılaştır.',
+                    'stats' => [
+                        ['label' => 'Uygun sunucu', 'value' => count($candidates)],
+                        ['label' => 'Karşılaştırma seçimi', 'value' => count($selectedIds)],
+                        ['label' => 'Seçim sınırı', 'value' => '4 sunucu'],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'KEŞFET · DEĞERLENDİR · KATIL',
+                    'title' => 'Topluluğuna uygun sunucuyu seç.',
+                    'intro' => 'Oyun modu, edition, sürüm ve gecikme bilgilerini değerlendirerek seçimini yap.',
+                    'stats' => [
+                        ['label' => 'Yayınlanmış aday', 'value' => count($candidates)],
+                        ['label' => 'Seçilen aday', 'value' => count($selectedIds)],
+                        ['label' => 'Karşılaştırma sınırı', 'value' => 4],
+                    ],
+                ],
+            ],
+        );
         $body = '<section class="minecraft-server-page minecraft-compare-page discovery-page">'
-            . '<header class="surface-head"><div><span class="forum-eyebrow">MINECRAFT</span>'
-            . '<h1>Sunucu Karşılaştırma</h1><p>İki ile dört yayınlanmış sunucuyu aynı ölçütlerle karşılaştır.</p></div></header>'
+            . $hero
             . $notice
-            . '<form class="surface-panel minecraft-compare-form" action="'
+            . '<form id="server-comparison" class="surface-panel minecraft-compare-form" action="'
             . self::e($basePath->prepend('/servers/compare')) . '" method="get">'
             . '<div class="minecraft-compare-form-head"><div><h2>Sunucuları seç</h2>'
             . '<p>En fazla dört sunucu seçebilirsin.</p></div>'
@@ -227,7 +416,10 @@ final class MinecraftServerHtml
             . '<div class="minecraft-compare-options">' . $options . '</div></form>'
             . $result . '</section>';
 
-        return ProfileHtml::page('Sunucu Karşılaştırma', $body, $basePath, authenticated:$authenticated);
+        return ProfileHtml::page(
+            'Sunucu Karşılaştırma', $body, $basePath, authenticated:$authenticated,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /** @param list<MinecraftServerSeason> $seasons */
@@ -238,6 +430,8 @@ final class MinecraftServerHtml
         bool $hasMore,
         BasePath $basePath,
         bool $authenticated,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $rows = '';
         foreach ($seasons as $season) {
@@ -256,12 +450,67 @@ final class MinecraftServerHtml
             . '</nav>';
 
         $pagination = self::seasonPagination($page, $hasMore, $state, $basePath);
+        $stateLabel = match ($state) {
+            'active' => 'Aktif',
+            'upcoming' => 'Yaklaşan',
+            'closed' => 'Tamamlanan',
+            default => 'Tümü',
+        };
+        $heroActions = '<div class="forum-home-hero-actions"><a class="fx-btn" href="'
+            . self::e($basePath->prepend('/servers')) . '">Sunucu dizinine dön</a><a class="fx-btn fx-btn--primary" href="#server-seasons">'
+            . 'Sezonları incele</a></div>';
+        $hero = ForumCommunityHeroHtml::render(
+            $basePath,
+            'Sunucu sezonlarını takip et.',
+            'Topluluk sunucularının dönemsel sezonlarını, katılım durumunu ve yaklaşan başlangıçları tek yerde gör.',
+            [
+                ['label' => 'Bu sayfadaki sezon', 'value' => count($seasons)],
+                ['label' => 'Etkin filtre', 'value' => $stateLabel],
+                ['label' => 'Sayfa', 'value' => $page],
+            ],
+            true,
+            $heroActions,
+            [
+                [
+                    'eyebrow' => 'SUNUCU · SEZON · TOPLULUK',
+                    'title' => 'Sunucu sezonlarını takip et.',
+                    'intro' => 'Topluluk sunucularının dönemsel sezonlarını, katılım durumunu ve yaklaşan başlangıçları tek yerde gör.',
+                    'stats' => [
+                        ['label' => 'Bu sayfadaki sezon', 'value' => count($seasons)],
+                        ['label' => 'Etkin filtre', 'value' => $stateLabel],
+                        ['label' => 'Sayfa', 'value' => $page],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'AKTİF · YAKLAŞAN · TAMAMLANAN',
+                    'title' => 'Bir sonraki sezonu keşfet.',
+                    'intro' => 'Katılım durumlarını ve tarihleri incele; ilgini çeken sunucu etkinliklerini takip et.',
+                    'stats' => [
+                        ['label' => 'Listelenen sezon', 'value' => count($seasons)],
+                        ['label' => 'Görünüm filtresi', 'value' => $stateLabel],
+                        ['label' => 'Geçerli sayfa', 'value' => $page],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'KATIL · OYNA · BİRLİKTE GELİŞ',
+                    'title' => 'Topluluk etkinliklerine katıl.',
+                    'intro' => 'Açık sezonları ve gelecek başlangıçları görerek oyun takvimini planla.',
+                    'stats' => [
+                        ['label' => 'Görünen sezon', 'value' => count($seasons)],
+                        ['label' => 'Sezon durumu', 'value' => $stateLabel],
+                        ['label' => 'Sayfa numarası', 'value' => $page],
+                    ],
+                ],
+            ],
+        );
         $body = '<section class="minecraft-server-page minecraft-season-page discovery-page">'
-            . '<header class="surface-head"><div><span class="forum-eyebrow">MINECRAFT</span>'
-            . '<h1>Sunucu Sezonları</h1><p>Topluluk sunucularının dönemsel sezonlarını ve katılım yoğunluğunu takip et.</p></div></header>'
-            . $tabs . '<section class="surface-panel minecraft-season-list">' . $rows . $pagination . '</section></section>';
+            . $hero . $tabs . '<section id="server-seasons" class="surface-panel minecraft-season-list">'
+            . $rows . $pagination . '</section></section>';
 
-        return ProfileHtml::page('Sunucu Sezonları', $body, $basePath, authenticated:$authenticated);
+        return ProfileHtml::page(
+            'Sunucu Sezonları', $body, $basePath, authenticated:$authenticated,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /**
@@ -274,6 +523,8 @@ final class MinecraftServerHtml
         bool $hasMore,
         BasePath $basePath,
         bool $authenticated,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $rows = '';
         foreach ($updates as $update) {
@@ -288,17 +539,58 @@ final class MinecraftServerHtml
         }
 
         $pagination = self::updatePagination($server, $page, $hasMore, $basePath);
+        $serverPath = '/servers/' . rawurlencode($server->serverId->value());
+        $heroActions = '<div class="forum-home-hero-actions"><a class="fx-btn" href="'
+            . self::e($basePath->prepend($serverPath)) . '">' . self::e($server->name) . ' sunucusuna dön</a><a class="fx-btn fx-btn--primary" href="'
+            . self::e($basePath->prepend($serverPath . '/stats')) . '">İstatistikleri gör</a></div>';
+        $hero = ForumCommunityHeroHtml::render(
+            $basePath,
+            'Sunucu güncellemeleri',
+            $server->name . ' için sunucu sahibi veya yetkili ekip tarafından yayınlanan değişiklikleri takip et.',
+            [
+                ['label' => 'Bu sayfadaki güncelleme', 'value' => count($updates)],
+                ['label' => 'Sayfa', 'value' => $page],
+            ],
+            true,
+            $heroActions,
+            [
+                [
+                    'eyebrow' => 'SUNUCU · GÜNCELLEMELER · TOPLULUK',
+                    'title' => 'Sunucu güncellemeleri',
+                    'intro' => $server->name . ' için sunucu sahibi veya yetkili ekip tarafından yayınlanan değişiklikleri takip et.',
+                    'stats' => [
+                        ['label' => 'Bu sayfadaki güncelleme', 'value' => count($updates)],
+                        ['label' => 'Sayfa', 'value' => $page],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'YENİLİKLER · DUYURULAR · BİLGİ',
+                    'title' => 'Sunucudaki son gelişmeleri öğren.',
+                    'intro' => 'Sürüm, etkinlik ve sunucu yönetimi duyurularını tarih sırasıyla incele.',
+                    'stats' => [
+                        ['label' => 'Görünen güncelleme', 'value' => count($updates)],
+                        ['label' => 'Sunucu', 'value' => $server->name],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'TAKİP ET · HAZIRLAN · OYNA',
+                    'title' => 'Bir sonraki değişikliğe hazır ol.',
+                    'intro' => 'Güncel duyuruları takip et ve sunucudaki yenilikleri kaçırma.',
+                    'stats' => [
+                        ['label' => 'Listelenen kayıt', 'value' => count($updates)],
+                        ['label' => 'Geçerli sayfa', 'value' => $page],
+                    ],
+                ],
+            ],
+        );
         $body = '<section class="minecraft-server-page minecraft-update-page discovery-page">'
-            . '<header class="surface-head"><div><a class="surface-back-link" href="'
-            . self::e($basePath->prepend('/servers/' . rawurlencode($server->serverId->value()))) . '">← '
-            . self::e($server->name) . '</a><span class="forum-eyebrow">MINECRAFT · GÜNCELLEMELER</span>'
-            . '<h1>Sunucu Güncellemeleri</h1><p>Sunucu sahibi veya yetkili ekip tarafından yayınlanan güncelleme notları.</p></div>'
-            . '<a class="fx-btn" href="' . self::e($basePath->prepend(
-                '/servers/' . rawurlencode($server->serverId->value()) . '/stats',
-            )) . '">İstatistikler</a></header>'
-            . '<section class="surface-panel minecraft-update-list">' . $rows . $pagination . '</section></section>';
+            . $hero . '<section id="server-updates" class="surface-panel minecraft-update-list">'
+            . $rows . $pagination . '</section></section>';
 
-        return ProfileHtml::page('Güncellemeler · ' . $server->name, $body, $basePath, authenticated:$authenticated);
+        return ProfileHtml::page(
+            'Güncellemeler · ' . $server->name, $body, $basePath, authenticated:$authenticated,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     public static function statistics(
@@ -306,6 +598,8 @@ final class MinecraftServerHtml
         MinecraftServerStatistics $statistics,
         BasePath $basePath,
         bool $authenticated,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $maxVotes = max(1, ...array_values($statistics->dailyVotes));
         $trend = '';
@@ -315,14 +609,56 @@ final class MinecraftServerHtml
                 . $votes . '</meter><strong>' . $votes . '</strong></li>';
         }
 
+        $serverPath = '/servers/' . rawurlencode($server->serverId->value());
+        $heroActions = '<div class="forum-home-hero-actions"><a class="fx-btn" href="'
+            . self::e($basePath->prepend($serverPath)) . '">' . self::e($server->name) . ' sunucusuna dön</a><a class="fx-btn fx-btn--primary" href="'
+            . self::e($basePath->prepend($serverPath . '/updates')) . '">Güncellemeleri gör</a></div>';
+        $hero = ForumCommunityHeroHtml::render(
+            $basePath,
+            'Sunucu istatistikleri',
+            $server->name . ' için oy geçmişini, güncellemeleri ve çevrimiçi durum ölçümlerini incele.',
+            [
+                ['label' => 'Toplam oy', 'value' => $statistics->totalVotes],
+                ['label' => 'Son 30 gün', 'value' => $statistics->votesLast30Days],
+                ['label' => 'Yayınlanan güncelleme', 'value' => $statistics->publishedUpdates],
+            ],
+            true,
+            $heroActions,
+            [
+                [
+                    'eyebrow' => 'SUNUCU · İSTATİSTİK · TOPLULUK',
+                    'title' => 'Sunucu istatistikleri',
+                    'intro' => $server->name . ' için oy geçmişini, güncellemeleri ve çevrimiçi durum ölçümlerini incele.',
+                    'stats' => [
+                        ['label' => 'Toplam oy', 'value' => $statistics->totalVotes],
+                        ['label' => 'Son 30 gün', 'value' => $statistics->votesLast30Days],
+                        ['label' => 'Yayınlanan güncelleme', 'value' => $statistics->publishedUpdates],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'OY · AKTİFLİK · DURUM',
+                    'title' => 'Topluluğun sunucuya ilgisini gör.',
+                    'intro' => 'Oy hareketlerini, oyuncu durumunu ve son güncellemeleri bir arada takip et.',
+                    'stats' => [
+                        ['label' => 'Toplam destek oyu', 'value' => $statistics->totalVotes],
+                        ['label' => 'Aylık oy', 'value' => $statistics->votesLast30Days],
+                        ['label' => 'Güncelleme', 'value' => $statistics->publishedUpdates],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'KEŞFET · DESTEKLE · TAKİP ET',
+                    'title' => 'Sunucu topluluğunu yakından tanı.',
+                    'intro' => 'Sunucunun güncel durumunu ve zaman içindeki destek hareketini incele.',
+                    'stats' => [
+                        ['label' => 'Biriken oy', 'value' => $statistics->totalVotes],
+                        ['label' => 'Son ayın oyu', 'value' => $statistics->votesLast30Days],
+                        ['label' => 'Yayımlanan yenilik', 'value' => $statistics->publishedUpdates],
+                    ],
+                ],
+            ],
+        );
         $body = '<section class="minecraft-server-page minecraft-statistics-page discovery-page">'
-            . '<header class="surface-head"><div><a class="surface-back-link" href="'
-            . self::e($basePath->prepend('/servers/' . rawurlencode($server->serverId->value()))) . '">← '
-            . self::e($server->name) . '</a><span class="forum-eyebrow">MINECRAFT · İSTATİSTİK</span>'
-            . '<h1>Sunucu İstatistikleri</h1><p>Oy geçmişi ve mevcut durum kaydından hesaplanan gerçek sunucu ölçümleri.</p></div>'
-            . '<a class="fx-btn" href="' . self::e($basePath->prepend(
-                '/servers/' . rawurlencode($server->serverId->value()) . '/updates',
-            )) . '">Güncellemeler</a></header>'
+            . $hero
             . '<section class="minecraft-stat-grid">'
             . self::statCard('Toplam oy', (string) $statistics->totalVotes)
             . self::statCard('Son 30 gün', (string) $statistics->votesLast30Days)
@@ -336,7 +672,10 @@ final class MinecraftServerHtml
             . '<span>Son oy: ' . self::e($statistics->lastVoteAt?->format('d.m.Y H:i') ?? '—') . '</span></header>'
             . '<ol>' . $trend . '</ol></section></section>';
 
-        return ProfileHtml::page('İstatistikler · ' . $server->name, $body, $basePath, authenticated:$authenticated);
+        return ProfileHtml::page(
+            'İstatistikler · ' . $server->name, $body, $basePath, authenticated:$authenticated,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /**
@@ -349,36 +688,72 @@ final class MinecraftServerHtml
         array $claims,
         array $claimantNames,
         BasePath $basePath,
+        string $csrf,
+        bool $canCreate,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $rows = '';
+        $published = 0;
+        $pending = 0;
+        $online = 0;
         foreach ($servers as $server) {
+            $published += $server->listingState === 'published' ? 1 : 0;
+            $pending += $server->verificationState === 'pending' ? 1 : 0;
+            $online += $server->reachability === 'online' ? 1 : 0;
+            $id = rawurlencode($server->serverId->value());
             $href = self::e($basePath->prepend(
-                '/servers/' . rawurlencode($server->serverId->value()) . '/edit',
+                '/servers/' . $id . '/edit',
             ));
-            $rows .= '<article class="minecraft-manage-row"><div><strong>' . self::e($server->name)
-                . '</strong><span>' . self::e($server->address()) . '</span></div><div class="minecraft-manage-row-meta">'
-                . '<span>' . self::e(self::listingStateLabel($server->listingState)) . '</span>'
-                . '<span>' . ($server->ownerUserId === null ? 'Sahipsiz' : 'Sahipli') . '</span>'
+            // Draft and pending listings are intentionally excluded from the
+            // public detail route. Keep their title link inside management so
+            // owners never land on a 404 from their own server dashboard.
+            $primaryHref = self::e($basePath->prepend(
+                $server->listingState === 'published' ? '/servers/' . $id : '/servers/' . $id . '/edit',
+            ));
+            $statsHref = self::e($basePath->prepend('/servers/' . $id . '/stats'));
+            $rows .= '<article class="minecraft-myservers-row"><div class="minecraft-myservers-identity">'
+                . '<span class="minecraft-myservers-icon" aria-hidden="true">' . self::e(strtoupper(substr($server->edition, 0, 2))) . '</span>'
+                . '<div><a href="' . $primaryHref . '"><strong>' . self::e($server->name) . '</strong></a>'
+                . '<span>' . self::e($server->address()) . '</span></div></div>'
+                . '<div class="minecraft-myservers-meta"><span class="minecraft-myservers-state">'
+                . self::e(self::listingStateLabel($server->listingState)) . '</span><span>'
+                . self::e($server->verificationState === 'verified' ? 'Doğrulanmış' : ($server->verificationState === 'pending' ? 'Doğrulama bekliyor' : 'Doğrulanmamış'))
+                . '</span><span>' . self::e(self::players($server)) . ' oyuncu</span><span>'
+                . self::e($server->versionLabel !== '' ? $server->versionLabel : 'Sürüm belirtilmedi') . '</span>'
+                . '<a class="fx-btn fx-btn--quiet" href="' . $statsHref . '">İstatistikler</a>'
                 . '<a class="fx-btn" href="' . $href . '">Yönet</a></div></article>';
         }
         if ($rows === '') {
             $rows = '<div class="surface-empty"><strong>Yönetilebilir sunucu yok.</strong>'
-                . '<span>Hesabına bağlı veya yetkin dahilindeki sunucular burada görünür.</span></div>';
+                . '<span>Hesabına bağlı veya yönetme yetkin bulunan kayıtlar bu alanda görünür.</span></div>';
         }
 
         $claimRows = self::claimManagementRows($claims, $claimantNames, $basePath, false, '');
-        $body = '<section class="minecraft-server-page minecraft-manage-page discovery-page">'
-            . '<header class="surface-head"><div><span class="forum-eyebrow">MINECRAFT</span>'
-            . '<h1>Sunucu Yönetimi</h1><p>Sahip olduğun veya yetkin bulunan sunucu kayıtlarını tek yerden yönet.</p></div>'
-            . '<a class="fx-btn" href="' . self::e($basePath->prepend('/servers')) . '">Dizine dön</a></header>'
-            . '<section class="surface-panel minecraft-manage-list"><h2>Sunucular</h2>' . $rows . '</section>';
+        $create = $canCreate
+            ? '<details class="surface-panel minecraft-myservers-create"><summary><span><strong>Yeni sunucu ekle</strong><small>Dizin için yeni bir sunucu kaydı oluştur.</small></span><b aria-hidden="true">＋</b></summary>'
+                . self::createForm($csrf, $basePath) . '</details>'
+            : '';
+        $body = '<section class="minecraft-server-page minecraft-manage-page discovery-page minecraft-myservers">'
+            . '<nav class="breadcrumb" aria-label="İçerik yolu"><a href="' . self::e($basePath->prepend('/')) . '">Ana Sayfa</a><span aria-hidden="true">›</span><a href="' . self::e($basePath->prepend('/servers')) . '">Sunucular</a><span aria-hidden="true">›</span><span>Yönetim</span></nav>'
+            . '<header class="server-directory-hero minecraft-myservers-hero"><div class="server-directory-hero-copy"><span class="forum-home-eyebrow">MINECRAFT SUNUCU PANELİ</span>'
+            . '<h1>Sunucularım</h1><p>Sunucu kayıtlarını, görünürlüklerini ve doğrulama durumlarını tek yerden takip et.</p></div>'
+            . '<div class="minecraft-myservers-hero-stats" aria-label="Sunucu özeti">'
+            . '<div><strong>' . count($servers) . '</strong><span>Yönetilen</span></div><div><strong>' . $published . '</strong><span>Yayında</span></div>'
+            . '<div><strong>' . $pending . '</strong><span>Doğrulama bekliyor</span></div><div><strong>' . $online . '</strong><span>Çevrimiçi</span></div></div></header>'
+            . '<div class="minecraft-myservers-layout"><div class="minecraft-myservers-main">'
+            . $create
+            . '<section class="surface-panel minecraft-manage-list"><header><div><h2>Yönetimindeki sunucular</h2><p>Her kayıt için gerçek yayın ve doğrulama durumu gösterilir.</p></div><span>' . count($servers) . ' kayıt</span></header>' . $rows . '</section>';
         if ($claimRows !== '') {
             $body .= '<section class="surface-panel minecraft-claim-review-list"><h2>Bekleyen sahiplik talepleri</h2>'
                 . $claimRows . '</section>';
         }
-        $body .= '</section>';
+        $body .= '</div><aside class="minecraft-myservers-aside"><section class="surface-panel"><h2>Başlangıç rehberi</h2><ol><li>Sunucu bilgilerini güncel tut.</li><li>Yayın durumunu ve doğrulama işaretini kontrol et.</li><li>İstatistikler bölümünden kayıtlı ölçümleri incele.</li></ol></section><section class="surface-panel"><h2>Yardım</h2><p>Sunucunun sana ait olduğunu doğrulamak veya yetki sorununu çözmek için topluluk yöneticileriyle iletişime geç.</p><a href="' . self::e($basePath->prepend('/help')) . '">Yardım merkezine git →</a></section></aside></div></section>';
 
-        return ProfileHtml::page('Sunucu Yönetimi', $body, $basePath, authenticated:true);
+        return ProfileHtml::page(
+            'Sunucu Yönetimi', $body, $basePath, authenticated:true,
+            breadcrumbs:new BreadcrumbTrail([]), viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /**
@@ -398,6 +773,9 @@ final class MinecraftServerHtml
         bool $canManageTeam,
         bool $canManageVoteIntegration,
         bool $canManageOwnership,
+        bool $created = false,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $action = self::e($basePath->prepend(
             '/servers/' . rawurlencode($server->serverId->value()) . '/manage',
@@ -408,9 +786,11 @@ final class MinecraftServerHtml
         $transferAction = self::e($basePath->prepend(
             '/servers/' . rawurlencode($server->serverId->value()) . '/transfer',
         ));
-        $notice = $updated
-            ? '<div class="surface-notice" role="status">Sunucu yönetim değişikliği kaydedildi.</div>'
-            : '';
+        $notice = $created
+            ? '<div class="surface-notice" role="status">Sunucu kaydı oluşturuldu. Taslak olarak kaydedildi; bilgileri tamamlayıp yayınlayabilirsin.</div>'
+            : ($updated
+                ? '<div class="surface-notice" role="status">Sunucu yönetim değişikliği kaydedildi.</div>'
+                : '');
         $stateOptions = self::option('draft', 'Taslak', $server->listingState)
             . self::option('published', 'Yayında', $server->listingState);
         if ($canReviewClaims || $server->listingState === 'suspended') {
@@ -496,7 +876,10 @@ final class MinecraftServerHtml
         }
         $body .= '</section>';
 
-        return ProfileHtml::page('Sunucu Yönetimi · ' . $server->name, $body, $basePath, authenticated:true);
+        return ProfileHtml::page(
+            'Sunucu Yönetimi · ' . $server->name, $body, $basePath, authenticated:true,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /**
@@ -514,12 +897,19 @@ final class MinecraftServerHtml
         bool $authenticated,
         bool $updated,
         bool $canManageVoteIntegration,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $serverBase = '/servers/' . rawurlencode($server->serverId->value());
         $action = self::e($basePath->prepend($serverBase . '/team'));
-        $rows = '<article class="minecraft-team-member is-owner"><div class="minecraft-team-avatar" aria-hidden="true">'
-            . self::e(self::initial($ownerName ?? $server->name)) . '</div><div><div class="minecraft-team-title"><strong>'
-            . self::e($ownerName ?? 'Sahip atanmamış') . '</strong><span>Sunucu sahibi</span></div>'
+        $ownerProfile = $ownerName === null || $ownerName === ''
+            ? self::e($ownerName ?? 'Sahip atanmamış')
+            : '<a data-member-hovercard-trigger data-member-username="' . self::e($ownerName) . '" href="'
+                . self::e(ProfileHtml::memberPath($basePath, $ownerName)) . '">'
+                . self::e($ownerName) . '</a>';
+        $rows = '<article class="minecraft-team-member is-owner">'
+            . self::teamAvatar($ownerName, $ownerName ?? $server->name, $basePath)
+            . '<div><div class="minecraft-team-title"><strong>' . $ownerProfile . '</strong><span>Sunucu sahibi</span></div>'
             . '<p>Sahiplik; ekip rolünden ayrıdır ve yalnız sahiplik yaşam döngüsü üzerinden değişir.</p></div></article>';
 
         foreach ($team as $member) {
@@ -528,7 +918,8 @@ final class MinecraftServerHtml
             $title = $member->publicTitle ?? $roleLabel;
             $profile = $name === 'Hesap kullanılamıyor'
                 ? self::e($name)
-                : '<a href="' . self::e($basePath->prepend('/members/' . rawurlencode($name))) . '">'
+                : '<a data-member-hovercard-trigger data-member-username="' . self::e($name) . '" href="'
+                    . self::e(ProfileHtml::memberPath($basePath, $name)) . '">'
                     . self::e($name) . '</a>';
             $remove = '';
             if ($canManage && $csrf !== null) {
@@ -539,7 +930,7 @@ final class MinecraftServerHtml
                     . '<button class="fx-btn fx-btn--danger" type="submit">Ekipten çıkar</button></form>';
             }
             $rows .= '<article class="minecraft-team-member is-' . self::e($member->roleKey) . '">'
-                . '<div class="minecraft-team-avatar" aria-hidden="true">' . self::e(self::initial($name)) . '</div>'
+                . self::teamAvatar($name === 'Hesap kullanılamıyor' ? null : $name, $name, $basePath)
                 . '<div><div class="minecraft-team-title"><strong>' . $profile . '</strong><span>'
                 . self::e($roleLabel) . '</span></div><p>' . self::e($title) . '</p></div>' . $remove . '</article>';
         }
@@ -576,7 +967,23 @@ final class MinecraftServerHtml
             . $managePanel
             . '<section class="surface-panel minecraft-team-list"><h2>Ekip</h2>' . $rows . '</section></section>';
 
-        return ProfileHtml::page('Ekip · ' . $server->name, $body, $basePath, authenticated:$authenticated);
+        return ProfileHtml::page(
+            'Ekip · ' . $server->name, $body, $basePath, authenticated:$authenticated,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
+    }
+
+    private static function teamAvatar(?string $username, string $fallback, BasePath $basePath): string
+    {
+        $initial = self::e(self::initial($fallback));
+        if ($username === null || $username === '') {
+            return '<span class="minecraft-team-avatar" aria-hidden="true">' . $initial . '</span>';
+        }
+
+        $avatarUrl = self::e(ProfileHtml::memberPath($basePath, $username) . '/avatar');
+        return '<span class="minecraft-team-avatar minecraft-team-avatar--image" aria-hidden="true">'
+            . '<img data-member-avatar-image src="' . $avatarUrl . '" alt="" loading="lazy" decoding="async">'
+            . '<span data-avatar-fallback>' . $initial . '</span></span>';
     }
 
     public static function voteSettings(
@@ -586,6 +993,8 @@ final class MinecraftServerHtml
         BasePath $basePath,
         ?string $oneTimeToken,
         bool $updated,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $serverBase = '/servers/' . rawurlencode($server->serverId->value());
         $action = self::e($basePath->prepend($serverBase . '/vote-settings'));
@@ -640,7 +1049,10 @@ final class MinecraftServerHtml
             . '<p class="surface-help">Token yenilemek eski tokenı anında geçersiz kılar. Token olmadan endpoint etkinleştirilemez.</p>'
             . '</section></section>';
 
-        return ProfileHtml::page('Oy Entegrasyonu · ' . $server->name, $body, $basePath, authenticated:true);
+        return ProfileHtml::page(
+            'Oy Entegrasyonu · ' . $server->name, $body, $basePath, authenticated:true,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /** @param list<MinecraftServerClaim> $claims */
@@ -650,6 +1062,8 @@ final class MinecraftServerHtml
         string $csrf,
         BasePath $basePath,
         bool $submitted,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $action = self::e($basePath->prepend(
             '/servers/' . rawurlencode($server->serverId->value()) . '/verify',
@@ -682,7 +1096,10 @@ final class MinecraftServerHtml
             . '<button class="fx-btn fx-btn--primary" type="submit">Talebi gönder</button></form>'
             . '<section class="surface-panel minecraft-claim-history"><h2>Talep geçmişin</h2>' . $history . '</section></section>';
 
-        return ProfileHtml::page('Sunucu Sahipliği · ' . $server->name, $body, $basePath, authenticated:true);
+        return ProfileHtml::page(
+            'Sunucu Sahipliği · ' . $server->name, $body, $basePath, authenticated:true,
+            viewerId:$viewerId, staffAuthorizer:$staffAuthorizer,
+        );
     }
 
     /** @param list<MinecraftServerUpdate> $updates */
@@ -761,6 +1178,29 @@ final class MinecraftServerHtml
         $extra = $type === 'number' ? ' min="1" max="65535"' : '';
         return '<label><span>' . self::e($label) . '</span><input type="' . self::e($type) . '" name="'
             . self::e($name) . '" maxlength="' . $maxlength . '" value="' . self::e($value) . '"' . $extra . '></label>';
+    }
+
+    private static function createForm(string $csrf, BasePath $basePath): string
+    {
+        $body = '<section class="surface-panel minecraft-create-form"><div class="minecraft-update-management-head">'
+            . '<div><h2>Topluluğuna sunucu ekle</h2><p>Kayıt önce taslak olarak oluşturulur. Yayına almadan önce bilgileri kontrol edebilirsin.</p></div>'
+            . '</div><form action="' . self::e($basePath->prepend('/servers/manage')) . '" method="post">'
+            . '<input type="hidden" name="_csrf" value="' . self::e($csrf) . '">'
+            . '<input type="hidden" name="action" value="create"><div class="minecraft-manage-fields">'
+            . '<label><span>Sunucu adı</span><input name="name" maxlength="120" required autocomplete="organization"></label>'
+            . '<label><span>Sunucu adresi</span><input name="host" maxlength="255" required autocomplete="url" placeholder="play.ornek.net"></label>'
+            . '<label><span>Port</span><input type="number" name="port" min="1" max="65535" value="25565" required inputmode="numeric"></label>'
+            . '<label><span>Edition</span><select name="edition"><option value="java">Java</option><option value="bedrock">Bedrock</option><option value="crossplay">Crossplay</option></select></label>'
+            . '<label><span>Kısa açıklama</span><input name="summary" maxlength="240"></label>'
+            . '<label><span>Sürüm</span><input name="version_label" maxlength="64" placeholder="Örn. 1.21"></label>'
+            . '<label><span>Oyun modu</span><input name="game_mode" maxlength="64" placeholder="Örn. Survival"></label>'
+            . '<label><span>Web sitesi</span><input type="url" name="website_url" maxlength="1000" autocomplete="url"></label>'
+            . '<label><span>Discord davet bağlantısı</span><input type="url" name="discord_url" maxlength="1000" placeholder="https://discord.gg/..."></label>'
+            . '<label class="minecraft-manage-wide"><span>Sunucu hakkında</span><textarea name="description" maxlength="20000" rows="5"></textarea></label>'
+            . '</div><div class="minecraft-manage-actions"><button class="fx-btn" type="button" data-server-connection-test>Bağlantıyı test et</button>'
+            . '<span class="minecraft-connection-result" data-server-connection-result role="status" aria-live="polite"></span>'
+            . '<button class="fx-btn fx-btn--primary" type="submit">Taslak sunucu oluştur</button></div></form></section>';
+        return $body;
     }
 
     private static function option(string $value, string $label, string $current): string
@@ -887,17 +1327,23 @@ final class MinecraftServerHtml
     {
         $href = self::e($basePath->prepend('/servers/' . rawurlencode($server->serverId->value())));
         $statusClass = ' is-' . $server->reachability;
-        $verified = $server->verified() ? '<span class="minecraft-server-verified">Doğrulandı</span>' : '';
-        return '<article class="minecraft-server-row' . $statusClass . '"><a href="' . $href . '">'
-            . '<div class="minecraft-server-identity"><span class="minecraft-server-icon" aria-hidden="true">'
-            . self::e(self::initial($server->name)) . '</span><div><div class="minecraft-server-title"><strong>'
-            . self::e($server->name) . '</strong>' . $verified . '</div><p>' . self::e($server->summary) . '</p>'
-            . '<small>' . self::e($server->address()) . '</small></div></div>'
-            . '<div class="minecraft-server-meta"><span>' . self::e(strtoupper($server->edition)) . '</span><span>'
-            . self::e($server->versionLabel !== '' ? $server->versionLabel : 'Sürüm yok') . '</span><span>'
-            . self::e($server->gameMode !== '' ? $server->gameMode : 'Oyun modu yok') . '</span></div>'
-            . '<div class="minecraft-server-state"><strong>' . self::e(self::players($server)) . '</strong><span>'
-            . self::e(self::statusLabel($server)) . '</span></div></a></article>';
+        $scene = ((int) sprintf('%u', crc32($server->serverId->value()))) % 4;
+        $verified = $server->verified() ? '<span class="server-directory-verified">✓ Doğrulandı</span>' : '';
+        $mode = $server->gameMode !== '' ? $server->gameMode : 'Topluluk';
+        $players = $server->reachability === 'online' ? self::players($server) : '—';
+        return '<article class="server-directory-card' . $statusClass . '"><div class="server-directory-art server-directory-art--'
+            . self::e($server->edition) . ' server-directory-art--scene-' . $scene . '" aria-hidden="true"><span>' . self::e(self::initial($server->name)) . '</span>'
+            . '<small>' . self::e(strtoupper($server->edition)) . '</small></div><div class="server-directory-card-content">'
+            . '<div class="server-directory-card-title"><div><h3><a href="' . $href . '">' . self::e($server->name) . '</a></h3>'
+            . '<p>' . self::e($server->summary !== '' ? $server->summary : 'Topluluk sunucusunu keşfet ve ayrıntılarına göz at.') . '</p></div>'
+            . '<span class="server-directory-status"><i aria-hidden="true"></i>' . self::e(self::statusLabel($server)) . '</span></div>'
+            . '<div class="server-directory-tags-inline"><span>' . self::e($mode) . '</span><span>'
+            . self::e($server->versionLabel !== '' ? $server->versionLabel : 'Sürüm belirtilmedi') . '</span>' . $verified . '</div>'
+            . '<div class="server-directory-card-bottom"><span class="server-directory-address"><small>Sunucu adresi</small><code>'
+            . self::e($server->address()) . '</code></span><div class="server-directory-card-metrics"><span><strong>'
+            . self::e($players) . '</strong><small>Oyuncu</small></span><span><strong>' . self::e(self::statusLabel($server))
+            . '</strong><small>Durum</small></span></div><a class="server-directory-detail-link" href="' . $href . '">Detaylar <span aria-hidden="true">→</span></a></div>'
+            . '</div></article>';
     }
 
     private static function tab(
@@ -905,7 +1351,9 @@ final class MinecraftServerHtml
         ?string $value,
         ?string $active,
         ?string $query,
+        string $sort,
         BasePath $basePath,
+        int $count,
     ): string {
         $params = [];
         if ($value !== null) {
@@ -914,9 +1362,47 @@ final class MinecraftServerHtml
         if ($query !== null) {
             $params['q'] = $query;
         }
+        if ($sort !== 'recommended') {
+            $params['sort'] = $sort;
+        }
         $path = '/servers' . ($params === [] ? '' : '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986));
         $current = $active === $value ? ' aria-current="page"' : '';
-        return '<a href="' . self::e($basePath->prepend($path)) . '"' . $current . '>' . self::e($label) . '</a>';
+        return '<a href="' . self::e($basePath->prepend($path)) . '"' . $current . '><span>' . self::e($label)
+            . '</span><b>' . $count . '</b></a>';
+    }
+
+    private static function sideCategory(
+        string $label,
+        ?string $value,
+        ?string $active,
+        ?string $query,
+        string $sort,
+        BasePath $basePath,
+        int $count,
+        string $icon,
+    ): string {
+        $params = [];
+        if ($value !== null) $params['edition'] = $value;
+        if ($query !== null) $params['q'] = $query;
+        if ($sort !== 'recommended') $params['sort'] = $sort;
+        $url = $basePath->prepend('/servers' . ($params === [] ? '' : '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986)));
+        $iconMarkup = match ($icon) {
+            'java' => '<svg viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4.5 7.8 7.5 4.3 7.5-4.3M12 12.2V21"/></svg>',
+            'bedrock' => '<svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m12 12 8-4.5M12 12v9m0-9L4 7.5"/><path d="m8 5.2 8 4.6"/></svg>',
+            'crossplay' => '<svg viewBox="0 0 24 24"><path d="M5 6h8a3 3 0 0 1 3 3v1M19 18h-8a3 3 0 0 1-3-3v-1"/><path d="m13 7 3 3 3-3M11 17l-3-3-3 3"/><circle cx="18.5" cy="14.5" r="2.5"/><path d="M18.5 13.5v2m-1-1h2"/></svg>',
+            default => '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="6" rx="1.5"/><rect x="3.5" y="14" width="17" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6m-6 10h6"/></svg>',
+        };
+        return '<a href="' . self::e($url) . '"' . ($active === $value ? ' aria-current="page"' : '') . '>'
+            . '<span class="server-directory-category-icon" aria-hidden="true">' . $iconMarkup . '</span>'
+            . '<span>' . self::e($label) . '</span><b>' . $count . '</b></a>';
+    }
+
+    private static function queryPath(string $query, ?string $edition, string $sort, BasePath $basePath): string
+    {
+        $params = ['q' => $query];
+        if ($edition !== null) $params['edition'] = $edition;
+        if ($sort !== 'recommended') $params['sort'] = $sort;
+        return $basePath->prepend('/servers?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986));
     }
 
     private static function pagination(
@@ -924,6 +1410,7 @@ final class MinecraftServerHtml
         bool $hasMore,
         ?string $query,
         ?string $edition,
+        string $sort,
         BasePath $basePath,
     ): string {
         if ($page === 1 && !$hasMore) {
@@ -931,20 +1418,23 @@ final class MinecraftServerHtml
         }
         $html = '<nav class="surface-pagination" aria-label="Sunucu sayfaları">';
         if ($page > 1) {
-            $html .= '<a href="' . self::e(self::pageUrl($page - 1, $query, $edition, $basePath)) . '">← Önceki</a>';
+            $html .= '<a href="' . self::e(self::pageUrl($page - 1, $query, $edition, $sort, $basePath)) . '">← Önceki</a>';
         }
         $html .= '<span aria-current="page">Sayfa ' . $page . '</span>';
         if ($hasMore) {
-            $html .= '<a href="' . self::e(self::pageUrl($page + 1, $query, $edition, $basePath)) . '">Sonraki →</a>';
+            $html .= '<a href="' . self::e(self::pageUrl($page + 1, $query, $edition, $sort, $basePath)) . '">Sonraki →</a>';
         }
         return $html . '</nav>';
     }
 
-    private static function pageUrl(int $page, ?string $query, ?string $edition, BasePath $basePath): string
+    private static function pageUrl(int $page, ?string $query, ?string $edition, string $sort, BasePath $basePath): string
     {
         $params = ['page'=>$page];
         if ($edition !== null) {
             $params['edition'] = $edition;
+        }
+        if ($sort !== 'recommended') {
+            $params['sort'] = $sort;
         }
         if ($query !== null) {
             $params['q'] = $query;

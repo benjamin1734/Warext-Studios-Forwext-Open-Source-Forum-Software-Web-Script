@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Forwext\Core\Profile\Activity;
 
+use DateTimeImmutable;
+
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionGate;
 use Forwext\Core\Domain\Access\Permission\PermissionKey;
@@ -25,7 +27,7 @@ final readonly class ActivityFeedService
      * @param null|list<ActivityFeedType> $types
      * @return list<ActivityFeedEntry>
      */
-    public function feed(EntityId $viewerId, int $limit = 50, int $offset = 0, ?array $types = null): array
+    public function feed(EntityId $viewerId, int $limit = 50, int $offset = 0, ?array $types = null, ?DateTimeImmutable $since = null): array
     {
         if ($limit < 1 || $limit > 100 || $offset < 0 || $offset > 1_000_000) {
             throw new ProfileActivityException('Activity feed pagination is invalid.');
@@ -41,23 +43,34 @@ final readonly class ActivityFeedService
         $ignored = [];
         foreach ($this->social->ignoredUserIds($viewerId) as $id) $ignored[$id->value()] = true;
         $gate = new PermissionGate($this->authorizer, $viewerId);
-        $candidates = $this->feed->candidates(min(300, max($limit, $limit * 4)), $offset, $types);
         $visible = [];
-        foreach ($candidates as $entry) {
-            if ($entry->actorUserId !== null && isset($ignored[$entry->actorUserId->value()])) continue;
-            if ($entry->forumNodeId !== null) {
-                if (!$gate->allows(PermissionKey::fromString('forum.view'), $entry->forumNodeId)) continue;
-            } elseif ($entry->profileOwnerUserId !== null) {
-                if (!$this->profileService->canViewProfile($viewerId, $entry->profileOwnerUserId)) continue;
-                if ($entry->profilePostId !== null) {
-                    $post = $this->profiles->findPost($entry->profilePostId);
-                    if ($post === null || $post->isDeleted() || $post->moderationState !== ProfileActivityModerationState::Visible) continue;
+        $candidateOffset = 0;
+        $visibleOffset = 0;
+        $batchSize = 120;
+        while ($visibleOffset < $offset + $limit && $candidateOffset <= 1_000_000) {
+            $candidates = $this->feed->candidates($batchSize, $candidateOffset, $types, $since);
+            if ($candidates === []) break;
+            foreach ($candidates as $entry) {
+                if ($entry->actorUserId !== null && isset($ignored[$entry->actorUserId->value()])) continue;
+                if ($entry->forumNodeId !== null) {
+                    if (!$gate->allows(PermissionKey::fromString('forum.view'), $entry->forumNodeId)) continue;
+                } elseif ($entry->profileOwnerUserId !== null) {
+                    if (!$this->profileService->canViewProfile($viewerId, $entry->profileOwnerUserId)) continue;
+                    if ($entry->profilePostId !== null) {
+                        $post = $this->profiles->findPost($entry->profilePostId);
+                        if ($post === null || $post->isDeleted() || $post->moderationState !== ProfileActivityModerationState::Visible) continue;
+                    }
+                } elseif ($entry->type === ActivityFeedType::MarketplaceListingCreated) {
+                    if (!$this->authorizer->allows($viewerId, PermissionKey::fromString('marketplace.listing.view'))) continue;
+                } else {
+                    continue;
                 }
-            } else {
-                continue;
+                if ($visibleOffset++ < $offset) continue;
+                $visible[] = $entry;
+                if (count($visible) >= $limit) break;
             }
-            $visible[] = $entry;
-            if (count($visible) >= $limit) break;
+            if (count($visible) >= $limit || count($candidates) < $batchSize) break;
+            $candidateOffset += count($candidates);
         }
         return $visible;
     }

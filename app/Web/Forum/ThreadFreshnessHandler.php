@@ -6,6 +6,7 @@ namespace Forwext\App\Web\Forum;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
@@ -63,10 +64,11 @@ final readonly class ThreadFreshnessHandler implements RequestHandlerInterface
                 . '<form method="post" action="'.ProfileHtml::escape($this->basePath->prepend('/threads/'.$threadId->value().'/freshness')).'">'
                 . '<input type="hidden" name="_csrf" value="'.ProfileHtml::escape($token).'">'
                 . '<button type="submit">Konuyu yenile</button></form></section>';
+            $body = ForumCommunityHeroHtml::render($this->basePath, 'Konular güncel kalsın.', 'İlgi duyduğun tartışmaları takip et ve topluluğa kat.') . $body;
             return Response::html(ProfileHtml::page('Konu güncelliği',$body,$this->basePath,authenticated:true))
                 ->withHeader('Cache-Control','private, no-store');
         } catch (ThreadFreshnessAccessDeniedException) {
-            return Response::text('Permission denied.',403)->withHeader('Cache-Control','no-store');
+            return StaffAccessDeniedResponse::create($this->basePath, false, '/threads/' . $threadId->value());
         } catch (ThreadFreshnessException|InvalidArgumentException) {
             return Response::text('Thread freshness is unavailable.',404)->withHeader('Cache-Control','no-store');
         }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\Core\Seo\Discovery;
 
 use InvalidArgumentException;
+use Throwable;
 
 final readonly class PublicDiscoveryService
 {
@@ -27,15 +28,19 @@ final readonly class PublicDiscoveryService
             if ($remaining < 1) {
                 break;
             }
-            foreach ($source->sitemapEntries($remaining) as $entry) {
-                if (isset($seen[$entry->path])) {
-                    continue;
+            try {
+                foreach ($source->sitemapEntries($remaining) as $entry) {
+                    if (isset($seen[$entry->path])) {
+                        continue;
+                    }
+                    $seen[$entry->path] = true;
+                    $result[] = $entry;
+                    if (count($result) >= $limit) {
+                        break 2;
+                    }
                 }
-                $seen[$entry->path] = true;
-                $result[] = $entry;
-                if (count($result) >= $limit) {
-                    break 2;
-                }
+            } catch (Throwable $failure) {
+                error_log('Forwext sitemap discovery source unavailable (' . $failure::class . ').');
             }
         }
 
@@ -52,12 +57,16 @@ final readonly class PublicDiscoveryService
         $result = [];
         $seen = [];
         foreach ($this->sources as $source) {
-            foreach ($source->feedEntries($limit) as $entry) {
-                if (isset($seen[$entry->path])) {
-                    continue;
+            try {
+                foreach ($source->feedEntries($limit) as $entry) {
+                    if (isset($seen[$entry->path])) {
+                        continue;
+                    }
+                    $seen[$entry->path] = true;
+                    $result[] = $entry;
                 }
-                $seen[$entry->path] = true;
-                $result[] = $entry;
+            } catch (Throwable $failure) {
+                error_log('Forwext public feed discovery source unavailable (' . $failure::class . ').');
             }
         }
 

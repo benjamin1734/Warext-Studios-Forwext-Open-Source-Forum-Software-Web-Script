@@ -47,8 +47,13 @@ final readonly class AbuseWorkspaceSource implements ModerationWorkspaceSource
         );
     }
 
-    private function canView(): bool
+    public function isVisible(): bool
     {
         return $this->gate->allows(PermissionKey::fromString('moderation.abuse.view'));
+    }
+
+    private function canView(): bool
+    {
+        return $this->isVisible();
     }
 }

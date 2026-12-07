@@ -11,6 +11,7 @@ use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Domain\User\UserStatus;
 use Forwext\Core\Domain\User\Username;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -21,9 +22,11 @@ use Forwext\Core\Portfolio\PortfolioService;
 use Forwext\Core\Profile\Music\ProfileMusicService;
 use Forwext\Core\Profile\Music\ProfileMusicSourceType;
 use Forwext\Core\Profile\ProfileAccessPolicy;
+use Forwext\Core\Profile\ProfileDirectoryReader;
 use Forwext\Core\Profile\ProfileException;
 use Forwext\Core\Profile\ProfileService;
 use Forwext\Core\Profile\ProfileTab;
+use Forwext\Core\Profile\ProfileTabVisibilityPolicy;
 use Forwext\Core\Profile\SocialLink;
 use Forwext\Core\Profile\UserProfile;
 use Forwext\Core\Routing\BasePath;
@@ -61,6 +64,9 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
         private ?MarketplaceService $marketplace = null,
         private ?SocialInteractionRepository $relationships = null,
         private ?ProfileActivityWallRenderer $activityWall = null,
+        private ?ProfileDirectoryReader $directory = null,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
+        private ?ProfileRecentActivityRenderer $recentActivity = null,
     ) {
     }
 
@@ -90,19 +96,47 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
             $profile->mediaVisibility,
             $viewerId,
         );
-        $avatar = $canSeeMedia && $profile->avatarPath !== null
-            ? '<img class="avatar" src="' . ProfileHtml::escape($memberPath . '/avatar') . '" alt="">'
-            : '<span class="avatar" aria-hidden="true">' . ProfileHtml::initial($displayName) . '</span>';
+        // Let the avatar endpoint apply the current visibility rule. A stale
+        // profile projection must not suppress a valid avatar request.
+        $avatar = '<span class="profile-avatar-frame"><img class="avatar" data-member-avatar-image src="'
+            . ProfileHtml::escape($memberPath . '/avatar') . '" alt="" loading="eager" decoding="async">'
+            . '<span class="avatar profile-avatar-fallback" data-avatar-fallback aria-hidden="true">'
+            . ProfileHtml::initial($displayName) . '</span></span>';
+        $avatar = '<a class="profile-avatar-link" href="' . ProfileHtml::escape($memberPath)
+            . '" aria-label="' . ProfileHtml::escape($displayName) . ' profil kartını aç">' . $avatar . '</a>';
         $banner = $canSeeMedia && $profile->bannerPath !== null
             ? '<img class="banner" src="' . ProfileHtml::escape($memberPath . '/banner') . '" alt="">'
             : '<div class="banner" aria-hidden="true"></div>';
 
         $visibleTabs = $this->visibleSupportedTabs($profile, $viewerId);
-        $activityWall = $viewerId !== null && $this->activityWall !== null
+        $accountSummary = $this->directory?->accountSummary($user->id()) ?? [
+            'post_count' => 0,
+            'thread_count' => 0,
+            'follower_count' => 0,
+            'following_count' => 0,
+            'reaction_count' => 0,
+            'reaction_score' => 0,
+            'trophy_count' => 0,
+        ];
+        $activityTab = null;
+        foreach ($profile->tabs as $tab) {
+            if ($tab->key === 'activity') {
+                $activityTab = $tab;
+                break;
+            }
+        }
+        $canViewActivityTab = $activityTab instanceof ProfileTab
+            && ProfileTabVisibilityPolicy::allows($profile, $activityTab, $viewerId, $this->accessPolicy);
+        $activityWall = $viewerId !== null && $canViewActivityTab && $this->activityWall !== null
             ? $this->activityWall->render($viewerId, $profile->userId)
             : '';
+        $recentActivity = $viewerId !== null && $this->recentActivity !== null
+            ? $this->recentActivity->render($viewerId, $profile->userId, $displayName)
+            : '';
         $tabNav = '';
+        $tabKeys = [];
         foreach ($visibleTabs as $tab) {
+            $tabKeys[] = $tab->key;
             $label = match ($tab->key) {
                 'overview' => 'Genel Bakış',
                 'portfolio' => 'Portfolyo',
@@ -110,64 +144,125 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
                 'marketplace' => 'Marketplace',
                 default => 'Hakkımda',
             };
-            $tabNav .= '<a href="#' . ProfileHtml::escape($tab->key) . '" aria-controls="'
-                . ProfileHtml::escape($tab->key) . '">' . $label . '</a>';
+            $panelId = 'profile-panel-' . $tab->key;
+            $tabNav .= '<a id="profile-tab-' . ProfileHtml::escape($tab->key) . '" href="#' . ProfileHtml::escape($panelId) . '" data-profile-tab="'
+                . ProfileHtml::escape($tab->key) . '" aria-controls="' . ProfileHtml::escape($panelId) . '">'
+                . $label . '</a>';
         }
         if ($activityWall !== '') {
-            $tabNav .= '<a href="#activity" aria-controls="activity">Profil Akışı</a>';
+            $tabKeys[] = 'activity';
+            $tabNav .= '<a id="profile-tab-activity" href="#profile-panel-activity" data-profile-tab="activity" '
+                . 'aria-controls="profile-panel-activity">Profil Akışı</a>';
+        }
+        if ($viewerId !== null) {
+            $tabNav .= '<a class="profile-route-tab" href="' . ProfileHtml::escape($memberPath . '/content/threads') . '">Konular</a>'
+                . '<a class="profile-route-tab" href="' . ProfileHtml::escape($memberPath . '/content/posts') . '">Mesajlar</a>';
         }
         $tabNav = $tabNav === ''
             ? ''
             : '<nav class="tabs profile-tabs" aria-label="Profil sekmeleri">' . $tabNav . '</nav>';
 
-        $sections = '';
+        $sectionContents = [];
         foreach ($visibleTabs as $tab) {
             if ($tab->key === 'overview') {
-                $sections .= $this->overviewSection(
+                $sectionContents[$tab->key] = $this->overviewSection(
                     $profile,
                     $viewerId,
-                    $user->createdAt()->format('Y-m-d'),
-                    count($visibleTabs),
                 );
             } elseif ($tab->key === 'portfolio') {
-                $sections .= $this->portfolioSection($profile, $viewerId);
+                $sectionContents[$tab->key] = $this->portfolioSection($profile, $viewerId);
             } elseif ($tab->key === 'achievements') {
-                $sections .= $this->trophySection($profile->userId, $viewerId);
+                $sectionContents[$tab->key] = $this->trophySection($profile->userId, $viewerId);
             } elseif ($tab->key === 'marketplace') {
-                $sections .= $this->marketplaceSection($profile->userId, $viewerId);
+                $sectionContents[$tab->key] = $this->marketplaceSection($profile->userId, $viewerId);
             } elseif ($tab->key === 'about') {
-                $sections .= $this->aboutSection($profile, $viewerId);
+                $sectionContents[$tab->key] = $this->aboutSection($profile, $viewerId);
             }
+        }
+        if ($activityWall !== '') {
+            $sectionContents['activity'] = $activityWall;
+        }
+        if (isset($sectionContents['overview'])) {
+            $sectionContents['overview'] .= $recentActivity;
+        }
+        $sections = '';
+        foreach ($tabKeys as $tabKey) {
+            $panelContent = $sectionContents[$tabKey] ?? '';
+            if ($panelContent === '') {
+                continue;
+            }
+            $panelId = 'profile-panel-' . $tabKey;
+            $sections .= '<section class="profile-tab-panel" id="' . ProfileHtml::escape($panelId)
+                . '" data-profile-panel="' . ProfileHtml::escape($tabKey) . '" aria-labelledby="profile-tab-'
+                . ProfileHtml::escape($tabKey) . '">' . $panelContent . '</section>';
         }
         if ($sections === '') {
             $sections = '<div class="empty">Bu profil için görüntülenebilir bölüm bulunmuyor.</div>';
         }
 
         $safeName = ProfileHtml::escape($displayName);
+        $roleBanners = $this->profileRoleBanners(
+            $this->directory?->memberProfileRoleBanners($user->id()) ?? [],
+        );
         $profileSettings = $this->accessPolicy->canEdit($user->id(), $viewerId)
-            ? '<div class="profile-settings-actions"><a class="profile-settings-link" href="'
+            ? '<div class="profile-settings-actions"><a class="profile-settings-link profile-avatar-upload-link" href="' . ProfileHtml::escape($this->basePath->prepend('/account/profile')) . '">' . ($profile->avatarPath === null ? 'Profil fotoğrafı ekle' : 'Profil fotoğrafını değiştir') . '</a><a class="profile-settings-link" href="'
                 . ProfileHtml::escape($this->basePath->prepend('/account/profile'))
                 . '">Profil ve gizlilik</a><a class="profile-settings-link" href="'
                 . ProfileHtml::escape($this->basePath->prepend('/account/profile-url'))
                 . '">Özel profil URL’si</a></div>'
             : '';
-        $forumContentLinks = $viewerId === null ? '' : '<nav class="profile-forum-content-actions" aria-label="Üye içeriği">'
-            . '<a class="fx-btn" href="' . ProfileHtml::escape($memberPath . '/content/threads') . '">Konuları</a>'
-            . '<a class="fx-btn" href="' . ProfileHtml::escape($memberPath . '/content/posts') . '">Mesajları</a>'
-            . '</nav>';
-        $relationshipControls = $this->relationshipControls($viewerId, $user->id());
-        $profileHeadActions = $forumContentLinks === '' && $relationshipControls === ''
+        $directMessageAction = $viewerId !== null && !$viewerId->equals($user->id())
+            ? '<a class="fx-btn fx-btn--primary profile-message-action" href="'
+                . ProfileHtml::escape($this->basePath->prepend(
+                    '/account/conversations?to=' . rawurlencode($displayName) . '#new-conversation',
+                )) . '">Mesaj Gönder</a>'
+            : '';
+        $relationshipControls = $this->relationshipControls($viewerId, $user->id(), $directMessageAction);
+        if ($relationshipControls === '') {
+            $relationshipControls = $directMessageAction;
+        }
+        $profileHeadActions = $relationshipControls === ''
             ? ''
-            : '<div class="profile-head-actions">' . $forumContentLinks . $relationshipControls . '</div>';
+            : '<div class="profile-head-actions">' . $relationshipControls . '</div>';
         $music = $this->musicPlayer($user->id(), $viewerId, $now, $memberPath);
+        $profileMetricRows = [
+            ['Mesajlar', max(0, (int) ($accountSummary['post_count'] ?? 0))],
+            ['Konular', max(0, (int) ($accountSummary['thread_count'] ?? 0))],
+            ['Takipçiler', max(0, (int) ($accountSummary['follower_count'] ?? 0))],
+            ['Takip edilen', max(0, (int) ($accountSummary['following_count'] ?? 0))],
+            ['Tepkiler', max(0, (int) ($accountSummary['reaction_count'] ?? 0))],
+            ['Puan', max(0, (int) ($accountSummary['reaction_score'] ?? 0))],
+            ['Madalyalar', max(0, (int) ($accountSummary['trophy_count'] ?? 0))],
+        ];
+        $profileHeroStats = '<dl class="profile-hero-stats" aria-label="Profil istatistikleri">';
+        foreach ($profileMetricRows as [$label, $value]) {
+            $profileHeroStats .= '<div><dt>' . ProfileHtml::escape($label) . '</dt><dd>'
+                . number_format($value, 0, ',', '.') . '</dd></div>';
+        }
+        $profileHeroStats .= '</dl>';
+        $socialRail = $this->socialLinks($profile, $viewerId);
+        $profileAside = '';
+        $achievementPreview = in_array('achievements', $tabKeys, true)
+            ? $this->trophyPreview($profile->userId)
+            : '';
+        if ($socialRail !== '' || $achievementPreview !== '') {
+            $profileAside = '<aside class="profile-side-rail" aria-label="Üye bilgileri">';
+            if ($socialRail !== '') {
+                $profileAside .= '<section class="profile-side-card"><header><h2>Bağlantılar</h2></header>'
+                    . '<div class="profile-side-links">' . $socialRail . '</div></section>';
+            }
+            $profileAside .= $achievementPreview . '</aside>';
+        }
         $body = '<article class="profile profile-reference-shell" data-forwext-background-scope="profile" data-forwext-background-id="'
             . ProfileHtml::escape($profile->userId->value()) . '">' . $banner
             . '<div class="profilebody"><div class="profilehead">'
-            . $avatar . '<div class="identity profile-identity"><h1>' . $safeName
-            . '</h1><div class="profile-identity-meta"><span>Forwext üyesi</span><span>Katılım · '
+            . $avatar . '<div class="identity profile-identity"><h1><a class="profile-name-hovercard" href="'
+            . ProfileHtml::escape($memberPath) . '">' . $safeName . '</a></h1>' . $roleBanners . '<div class="profile-identity-meta"><span>Forwext üyesi</span><span>Katılım · '
             . ProfileHtml::escape($user->createdAt()->format('d.m.Y')) . '</span></div>' . $profileSettings . '</div>'
             . $profileHeadActions . '</div>'
-            . $music . $tabNav . '<div class="profile-content">' . $activityWall . $sections . '</div>'
+            . $music . $profileHeroStats . $tabNav . '<div class="profile-content profile-content-grid'
+            . ($profileAside === '' ? ' profile-content-grid--single' : '') . '"><div class="profile-main-column">'
+            . $sections . '</div>' . $profileAside . '</div>'
             . '</div></article>';
 
         return Response::html(ProfileHtml::page(
@@ -176,7 +271,8 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
             $this->basePath,
             authenticated: $viewerId !== null,
             viewerId: $viewerId?->value(),
-        ));
+            staffAuthorizer: $this->staffAuthorizer,
+        ))->withHeader('Cache-Control', $viewerId === null ? 'public, max-age=30' : 'private, no-store');
     }
 
     private function routeUsername(Request $request): ?Username
@@ -194,14 +290,22 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
         }
     }
 
+    /** @param list<array{name:string,kind:string,banner_text:?string,text_color:?string,banner_color:?string,gradient_from:?string,gradient_to:?string,gradient_angle:int,icon:?string,pattern:string,animation:string,show_mobile:bool}> $roles */
+    private function profileRoleBanners(array $roles): string
+    {
+        return ProfileRoleBannerHtml::render($roles, $this->basePath);
+    }
+
     /** @return list<ProfileTab> */
     private function visibleSupportedTabs(UserProfile $profile, ?EntityId $viewerId): array
     {
         $tabs = array_values(array_filter(
             $profile->tabs,
-            fn (ProfileTab $tab): bool => $tab->enabled
-                && in_array($tab->key, ['overview', 'portfolio', 'achievements', 'marketplace', 'about'], true)
-                && $this->accessPolicy->canViewSection($profile, $tab->visibility, $viewerId),
+            fn (ProfileTab $tab): bool => in_array(
+                $tab->key,
+                ['overview', 'portfolio', 'achievements', 'marketplace', 'about'],
+                true,
+            ) && ProfileTabVisibilityPolicy::allows($profile, $tab, $viewerId, $this->accessPolicy),
         ));
         usort(
             $tabs,
@@ -213,21 +317,25 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
     private function overviewSection(
         UserProfile $profile,
         ?EntityId $viewerId,
-        string $joined,
-        int $visibleSectionCount,
     ): string {
-        $safeJoined = ProfileHtml::escape($joined);
-        $content = '<dl class="profile-overview-facts">'
-            . '<div><dt>Katılım tarihi</dt><dd><time datetime="' . $safeJoined . '">' . $safeJoined . '</time></dd></div>'
-            . '<div><dt>Görüntülenebilir bölümler</dt><dd>' . $visibleSectionCount . '</dd></div>'
-            . '</dl>';
+        $content = '';
+        if ($this->accessPolicy->canViewSection($profile, $profile->aboutVisibility, $viewerId)
+            && $profile->about !== '') {
+            $content .= '<div class="profile-overview-about">' . ProfileHtml::escape($profile->about) . '</div>';
+        }
 
-        if ($this->accessPolicy->canViewSection($profile, $profile->socialVisibility, $viewerId)) {
-            $links = $this->socialLinks($profile, $viewerId);
-            if ($links !== '') {
-                $content .= '<div class="profile-subsection"><h3>Sosyal bağlantılar</h3><div class="social">'
-                    . $links . '</div></div>';
-            }
+        $facts = '';
+        if ($profile->location !== '' && $this->accessPolicy->canViewSection($profile, $profile->locationVisibility, $viewerId)) {
+            $facts .= '<div><dt>Konum</dt><dd>' . ProfileHtml::escape($profile->location) . '</dd></div>';
+        }
+        if ($profile->interests !== '' && $this->accessPolicy->canViewSection($profile, $profile->interestsVisibility, $viewerId)) {
+            $facts .= '<div><dt>İlgi alanları</dt><dd>' . ProfileHtml::escape($profile->interests) . '</dd></div>';
+        }
+        if ($facts !== '') {
+            $content .= '<dl class="profile-overview-facts">' . $facts . '</dl>';
+        }
+        if ($content === '') {
+            $content = '<p class="profile-overview-empty">Bu üye henüz profil bilgisi paylaşmamış.</p>';
         }
 
         return '<section class="profile-section" id="overview"><header><h2>Genel Bakış</h2></header>'
@@ -251,7 +359,7 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
             $href = $this->basePath->prepend('/portfolio/' . rawurlencode($project->projectId->value()));
             $content .= '<article class="profile-content-row"><div class="profile-content-kicker">'
                 . ProfileHtml::escape($project->categoryKey)
-                . ($project->featured ? ' · Öne Çıkan' : '')
+                . ($project->featured ? ' · ' . (SiteLanguage::currentFromGlobals() === 'en' ? 'Featured' : 'Öne Çıkan') : '')
                 . '</div><h3><a href="' . ProfileHtml::escape($href) . '">'
                 . ProfileHtml::escape($project->title) . '</a></h3>'
                 . ($project->summary === '' ? '' : '<p>' . ProfileHtml::escape($project->summary) . '</p>')
@@ -267,13 +375,17 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
 
     private function trophySection(EntityId $userId, ?EntityId $viewerId): string
     {
-        if($this->trophies===null||$viewerId===null)return '';
+        if($this->trophies===null)return '';
 
         try{
-            $awards=$this->trophies->profileAwards($viewerId,$userId,50);
-            $history=$this->trophies->profileHistory($viewerId,$userId,20);
+            $awards=$this->trophies->publicProfileAwards($userId,50);
         }catch(PermissionDeniedException|InvalidArgumentException){
             return '';
+        }
+        $history=[];
+        if($viewerId!==null){
+            try{$history=$this->trophies->profileHistory($viewerId,$userId,20);}
+            catch(PermissionDeniedException|InvalidArgumentException){}
         }
 
         $cards='';
@@ -305,6 +417,37 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
 
         return '<section class="profile-section" id="achievements"><header><h2>Kupa, Rozet ve Başarımlar</h2></header>'
             .'<div class="profile-section-body"><div class="trophy-grid">'.$cards.'</div>'.$timeline.'</div></section>';
+    }
+
+    private function trophyPreview(EntityId $userId): string
+    {
+        if ($this->trophies === null) {
+            return '';
+        }
+        try {
+            $awards = $this->trophies->publicProfileAwards($userId, 6);
+        } catch (InvalidArgumentException) {
+            return '';
+        }
+        if ($awards === []) {
+            return '';
+        }
+
+        $items = '';
+        foreach ($awards as $item) {
+            $definition = $item['definition'];
+            $grant = $item['grant'];
+            $icon = $definition->iconPath === null
+                ? '<span class="profile-badge-preview-icon" aria-hidden="true">✦</span>'
+                : '<img class="profile-badge-preview-icon" loading="lazy" decoding="async" src="'
+                    . ProfileHtml::escape($this->basePath->prepend($definition->iconPath)) . '" alt="">';
+            $items .= '<a class="profile-badge-preview-item" href="#profile-panel-achievements">' . $icon
+                . '<span><strong>' . ProfileHtml::escape($definition->name) . '</strong><small>'
+                . ProfileHtml::escape($grant->awardedAt->format('d.m.Y')) . '</small></span></a>';
+        }
+        return '<section class="profile-side-card profile-badge-preview"><header><h2>Rozetler</h2>'
+            . '<a href="#profile-panel-achievements">Tümünü gör <span aria-hidden="true">→</span></a></header>'
+            . '<div class="profile-badge-preview-grid">' . $items . '</div></section>';
     }
 
     private function marketplaceSection(EntityId $userId,?EntityId $viewerId):string
@@ -342,9 +485,13 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
         $about = $profile->about === ''
             ? '<span class="muted">Henüz bir hakkımda metni eklenmemiş.</span>'
             : ProfileHtml::escape($profile->about);
+        $signature = $profile->signature === ''
+            ? ''
+            : '<div class="profile-signature"><span class="profile-signature-label">İmza</span>'
+                . ProfileHtml::escape($profile->signature) . '</div>';
 
         return '<section class="profile-section" id="about"><header><h2>Hakkımda</h2></header>'
-            . '<div class="profile-section-body"><div class="about">' . $about . '</div></div></section>';
+            . '<div class="profile-section-body"><div class="about">' . $about . '</div>' . $signature . '</div></section>';
     }
 
     private function socialLinks(UserProfile $profile, ?EntityId $viewerId): string
@@ -364,7 +511,11 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
         return $links;
     }
 
-    private function relationshipControls(?EntityId $viewerId, EntityId $profileUserId): string
+    private function relationshipControls(
+        ?EntityId $viewerId,
+        EntityId $profileUserId,
+        string $directMessageAction = '',
+    ): string
     {
         if ($viewerId === null || $this->relationships === null || $viewerId->value() === $profileUserId->value()) {
             return '';
@@ -381,6 +532,7 @@ final readonly class ProfileViewHandler implements RequestHandlerInterface
             . ProfileHtml::escape($profileUserId->value()) . '" data-following="' . ($following ? '1' : '0')
             . '" data-ignoring="' . ($ignoring ? '1' : '0') . '">'
             . '<button class="fx-btn" type="button" data-follow-toggle></button>'
+            . $directMessageAction
             . '<button class="fx-btn" type="button" data-ignore-toggle></button>'
             . '<span class="relationship-status" data-relationship-status role="status" aria-live="polite"></span>'
             . '</div>';

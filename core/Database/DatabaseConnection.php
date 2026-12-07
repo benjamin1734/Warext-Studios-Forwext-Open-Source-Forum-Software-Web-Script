@@ -114,12 +114,13 @@ final class DatabaseConnection implements TransactionalQueryExecutor
         }
 
         try {
-            $statement = $this->pdo->prepare($query->sql);
+            [$sql, $parameters] = $this->expandRepeatedParameters($query->sql, $query->parameters);
+            $statement = $this->pdo->prepare($sql);
             if (!$statement instanceof PDOStatement) {
                 throw new DatabaseException('Unable to prepare database statement.');
             }
 
-            foreach ($query->parameters as $name => $value) {
+            foreach ($parameters as $name => $value) {
                 $parameter = ':' . $name;
                 if ($value === null) {
                     $statement->bindValue($parameter, null, PDO::PARAM_NULL);
@@ -137,6 +138,74 @@ final class DatabaseConnection implements TransactionalQueryExecutor
         } catch (PDOException $exception) {
             throw new DatabaseException('Database query execution failed.', previous: $exception);
         }
+    }
+
+    /**
+     * MySQL PDO native prepares do not permit the same named placeholder to
+     * appear more than once. Expand repeated names into unique placeholders
+     * while preserving the original query semantics.
+     *
+     * @param array<string, string|int|float|bool|null> $parameters
+     * @return array{0:string,1:array<string, string|int|float|bool|null>}
+     */
+    private function expandRepeatedParameters(string $sql, array $parameters): array
+    {
+        $counts = [];
+        $expanded = [];
+        $length = strlen($sql);
+        $out = '';
+        $quote = null;
+
+        for ($i = 0; $i < $length; $i++) {
+            $char = $sql[$i];
+            if ($quote !== null) {
+                $out .= $char;
+                if ($char === $quote) {
+                    if ($i + 1 < $length && $sql[$i + 1] === $quote) {
+                        $out .= $sql[++$i];
+                    } else {
+                        $quote = null;
+                    }
+                } elseif ($char === '\\' && $quote !== '`' && $i + 1 < $length) {
+                    $out .= $sql[++$i];
+                }
+                continue;
+            }
+            if ($char === "'" || $char === '"' || $char === '`') {
+                $quote = $char;
+                $out .= $char;
+                continue;
+            }
+            if ($char !== ':' || ($i > 0 && $sql[$i - 1] === ':')
+                || $i + 1 >= $length || preg_match('/[A-Za-z_]/', $sql[$i + 1]) !== 1) {
+                $out .= $char;
+                continue;
+            }
+
+            $start = $i + 1;
+            $end = $start;
+            while ($end < $length && preg_match('/[A-Za-z0-9_]/', $sql[$end]) === 1) {
+                $end++;
+            }
+            $name = substr($sql, $start, $end - $start);
+            if (!array_key_exists($name, $parameters)) {
+                $out .= substr($sql, $i, $end - $i);
+                $i = $end - 1;
+                continue;
+            }
+
+            $count = ($counts[$name] ?? 0) + 1;
+            $counts[$name] = $count;
+            $expandedName = $count === 1 ? $name : $name . '__dup' . $count;
+            while (array_key_exists($expandedName, $expanded)) {
+                $expandedName .= '_';
+            }
+            $expanded[$expandedName] = $parameters[$name];
+            $out .= ':' . $expandedName;
+            $i = $end - 1;
+        }
+
+        return [$out, $expanded];
     }
 
     private function rollbackLevel(int $level, string $savepoint): void

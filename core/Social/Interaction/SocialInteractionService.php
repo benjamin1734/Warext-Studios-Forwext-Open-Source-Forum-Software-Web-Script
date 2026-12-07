@@ -59,6 +59,23 @@ final readonly class SocialInteractionService
         return $this->interactions->reactionSummary($postId);
     }
 
+    /** @return list<ReactionReceivedEntry> */
+    public function reactionsReceived(EntityId $actorId, int $limit = 50, int $offset = 0): array
+    {
+        $entries = $this->interactions->reactionsReceived($actorId, $limit, $offset);
+        $visible = [];
+        foreach ($entries as $entry) {
+            try {
+                [, $thread, $gate] = $this->visiblePostContext($actorId, $entry->postId);
+                $gate->require(PermissionKey::fromString('forum.view'), $thread->forumNodeId());
+                $visible[] = $entry;
+            } catch (SocialInteractionException|PermissionDeniedException) {
+                // Do not disclose reactions on content that is no longer visible.
+            }
+        }
+        return $visible;
+    }
+
     public function bookmark(EntityId $actorId, EntityId $postId, ?string $note): void
     {
         [, $thread, $gate] = $this->visiblePostContext($actorId, $postId);

@@ -11,6 +11,7 @@ use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -28,6 +29,7 @@ final readonly class ThemeManageHandler implements RequestHandlerInterface
     public function __construct(
         private ThemeService $themes,
         private ProfileViewerResolver $viewers,
+        private PermissionAuthorizer $authorizer,
         private BasePath $basePath,
     ) {
     }
@@ -80,10 +82,11 @@ final readonly class ThemeManageHandler implements RequestHandlerInterface
                 'Temalar',
                 $content,
                 $this->basePath,
-                breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Temalar'),
+                breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Temalar', 'Görünüm'),
                 authenticated: true,
                 viewerId: $actor->value(),
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
+                staffAuthorizer: $this->authorizer,
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');

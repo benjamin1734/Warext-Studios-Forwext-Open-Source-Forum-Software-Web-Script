@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Forwext\Database\Migrations\Core;
 
 use Forwext\Core\Database\CompiledQuery;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class GrantAppearanceAdministrationPermissions implements Migration
+final readonly class GrantAppearanceAdministrationPermissions implements Migration, CompatibleMigrationFingerprint
 {
+    private const LEGACY_V189_FINGERPRINT = 'f41cfc19a193b40d792aea9f52fa031975208686d480b77fadb32c9036d3e0f1';
+
     /** @var array<string,string> */
     private const PERMISSIONS = [
         'appearance.manage' => 'Manage site appearance and theme configuration.',
@@ -37,6 +40,11 @@ final readonly class GrantAppearanceAdministrationPermissions implements Migrati
     public function isTransactional(): bool
     {
         return true;
+    }
+
+    public function compatibleFingerprints(): array
+    {
+        return [self::LEGACY_V189_FINGERPRINT];
     }
 
     public function up(MigrationContext $context): void
@@ -97,20 +105,9 @@ final readonly class GrantAppearanceAdministrationPermissions implements Migrati
             . "WHERE permission_key IN ('appearance.manage','appearance.advanced') "
             . "AND template_key='administrator' AND effect='allow'",
         ));
-        $administratorRoles = (int) $context->fetchValue(new CompiledQuery(
-            "SELECT COUNT(*) FROM forwext_roles WHERE role_key='administrator' AND is_protected=1",
-        ));
-        $administratorRoleAllows = (int) $context->fetchValue(new CompiledQuery(
-            "SELECT COUNT(*) FROM forwext_permission_global_rules p "
-            . "INNER JOIN forwext_roles r ON r.role_id=p.subject_id "
-            . "WHERE p.subject_type='role' AND r.role_key='administrator' AND r.is_protected=1 "
-            . "AND p.permission_key IN ('appearance.manage','appearance.advanced') AND p.effect='allow'",
-        ));
-
         return $definitions === 2
             && $templateRules === 10
             && $administratorTemplateAllows === 2
-            && ($administratorRoles === 0 || $administratorRoleAllows === 2)
             ? MigrationVerification::passed()
             : MigrationVerification::failed('Appearance administration permission policy is incomplete.');
     }

@@ -7,12 +7,15 @@ namespace Forwext\Database\Migrations\Core;
 use Forwext\Core\Database\CompiledQuery;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class CreateAuthenticationRuntimeTables implements Migration
+final readonly class CreateAuthenticationRuntimeTables implements Migration, CompatibleMigrationFingerprint
 {
+    private const PRE_REPAIR_FINGERPRINT = 'a6fb22128be7470f6efd54d79e691d3b7665397b8795ce489e617ba6a06bd320';
+
     public function id(): MigrationId
     {
         return MigrationId::fromString('20260915013000_authentication_runtime');
@@ -33,16 +36,13 @@ final readonly class CreateAuthenticationRuntimeTables implements Migration
         return false;
     }
 
+    public function compatibleFingerprints(): array
+    {
+        return [self::PRE_REPAIR_FINGERPRINT];
+    }
+
     public function up(MigrationContext $context): void
     {
-        $sessionIdColumn = $context->fetchValue(new CompiledQuery(
-            'SELECT COUNT(*) FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() '
-            . "AND `TABLE_NAME` = 'forwext_sessions' AND `COLUMN_NAME` = 'session_id'",
-        ));
-        if ((int) $sessionIdColumn > 0) {
-            $context->execute(new CompiledQuery('ALTER TABLE `forwext_sessions` DROP COLUMN `session_id`'));
-        }
-
         $context->execute(new CompiledQuery(
             'CREATE TABLE IF NOT EXISTS `forwext_user_credentials` ('
             . '`user_id` CHAR(32) NOT NULL, `password_hash` VARCHAR(255) NOT NULL, '
@@ -98,15 +98,8 @@ final readonly class CreateAuthenticationRuntimeTables implements Migration
             . "AND `TABLE_NAME` IN ('forwext_user_credentials', 'forwext_user_devices', 'forwext_login_history', "
             . "'forwext_auth_rate_limits', 'forwext_remember_tokens', 'forwext_auth_challenge_tokens')",
         ));
-        if ((int) $tables !== 6) {
-            return MigrationVerification::failed('Authentication runtime tables are missing.');
-        }
-        $legacySessionId = $context->fetchValue(new CompiledQuery(
-            'SELECT COUNT(*) FROM `information_schema`.`COLUMNS` WHERE `TABLE_SCHEMA` = DATABASE() '
-            . "AND `TABLE_NAME` = 'forwext_sessions' AND `COLUMN_NAME` = 'session_id'",
-        ));
-        return (int) $legacySessionId === 0
+        return (int) $tables === 6
             ? MigrationVerification::passed()
-            : MigrationVerification::failed('Legacy raw session id column still exists.');
+            : MigrationVerification::failed('Authentication runtime tables are missing.');
     }
 }

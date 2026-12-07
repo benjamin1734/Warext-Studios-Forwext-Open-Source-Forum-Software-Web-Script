@@ -1,8 +1,18 @@
-Forwext — Open Source Forum Platform
+Forwext — Source-Available Community Forum Platform
 Copyright 2026 Warext Studios
 
-Licensed under the Apache License, Version 2.0.
+Forwext releases first distributed under the Forwext Attribution License 1.0
+are licensed under the terms in LICENSE. Earlier releases remain governed by
+the license that accompanied their distribution.
 
-Forwext may include third-party components whose required attribution and license notices are recorded in THIRD_PARTY_NOTICES.md and the project dependency inventory.
+The footer attribution required for qualifying public deployments is:
+"This site was designed and developed by benjamin17."
+The name benjamin17 links to https://www.portfolio.warext.com/.
 
-Forwext and Warext Studios names/logos are identifiers of their respective project/brand owners. The Apache-2.0 software license does not itself grant trademark rights beyond the license terms.
+Third-party component license and attribution information is recorded in
+THIRD_PARTY_NOTICES.md and the dependency inventory. Those components retain
+their own licenses.
+
+Forwext and Warext Studios names and logos are project/brand identifiers.
+This license does not grant trademark rights beyond descriptive reference to
+the origin of the Software.

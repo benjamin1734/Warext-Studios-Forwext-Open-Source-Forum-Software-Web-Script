@@ -43,7 +43,10 @@ final readonly class NativeTurnstileTransport implements TurnstileTransport
         }
 
         $status = null;
-        foreach ($http_response_header ?? [] as $line) {
+        $responseHeaders = function_exists('http_get_last_response_headers')
+            ? http_get_last_response_headers()
+            : ($http_response_header ?? []);
+        foreach ($responseHeaders as $line) {
             if (preg_match('/^HTTP\/\S+\s+(\d{3})\b/', $line, $matches) === 1) {
                 $status = (int) $matches[1];
             }

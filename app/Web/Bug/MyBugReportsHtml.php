@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Bug;
 
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs;
 use Forwext\Core\Bug\Report\BugReport;
 use Forwext\Core\Routing\BasePath;
 
@@ -40,7 +41,7 @@ final class MyBugReportsHtml
         if($reports===[]){
             $body.='<div class="surface-empty"><strong>Henüz hata bildirimin yok.</strong>'
                 .'<span>Yeni bir kayıt oluşturduğunda burada görünecek.</span></div></div></section></section>';
-            return ProfileHtml::page('Hata Bildirimlerim',$body,$basePath,authenticated:true);
+            return ProfileHtml::page('Hata Bildirimlerim',$body,$basePath,breadcrumbs:ForumWorkflowBreadcrumbs::trail('Yardım Merkezi','/help','Hata bildirimlerim'),authenticated:true);
         }
 
         foreach($reports as $report){
@@ -57,7 +58,7 @@ final class MyBugReportsHtml
         }
         $body.='</div></section></section>';
 
-        return ProfileHtml::page('Hata Bildirimlerim',$body,$basePath,authenticated:true);
+        return ProfileHtml::page('Hata Bildirimlerim',$body,$basePath,breadcrumbs:ForumWorkflowBreadcrumbs::trail('Yardım Merkezi','/help','Hata bildirimlerim'),authenticated:true);
     }
 
     private static function overviewStat(string $label,int $value):string

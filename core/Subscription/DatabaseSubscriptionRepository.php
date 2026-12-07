@@ -11,6 +11,7 @@ use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserId;
 use Forwext\Core\Payment\PaymentAttemptState;
+use Forwext\Core\Domain\Access\Permission\RestrictedPermissionAssignmentPolicy;
 use InvalidArgumentException;
 
 final readonly class DatabaseSubscriptionRepository implements SubscriptionRepository
@@ -103,12 +104,17 @@ final readonly class DatabaseSubscriptionRepository implements SubscriptionRepos
 
     public function eligibleRoles():array
     {
+        $restricted=RestrictedPermissionAssignmentPolicy::restrictedSubjectIds($this->database,'role');
         $rows=$this->database->fetchAll(new CompiledQuery(
             "SELECT role_id,name FROM forwext_roles WHERE kind='custom' AND is_protected=0 ORDER BY priority DESC,name,role_id"
         ));
-        return array_map(static fn(array $row):array=>[
-            'id'=>EntityId::fromString((string)$row['role_id']),'name'=>(string)$row['name'],
-        ],$rows);
+        $eligible=[];
+        foreach($rows as $row){
+            $id=(string)$row['role_id'];
+            if(isset($restricted[$id]))continue;
+            $eligible[]=['id'=>EntityId::fromString($id),'name'=>(string)$row['name']];
+        }
+        return $eligible;
     }
 
     public function eligiblePermissions():array
@@ -122,6 +128,7 @@ final readonly class DatabaseSubscriptionRepository implements SubscriptionRepos
 
     public function roleEligible(EntityId $roleId):bool
     {
+        if(isset(RestrictedPermissionAssignmentPolicy::restrictedSubjectIds($this->database,'role')[$roleId->value()]))return false;
         return (int)$this->database->fetchValue(new CompiledQuery(
             "SELECT COUNT(*) FROM forwext_roles WHERE role_id=:role AND kind='custom' AND is_protected=0",
             ['role'=>$roleId->value()]

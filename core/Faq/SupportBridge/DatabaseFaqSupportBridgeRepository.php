@@ -28,10 +28,15 @@ final readonly class DatabaseFaqSupportBridgeRepository implements FaqSupportBri
         foreach($tokens as $token){
             if(!is_string($token)||$token===''||strlen($token)>64) continue;
             $key='token_'.$index++;
-            $where[]='(a.question LIKE :'.$key." ESCAPE '\\\\' OR a.answer LIKE :".$key." ESCAPE '\\\\' OR EXISTS (SELECT 1 FROM forwext_faq_article_tags tt WHERE tt.article_id=a.article_id AND tt.tag_key=:".$key.'_exact))';
+            $condition='(a.question LIKE :'.$key." ESCAPE '\\\\' OR a.answer LIKE :".$key." ESCAPE '\\\\'";
+            $isAscii=preg_match('/^[\\x20-\\x7E]+$/D',$token)===1;
+            if($isAscii){
+                $condition.=' OR EXISTS (SELECT 1 FROM forwext_faq_article_tags tt WHERE tt.article_id=a.article_id AND tt.tag_key=:'.$key.'_exact)';
+                $params[$key.'_exact']=$token;
+            }
+            $where[]=$condition.')';
             $escaped=str_replace(['\\','%','_'],['\\\\','\\%','\\_'],$token);
             $params[$key]='%'.$escaped.'%';
-            $params[$key.'_exact']=$token;
             if($index>=24) break;
         }
         $rows=$this->database->fetchAll(new CompiledQuery(

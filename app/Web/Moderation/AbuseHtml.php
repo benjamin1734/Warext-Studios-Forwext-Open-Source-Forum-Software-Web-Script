@@ -23,7 +23,7 @@ final class AbuseHtml
             $rules .= self::rule($rule);
         }
         if ($rules === '') {
-            $rules = '<div class="surface-empty"><strong>Aktif anti-abuse kuralı yok.</strong><span>Yeni kurallar burada görünecek.</span></div>';
+            $rules = '<div class="surface-empty"><strong>Aktif koruma kuralı yok.</strong><span>Yeni kurallar burada görünecek.</span></div>';
         }
 
         $events = '';
@@ -70,9 +70,9 @@ final class AbuseHtml
 
         $script = '<script src="' . self::e($basePath->prepend('/assets/moderation-workspace.js')) . '" defer></script>';
         $content = '<section class="moderation-subpage discovery-page"><header class="surface-head moderation-subpage-head"><div>'
-            . '<span class="forum-eyebrow">MODERASYON</span><h1>Anti-spam / Abuse</h1>'
-            . '<p>Flood ve abuse sinyallerini ham hassas veri saklamadan incele ve yönet.</p></div></header>'
-            . ModerationNavigationHtml::render($basePath, 'abuse', $canViewAudit)
+            . '<span class="forum-eyebrow">MODERASYON</span><h1>İstenmeyen içerik ve kötüye kullanım</h1>'
+            . '<p>Flood ve kötüye kullanım sinyallerini hassas verileri saklamadan incele ve yönet.</p></div></header>'
+            . ModerationNavigationHtml::render($basePath, 'abuse', $canViewAudit, canViewAbuse: true)
             . '<section class="surface-panel moderation-report-panel"><header><h2>Aktif kurallar</h2><span>'
             . count($overview->rules) . '</span></header><div class="moderation-list">' . $rules . '</div></section>'
             . $ruleEditor
@@ -80,7 +80,7 @@ final class AbuseHtml
             . count($overview->events) . '</span></header><div class="moderation-list">' . $events . '</div></section>'
             . $eventClose . $script . '</section>';
 
-        return ProfileHtml::page('Anti-spam / Abuse', $content, $basePath, authenticated: true);
+        return ProfileHtml::page('Anti-spam ve kötüye kullanım', $content, $basePath, breadcrumbs: \Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon', '/moderation', 'Spam ve kötüye kullanım'), authenticated: true);
     }
 
     private static function rule(AbuseRule $rule): string

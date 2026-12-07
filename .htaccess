@@ -1,10 +1,19 @@
 # BEGIN Forwext
 Options -Indexes
 DirectoryIndex index.php
+ErrorDocument 403 /403.shtml
+ErrorDocument 404 /404.shtml
+
+<IfModule mod_mime.c>
+    AddType application/xslt+xml .xsl
+    AddType application/manifest+json .webmanifest
+</IfModule>
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule ^manifest\.webmanifest$ index.php [L,QSA]
     RewriteRule ^assets/(.*)$ public/assets/$1 [L,NC]
+    RewriteRule ^uploads/(.*)$ public/uploads/$1 [L,NC]
     RewriteRule ^storage/(.*)$ public/storage/$1 [L,NC]
     RewriteRule ^(?:app|core|database|docs|frontend|modules|packages|resources|storage|tests|themes|tools|vendor)(?:/|$) - [F,L,NC]
     RewriteRule ^config(?:/|$) - [F,L,NC]

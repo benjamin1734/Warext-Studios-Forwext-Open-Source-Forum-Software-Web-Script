@@ -34,7 +34,7 @@ final class ReportHtml
             . '<label><span>Açıklama (opsiyonel)</span><textarea name="detail" maxlength="2000" rows="6"></textarea></label>'
             . '<div class="support-intake-actions"><button class="fx-btn fx-btn--primary" type="submit">Raporu gönder</button></div>'
             . '</form></section></section>'
-            . '<script src="' . self::e($basePath->prepend('/assets/report-workflow.js')) . '" defer></script>';
+            . '<script src="' . self::e($basePath->prepend('/assets/report-workflow.js?v=1.0.86')) . '" defer></script>';
 
         return ProfileHtml::page('İçeriği raporla', $form, $basePath, authenticated: true);
     }

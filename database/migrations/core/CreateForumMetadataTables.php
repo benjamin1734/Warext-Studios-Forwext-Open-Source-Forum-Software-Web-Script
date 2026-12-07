@@ -7,12 +7,15 @@ namespace Forwext\Database\Migrations\Core;
 use Forwext\Core\Database\CompiledQuery;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class CreateForumMetadataTables implements Migration
+final readonly class CreateForumMetadataTables implements Migration, CompatibleMigrationFingerprint
 {
+    private const PRE_REPAIR_FINGERPRINT = '13fc3292db5a8fedbdded65407f646b974fb01f5d03f0197805c93240dbaedc3';
+
     private const PERMISSIONS = [
         'forum.thread.edit_own' => 'Edit metadata and editable properties of own threads.',
         'forum.thread.edit_any' => 'Edit metadata and editable properties of any thread in an authorized forum.',
@@ -36,6 +39,11 @@ final readonly class CreateForumMetadataTables implements Migration
     public function isTransactional(): bool
     {
         return false;
+    }
+
+    public function compatibleFingerprints(): array
+    {
+        return [self::PRE_REPAIR_FINGERPRINT];
     }
 
     public function up(MigrationContext $context): void
@@ -154,6 +162,8 @@ final readonly class CreateForumMetadataTables implements Migration
             . ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci',
         ));
 
+        $this->ensureThreadPrefixGroupConstraint($context);
+
         foreach (self::PERMISSIONS as $key => $description) {
             $context->execute(new CompiledQuery(
                 'INSERT INTO `forwext_permissions` '
@@ -227,5 +237,23 @@ final readonly class CreateForumMetadataTables implements Migration
             && (int) $foreignKeys === 14
             ? MigrationVerification::passed()
             : MigrationVerification::failed('Forum metadata schema, integrity rules or permission seeds are incomplete.');
+    }
+
+    private function ensureThreadPrefixGroupConstraint(MigrationContext $context): void
+    {
+        $exists = $context->fetchValue(new CompiledQuery(
+            'SELECT COUNT(*) FROM `information_schema`.`REFERENTIAL_CONSTRAINTS` '
+            . 'WHERE `CONSTRAINT_SCHEMA` = DATABASE() '
+            . "AND `CONSTRAINT_NAME` = 'fk_forwext_thread_prefix_group'",
+        ));
+        if ((int) $exists > 0) {
+            return;
+        }
+
+        $context->execute(new CompiledQuery(
+            'ALTER TABLE `forwext_thread_prefixes` '
+            . 'ADD CONSTRAINT `fk_forwext_thread_prefix_group` '
+            . 'FOREIGN KEY (`group_id`) REFERENCES `forwext_prefix_groups` (`group_id`) ON DELETE RESTRICT',
+        ));
     }
 }

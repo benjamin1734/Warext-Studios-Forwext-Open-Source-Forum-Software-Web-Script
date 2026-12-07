@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -26,6 +27,7 @@ final readonly class MinecraftServerVoteSettingsHandler implements RequestHandle
         private MinecraftServerService $servers,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -84,6 +86,8 @@ final readonly class MinecraftServerVoteSettingsHandler implements RequestHandle
                 $this->basePath,
                 $oneTimeToken,
                 ($request->query()['updated'] ?? null) === '1',
+                $actor->value(),
+                $this->staffAuthorizer,
             ))->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         } catch (PermissionDeniedException) {

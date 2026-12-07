@@ -11,6 +11,7 @@ use Forwext\Core\Api\V1\PublicApiV1Service;
 use Forwext\Core\Api\V1\Security\ApiV1AccountPermissionChecker;
 use Forwext\Core\Api\V1\Security\ApiV1CredentialResolver;
 use Forwext\Core\Audit\AuditRecorder;
+use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Security\RateLimit\RateLimitStore;
 use Forwext\Core\Routing\PathTemplate;
 use Forwext\Core\Routing\Route;
@@ -29,6 +30,13 @@ final class ApiV1RouteRegistrar
     ): void {
         $registry = ApiV1EndpointRegistry::coreDefaults();
         $service = new PublicApiV1Service($reads, $registry);
+
+        $routes->add(new Route(
+            'api.v1.openapi',
+            [HttpMethod::Get],
+            new PathTemplate('/api/v1/openapi.json'),
+            new ApiV1OpenApiHandler($registry),
+        ));
 
         foreach ($registry->all() as $endpoint) {
             $routes->add(new Route(

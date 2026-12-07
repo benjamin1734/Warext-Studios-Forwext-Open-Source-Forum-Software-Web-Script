@@ -8,6 +8,7 @@ use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\CommunityGroup\CommunityGroupMember;
 use Forwext\Core\CommunityGroup\CommunityGroupService;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -24,6 +25,7 @@ final readonly class CommunityGroupMineHandler implements RequestHandlerInterfac
         private CommunityGroupService $groups,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -73,6 +75,8 @@ final readonly class CommunityGroupMineHandler implements RequestHandlerInterfac
                 $csrf,
                 $this->groups->canCreate($actor),
                 ($request->query()['created'] ?? null) === '1',
+                $actor->value(),
+                $this->staffAuthorizer,
             ))->withHeader('Cache-Control', 'private, no-store');
         } catch (PermissionDeniedException) {
             return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');

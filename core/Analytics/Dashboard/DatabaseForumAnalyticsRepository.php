@@ -8,8 +8,10 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\Core\Database\CompiledQuery;
+use Forwext\Core\Database\DatabaseException;
 use Forwext\Core\Database\QueryExecutor;
 use InvalidArgumentException;
+use PDOException;
 
 final readonly class DatabaseForumAnalyticsRepository
 {
@@ -48,11 +50,19 @@ final readonly class DatabaseForumAnalyticsRepository
 
         $dau=$this->distinctActive($today,$tomorrow);
         $mau=$this->distinctActive($monthStart,$tomorrow);
-        $onlineNow=$this->count(
-            "SELECT COUNT(*) FROM forwext_user_presence p INNER JOIN forwext_users u ON u.user_id=p.user_id "
-            ."WHERE u.status='active' AND p.last_seen_at_utc>=:since",
-            ['since'=>self::format($now->sub(new DateInterval('PT300S')))]
-        );
+        try {
+            $onlineNow=$this->count(
+                "SELECT COUNT(*) FROM forwext_user_presence p INNER JOIN forwext_users u ON u.user_id=p.user_id "
+                ."WHERE u.status='active' AND p.last_seen_at_utc>=:since",
+                ['since'=>self::format($now->sub(new DateInterval('PT300S')))]
+            );
+        } catch (DatabaseException $failure) {
+            if (!self::isMissingPresenceTable($failure)) {
+                throw $failure;
+            }
+            error_log('Forwext analytics presence table unavailable; online count is zero.');
+            $onlineNow=0;
+        }
 
         $daily=$this->daily($windowStart,$tomorrow);
         $retention7=$this->retention($today->sub(new DateInterval('P7D')),$today,$tomorrow);
@@ -249,5 +259,14 @@ final readonly class DatabaseForumAnalyticsRepository
     private static function format(DateTimeImmutable $value):string
     {
         return $value->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
+    }
+
+    private static function isMissingPresenceTable(DatabaseException $failure):bool
+    {
+        $cause=$failure->getPrevious();
+        if(!$cause instanceof PDOException)return false;
+        $errorInfo=$cause->errorInfo??null;
+        $driverCode=is_array($errorInfo)?(int)($errorInfo[1]??0):0;
+        return $driverCode===1146&&str_contains($cause->getMessage(),'forwext_user_presence');
     }
 }

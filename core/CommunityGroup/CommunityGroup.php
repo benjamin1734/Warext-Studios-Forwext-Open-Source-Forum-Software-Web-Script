@@ -24,6 +24,8 @@ final readonly class CommunityGroup
         public int $pendingMemberCount,
         public DateTimeImmutable $createdAt,
         public DateTimeImmutable $updatedAt,
+        public ?string $coverPath = null,
+        public ?string $iconPath = null,
     ) {
         UserId::assert($ownerUserId);
         if (preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/D', $slug) !== 1 || strlen($slug) > 120) {

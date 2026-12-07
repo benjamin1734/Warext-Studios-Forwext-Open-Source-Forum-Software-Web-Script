@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Search;
 
 use DateTimeZone;
+use DateTimeImmutable;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Forum\Stats\ForumStatsService;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -15,6 +17,9 @@ use Forwext\Core\Routing\Router;
 use Forwext\Core\Search\Discovery\DiscoveryMode;
 use Forwext\Core\Search\Discovery\ThreadDiscoveryService;
 use Forwext\Core\Search\SearchException;
+use Forwext\Core\Presence\PresenceService;
+use Forwext\Core\Profile\Activity\ActivityFeedService;
+use Forwext\Core\Profile\Activity\ActivityFeedType;
 use InvalidArgumentException;
 use ValueError;
 
@@ -27,6 +32,9 @@ final readonly class ThreadDiscoveryHandler implements RequestHandlerInterface
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
         private DateTimeZone $timezone,
+        private ForumStatsService $forumStats,
+        private PresenceService $presence,
+        private ActivityFeedService $activityFeed,
     ) {
     }
 
@@ -41,16 +49,38 @@ final readonly class ThreadDiscoveryHandler implements RequestHandlerInterface
         try {
             $mode = $this->mode($request);
             $page = $this->page($request);
-            $rows = $this->discovery->discover(
-                $actor,
-                $mode,
-                self::PER_PAGE + 1,
-                ($page - 1) * self::PER_PAGE,
-            );
-            $hasMore = count($rows) > self::PER_PAGE;
-            if ($hasMore) {
-                array_pop($rows);
+            $query = $request->query();
+            $selectedType = $mode === DiscoveryMode::RecentActivity ? $this->activityType($query['type'] ?? null) : null;
+            $range = $mode === DiscoveryMode::RecentActivity ? $this->range($query['range'] ?? null) : 'all';
+            $since = $this->since($range);
+            $activities = [];
+            if ($mode === DiscoveryMode::RecentActivity) {
+                $types = $selectedType === null ? null : [$selectedType];
+                $activities = $this->activityFeed->feed(
+                    $actor,
+                    self::PER_PAGE + 1,
+                    ($page - 1) * self::PER_PAGE,
+                    $types,
+                    $since,
+                );
+                $hasMore = count($activities) > self::PER_PAGE;
+                if ($hasMore) array_pop($activities);
+                $rows = [];
+            } else {
+                $rows = $this->discovery->discover(
+                    $actor,
+                    $mode,
+                    self::PER_PAGE + 1,
+                    ($page - 1) * self::PER_PAGE,
+                );
+                $hasMore = count($rows) > self::PER_PAGE;
+                if ($hasMore) array_pop($rows);
             }
+
+            $this->presence->heartbeat($actor);
+            $stats = $this->forumStats->forUser($actor);
+            $topMembers = $this->forumStats->topContributors($actor, 5);
+            $onlineCount = count($this->presence->online(true, 100));
 
             return Response::html(ThreadDiscoveryHtml::page(
                 $rows,
@@ -59,6 +89,12 @@ final readonly class ThreadDiscoveryHandler implements RequestHandlerInterface
                 $hasMore,
                 $this->basePath,
                 $this->timezone,
+                $stats,
+                $topMembers,
+                $onlineCount,
+                $activities,
+                $selectedType,
+                $range,
             ))->withHeader('Cache-Control', 'private, no-store');
         } catch (PermissionDeniedException) {
             return Response::html(ThreadDiscoveryHtml::permissionDenied($this->basePath), 403)
@@ -66,6 +102,36 @@ final readonly class ThreadDiscoveryHandler implements RequestHandlerInterface
         } catch (SearchException|InvalidArgumentException|ValueError) {
             return Response::text('Bad Request', 400)->withHeader('Cache-Control', 'no-store');
         }
+    }
+
+    private function activityType(mixed $raw): ?ActivityFeedType
+    {
+        if ($raw === null || $raw === '') return null;
+        if (!is_string($raw) || ($type = ActivityFeedType::tryFrom($raw)) === null) {
+            throw new InvalidArgumentException('Activity type is invalid.');
+        }
+        return $type;
+    }
+
+    private function range(mixed $raw): string
+    {
+        if ($raw === null || $raw === '') return 'all';
+        if (!is_string($raw) || !in_array($raw, ['all', '24h', '7d', '30d'], true)) {
+            throw new InvalidArgumentException('Activity date range is invalid.');
+        }
+        return $raw;
+    }
+
+    private function since(string $range): ?DateTimeImmutable
+    {
+        $interval = match ($range) {
+            '24h' => 'P1D',
+            '7d' => 'P7D',
+            '30d' => 'P30D',
+            default => null,
+        };
+        if ($interval === null) return null;
+        return (new DateTimeImmutable('now', new DateTimeZone('UTC')))->sub(new \DateInterval($interval));
     }
 
     private function mode(Request $request): DiscoveryMode

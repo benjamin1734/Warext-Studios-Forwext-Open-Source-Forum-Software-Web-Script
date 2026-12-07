@@ -6,6 +6,7 @@ namespace Forwext\App\Web\Profile;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Http\HttpException;
 use Forwext\Core\Http\HttpMethod;
@@ -21,6 +22,7 @@ use Forwext\Core\Profile\ProfileService;
 use Forwext\Core\Profile\ProfileVisibility;
 use Forwext\Core\Profile\UserProfile;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Storage\StorageException;
 use InvalidArgumentException;
 use ValueError;
 
@@ -42,12 +44,22 @@ final readonly class ProfileSettingsHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Profil ve kimlik',
+                'Profilini düzenlemek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         $user = $this->users->find($actor);
         if ($user === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Profil ve kimlik',
+                'Profilini düzenlemek için geçerli bir hesap oturumu gerekir.',
+                $this->basePath,
+            ), 401)->withHeader('Cache-Control', 'private, no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -83,11 +95,17 @@ final readonly class ProfileSettingsHandler implements RequestHandlerInterface
 
         if ($action === 'save_profile') {
             $about = $body['about'] ?? null;
+            $signature = $body['signature'] ?? null;
             $profileVisibility = $body['profile_visibility'] ?? null;
             $aboutVisibility = $body['about_visibility'] ?? null;
             $socialVisibility = $body['social_visibility'] ?? null;
             $mediaVisibility = $body['media_visibility'] ?? null;
-            foreach ([$about, $profileVisibility, $aboutVisibility, $socialVisibility, $mediaVisibility] as $value) {
+            $location = $body['location'] ?? null;
+            $interests = $body['interests'] ?? null;
+            $locationVisibility = $body['location_visibility'] ?? null;
+            $interestsVisibility = $body['interests_visibility'] ?? null;
+            foreach ([$about, $signature, $profileVisibility, $aboutVisibility, $socialVisibility, $mediaVisibility,
+                $location, $interests, $locationVisibility, $interestsVisibility] as $value) {
                 if (!is_string($value)) {
                     throw new InvalidArgumentException('Profile settings form is incomplete.');
                 }
@@ -97,6 +115,7 @@ final readonly class ProfileSettingsHandler implements RequestHandlerInterface
                 $actor,
                 $actor,
                 $about,
+                $signature,
                 ProfileVisibility::from($profileVisibility),
                 ProfileVisibility::from($aboutVisibility),
                 ProfileVisibility::from($socialVisibility),
@@ -104,6 +123,10 @@ final readonly class ProfileSettingsHandler implements RequestHandlerInterface
                 $profile->socialLinks,
                 $profile->tabs,
                 $now,
+                $location,
+                $interests,
+                ProfileVisibility::from($locationVisibility),
+                ProfileVisibility::from($interestsVisibility),
             );
             return;
         }
@@ -154,9 +177,20 @@ final readonly class ProfileSettingsHandler implements RequestHandlerInterface
             $this->basePath,
             $updated,
             $error,
+            $this->storedMediaExists($profile->avatarPath),
+            $this->storedMediaExists($profile->bannerPath),
         ), $error ? 422 : 200)
             ->withHeader('Cache-Control', 'private, no-store')
             ->withHeader('X-Robots-Tag', 'noindex,nofollow');
+    }
+
+    private function storedMediaExists(?string $path): bool
+    {
+        try {
+            return $this->media->storedObjectExists($path);
+        } catch (StorageException) {
+            return false;
+        }
     }
 
     private function readUpload(UploadedFile $file, int $maxBytes): string

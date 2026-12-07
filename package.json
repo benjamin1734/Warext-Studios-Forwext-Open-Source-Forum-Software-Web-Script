@@ -1,50 +1,31 @@
 {
   "name": "forwext-development-tooling",
   "private": true,
-  "description": "Development/build tooling for Forwext; not required on cPanel production runtime.",
-  "license": "Apache-2.0",
-  "engines": {
-    "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
-  },
+  "license": "SEE LICENSE IN LICENSE",
   "workspaces": [
     "packages/sdk",
-    "packages/react-ui",
-    "frontend/next"
+    "packages/react-ui"
   ],
   "scripts": {
-    "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix --max-warnings=0",
-    "format": "prettier . --write",
-    "format:check": "prettier . --check",
-    "sdk:generate": "php tools/generate-api-v1-sdk-contract.php",
-    "sdk:generate:check": "php tools/generate-api-v1-sdk-contract.php --check",
-    "sdk:typecheck": "tsc -p packages/sdk/tsconfig.json --noEmit",
-    "sdk:build": "tsc -p packages/sdk/tsconfig.build.json",
-    "sdk:test": "npm run sdk:build && node packages/sdk/test/sdk-smoke.mjs",
-    "sdk:package:check": "npm run sdk:build && node packages/sdk/test/package-smoke.mjs",
-    "react-ui:generate": "php tools/generate-react-design-token-contract.php",
-    "react-ui:generate:check": "php tools/generate-react-design-token-contract.php --check",
-    "react-ui:typecheck": "tsc -p packages/react-ui/tsconfig.json --noEmit",
-    "react-ui:build": "tsc -p packages/react-ui/tsconfig.build.json",
-    "react-ui:test": "npm run react-ui:build && node packages/react-ui/test/react-ui-smoke.mjs && node packages/react-ui/test/package-smoke.mjs",
-    "next-frontend:typecheck": "npm run typecheck --workspace=@forwext/next-frontend",
-    "next-frontend:build": "npm run build --workspace=@forwext/next-frontend",
-    "browser:fixtures": "php tools/browser/render-shell-fixtures.php",
-    "browser:smoke": "node tools/browser/shell-smoke.mjs",
-    "browser:live": "node tools/browser/live-route-smoke.mjs",
-    "browser:thread-share": "node tools/browser/thread-post-share-contract.mjs"
+    "build": "npm run build --workspace @forwext/sdk && npm run build --workspace @forwext/react-ui",
+    "test": "npm run test:sdk && npm run test:react-ui",
+    "test:sdk": "npm run test --workspace @forwext/sdk",
+    "test:react-ui": "npm run test --workspace @forwext/react-ui"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "@typescript-eslint/eslint-plugin": "^8.70.0",
     "@typescript-eslint/parser": "^8.70.0",
     "eslint": "^10.10.0",
+    "playwright": "^1.63.0",
     "prettier": "^3.9.6",
-    "typescript": "^5.9.2",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "playwright": "^1.63.0"
+    "typescript": "^5.9.2"
+  },
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
   }
 }

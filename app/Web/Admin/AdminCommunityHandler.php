@@ -8,16 +8,21 @@ use DateTimeImmutable;
 use DateTimeZone;
 use DomainException;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Admin\Community\AdminCommunitySection;
 use Forwext\Core\Admin\Community\AdminCommunityService;
+use Forwext\Core\Audit\AuditRecorder;
 use Forwext\Core\Domain\Access\Appearance\RoleAppearance;
 use Forwext\Core\Domain\Access\Appearance\RoleAppearanceAnimation;
 use Forwext\Core\Domain\Access\Appearance\RoleAppearanceIcon;
 use Forwext\Core\Domain\Access\Appearance\RoleAppearancePattern;
 use Forwext\Core\Domain\Access\Appearance\RoleColor;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Access\Permission\PermissionGate;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Domain\Access\RoleKind;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserStatus;
@@ -28,11 +33,16 @@ use Forwext\Core\Forum\Node\ForumNodeSlug;
 use Forwext\Core\Forum\Node\ForumNodeType;
 use Forwext\Core\Forum\Node\ForumNodeVisibility;
 use Forwext\Core\Forum\Node\ForumSettings;
+use Forwext\Core\Forum\Node\ForumNodeRepository;
+use Forwext\Core\Forum\Metadata\ForumMetadataAdminService;
+use Forwext\Core\Forum\Metadata\ForumMetadataRepository;
+use Forwext\Core\Forum\Metadata\MetadataOperationException;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Http\Security\Csrf\CsrfMiddleware;
+use Forwext\Core\Http\Upload\UploadedFile;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Ui\Breadcrumb\BreadcrumbTrail;
 use InvalidArgumentException;
@@ -45,6 +55,11 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
         private AdminCommunitySection $section,
+        private string $projectRoot,
+        private ForumNodeRepository $forumNodes,
+        private ForumMetadataRepository $forumMetadata,
+        private PermissionAuthorizer $authorizer,
+        private AuditRecorder $forumMetadataAudit,
     ) {
     }
 
@@ -52,7 +67,13 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                $this->section->label() . ' · Yönetim',
+                'Topluluk yönetim araçlarına erişmek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {
@@ -69,19 +90,24 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
             $content = AdminCommunityHtml::page($this->section, $snapshot, $this->basePath, $csrf, $actor);
 
             return Response::html(ProfileHtml::page(
-                $this->section->label() . ' · Administration',
+                $this->section->label() . ' · Yönetim',
                 $content,
                 $this->basePath,
-                breadcrumbs: new BreadcrumbTrail([]),
+                breadcrumbs: new BreadcrumbTrail([
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Yönetim paneli', '/admin'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Topluluk'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem($this->section->label()),
+                ]),
                 authenticated: true,
                 viewerId: $actor->value(),
+                staffAuthorizer: $this->authorizer,
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         } catch (PermissionDeniedException) {
             return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
-        } catch (InvalidArgumentException|DomainException|ValueError) {
+        } catch (InvalidArgumentException|DomainException|MetadataOperationException|ValueError) {
             return Response::text('Bad Request', 400)->withHeader('Cache-Control', 'no-store');
         }
     }
@@ -99,8 +125,24 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
                     $uxQuery,
                     self::optionalHexId($query['user'] ?? null),
                     self::queryPage($query),
+                    self::userStatusFilter($query),
+                    self::userPerPage($query),
+                    self::optionalStoredId($query['group'] ?? null),
+                    self::optionalStoredId($query['role'] ?? null),
                 ),
-                'access'=>$this->community->accessSnapshot($actor, null, null, null, '', null),
+                'access'=>array_merge(
+                    $this->community->userAssignmentOptions($actor),
+                    [
+                        'can_view_discipline'=>$this->authorizer->allows(
+                            $actor,
+                            \Forwext\Core\Domain\Access\Permission\PermissionKey::fromString('moderation.discipline.view'),
+                        ),
+                        'can_issue_warning'=>$this->authorizer->allows(
+                            $actor,
+                            \Forwext\Core\Domain\Access\Permission\PermissionKey::fromString('moderation.warning.issue'),
+                        ),
+                    ],
+                ),
             ],
             AdminCommunitySection::Access => [
                 'access'=>array_merge($this->community->accessSnapshot(
@@ -110,19 +152,37 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
                     self::optionalHexId($query['analyze_user'] ?? null),
                     self::queryString($query, 'permission', 96),
                     self::optionalHexId($query['node'] ?? null),
+                    self::optionalHexId($query['scope_node'] ?? null),
                 ), ['ux_query'=>$uxQuery]),
             ],
-            AdminCommunitySection::Forums => [
-                'forums'=>array_merge($this->community->forumsSnapshot(
-                    $actor,
-                    self::optionalHexId($query['node'] ?? null),
-                ), ['ux_query'=>$uxQuery]),
+            AdminCommunitySection::Forums => ['forums'=>$this->forumSnapshot(
+                $actor,
+                self::optionalHexId($query['node'] ?? null),
+                $uxQuery,
+            )],
+            AdminCommunitySection::Content => [
+                'operations'=>$this->community->contentSnapshot($actor),
             ],
-            AdminCommunitySection::Content,
             AdminCommunitySection::Moderation => [
-                'operations'=>$this->community->operationsSnapshot($actor),
+                'operations'=>$this->community->moderationSnapshot($actor),
             ],
         };
+    }
+
+    /** @return array<string,mixed> */
+    private function forumSnapshot(EntityId $actor, ?EntityId $selectedNodeId, string $uxQuery): array
+    {
+        $snapshot = array_merge(
+            $this->community->forumsSnapshot($actor, $selectedNodeId),
+            ['ux_query' => $uxQuery],
+        );
+        $selected = $snapshot['selected'] ?? null;
+        $snapshot['metadata_configuration'] = $selected instanceof ForumNode
+            && $selected->type() === ForumNodeType::Forum
+                ? $this->forumMetadata->configuration($selected->id())
+                : null;
+
+        return $snapshot;
     }
 
     private function mutate(EntityId $actor, Request $request): Response
@@ -162,7 +222,8 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
                 throw new InvalidArgumentException('Unknown ACP user action.');
             }
 
-            return $this->redirect('/admin/users?user=' . rawurlencode($userId->value()));
+            return $this->redirect('/admin/users?user=' . rawurlencode($userId->value())
+                . self::userListReturnQuery($request));
         }
 
         if ($this->section === AdminCommunitySection::Access) {
@@ -179,37 +240,146 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
                 return $this->redirect('/admin/access#group-' . rawurlencode($id));
             }
             if ($action === 'save_role') {
-                $id = $this->community->saveRole(
+                $template = self::optionalString($body, 'role_template', 64) ?? '';
+                $starterRules = $template === ''
+                    ? []
+                    : AdminRoleStarterCatalog::rules($template, $body['starter_permissions'] ?? []);
+                $starterNodeRules = $template === ''
+                    ? []
+                    : AdminRoleStarterCatalog::nodeRules($template, $body['starter_node_permissions'] ?? []);
+                $starterNodeId = self::optionalHexId($body['starter_node_id'] ?? null);
+                if ($starterNodeRules !== [] && $starterNodeId === null) {
+                    throw new InvalidArgumentException('Forum başlangıç izinleri için bir forum seçmelisin.');
+                }
+                foreach ($starterRules as $permission => $rule) {
+                    if ($rule['effect'] !== 'allow') {
+                        continue;
+                    }
+                    $decision = $this->authorizer->resolve($actor, PermissionKey::fromString($permission));
+                    if (!$decision->isAllowed()) {
+                        throw new PermissionDeniedException($decision);
+                    }
+                }
+                foreach ($starterNodeRules as $permission => $rule) {
+                    if ($rule['effect'] !== 'allow') {
+                        continue;
+                    }
+                    $decision = $this->authorizer->resolve(
+                        $actor,
+                        PermissionKey::fromString($permission),
+                        $starterNodeId,
+                    );
+                    if (!$decision->isAllowed()) {
+                        throw new PermissionDeniedException($decision);
+                    }
+                }
+                $id = $this->community->saveRoleWithAccessRules(
                     $actor,
                     self::optionalString($body, 'role_id', 191),
                     self::requiredString($body, 'role_key', 64),
                     self::requiredString($body, 'name', 100),
                     RoleKind::from(self::requiredString($body, 'kind', 16)),
                     self::integer($body, 'priority', 0, 65535, 0),
+                    $starterRules,
                     $requestId,
                     $now,
+                    $starterNodeId,
+                    $starterNodeRules,
                 );
                 return $this->redirect('/admin/access?role=' . rawurlencode($id));
             }
             if ($action === 'save_appearance') {
                 $roleId = self::requiredStoredId($body, 'role_id');
-                $appearance = new RoleAppearance(
-                    EntityId::fromString($roleId),
-                    self::color(self::optionalString($body, 'text_color', 7)),
-                    self::color(self::optionalString($body, 'gradient_from', 7)),
-                    self::color(self::optionalString($body, 'gradient_to', 7)),
-                    self::integer($body, 'gradient_angle', 0, 360, 90),
-                    self::enumOrNull(RoleAppearanceIcon::class, self::optionalString($body, 'icon', 32)),
-                    self::optionalString($body, 'banner_text', 64),
-                    self::color(self::optionalString($body, 'banner_color', 7)),
-                    RoleAppearancePattern::from(self::requiredString($body, 'pattern', 32)),
-                    RoleAppearanceAnimation::from(self::requiredString($body, 'animation', 32)),
-                    self::checked($body, 'show_mobile'),
-                    self::checked($body, 'show_profile'),
-                    self::checked($body, 'show_posts'),
-                );
-                $this->community->saveRoleAppearance($actor, $appearance, $requestId, $now);
+                $uploads = $request->uploads();
+                $uploadedImage = $uploads['role_icon_image'] ?? null;
+                $customIcon = null;
+                $storedIconPath = null;
+                try {
+                    if ($uploadedImage !== null && !$uploadedImage instanceof UploadedFile) {
+                        throw new InvalidArgumentException('Role icon image upload is malformed.');
+                    }
+                    $requestedCustomIcon = self::optionalString($body, 'custom_icon', 255);
+                    $customIcon = $uploadedImage instanceof UploadedFile && $uploadedImage->error !== UPLOAD_ERR_NO_FILE
+                        ? ($storedIconPath = $this->storeRoleIconImage($uploadedImage))
+                        : ($requestedCustomIcon
+                            ?? (self::checked($body, 'clear_custom_icon')
+                                ? null
+                                : self::allowedExistingRoleIcon(self::optionalString($body, 'existing_custom_icon', 255))));
+                    $appearance = new RoleAppearance(
+                        EntityId::fromString($roleId),
+                        self::color(self::optionalString($body, 'text_color', 7)),
+                        self::color(self::optionalString($body, 'gradient_from', 7)),
+                        self::color(self::optionalString($body, 'gradient_to', 7)),
+                        self::integer($body, 'gradient_angle', 0, 360, 90),
+                        self::enumOrNull(RoleAppearanceIcon::class, self::optionalString($body, 'icon', 32)),
+                        self::optionalString($body, 'banner_text', 64),
+                        self::color(self::optionalString($body, 'banner_color', 7)),
+                        RoleAppearancePattern::from(self::requiredString($body, 'pattern', 32)),
+                        RoleAppearanceAnimation::from(self::requiredString($body, 'animation', 32)),
+                        self::checked($body, 'show_mobile'),
+                        self::checked($body, 'show_profile'),
+                        self::checked($body, 'show_posts'),
+                        $customIcon,
+                    );
+                    $this->community->saveRoleAppearance($actor, $appearance, $requestId, $now);
+                } catch (\Throwable $exception) {
+                    if ($storedIconPath !== null) {
+                        @unlink(rtrim($this->projectRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'public'
+                            . str_replace('/', DIRECTORY_SEPARATOR, $storedIconPath));
+                    }
+                    throw $exception;
+                }
                 return $this->redirect('/admin/access?role=' . rawurlencode($roleId));
+            }
+            if ($action === 'save_permission_rules') {
+                $subjectType = self::requiredString($body, 'subject_type', 16);
+                $subjectId = self::requiredStoredId($body, 'subject_id');
+                $ruleInput = $body['permission_rules'] ?? [];
+                if (!is_array($ruleInput) || count($ruleInput) > 1000) {
+                    throw new InvalidArgumentException('Permission rule payload is invalid.');
+                }
+                $rules = [];
+                foreach ($ruleInput as $key => $value) {
+                    if (!is_string($key) || !is_array($value)) {
+                        throw new InvalidArgumentException('Permission rule entry is invalid.');
+                    }
+                    $effect = self::requiredString($value, 'effect', 16);
+                    $limit = self::optionalString($value, 'numeric_limit', 12);
+                    $rules[$key] = [
+                        'effect'=>$effect,
+                        'numeric_limit'=>$limit === null ? null : self::integer(
+                            ['limit'=>$limit], 'limit', 0, 2147483647, 0,
+                        ),
+                    ];
+                }
+                $this->community->saveAccessRules($actor, $subjectType, $subjectId, $rules, $requestId, $now);
+                return $this->redirect('/admin/access?' . $subjectType . '=' . rawurlencode($subjectId));
+            }
+            if ($action === 'save_node_permission_rules') {
+                $subjectType = self::requiredString($body, 'subject_type', 16);
+                $subjectId = self::requiredStoredId($body, 'subject_id');
+                $nodeId = self::requiredHexId($body, 'node_id');
+                $ruleInput = $body['permission_rules'] ?? [];
+                if (!is_array($ruleInput) || count($ruleInput) > 1000) {
+                    throw new InvalidArgumentException('Forum permission rule payload is invalid.');
+                }
+                $rules = [];
+                foreach ($ruleInput as $key => $value) {
+                    if (!is_string($key) || !is_array($value)) {
+                        throw new InvalidArgumentException('Forum permission rule entry is invalid.');
+                    }
+                    $effect = self::requiredString($value, 'effect', 16);
+                    $limit = self::optionalString($value, 'numeric_limit', 12);
+                    $rules[$key] = [
+                        'effect'=>$effect,
+                        'numeric_limit'=>$limit === null ? null : self::integer(
+                            ['limit'=>$limit], 'limit', 0, 2147483647, 0,
+                        ),
+                    ];
+                }
+                $this->community->saveAccessRules($actor, $subjectType, $subjectId, $rules, $requestId, $now, $nodeId);
+                return $this->redirect('/admin/access?' . $subjectType . '=' . rawurlencode($subjectId)
+                    . '&scope_node=' . rawurlencode($nodeId->value()));
             }
 
             throw new InvalidArgumentException('Unknown ACP access action.');
@@ -222,10 +392,94 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
             return $this->redirect('/admin/forums?node=' . rawurlencode($node->id()->value()));
         }
 
+        if ($this->section === AdminCommunitySection::Forums && $action === 'save_tag_settings') {
+            $forumId = self::requiredHexId($body, 'forum_node_id');
+            $forumSnapshot = $this->community->forumsSnapshot($actor, $forumId);
+            $forum = $forumSnapshot['selected'] ?? null;
+            if (!$forum instanceof ForumNode || $forum->type() !== ForumNodeType::Forum) {
+                throw new InvalidArgumentException('Etiket ayarları yalnızca forumlarda değiştirilebilir.');
+            }
+
+            $before = $this->forumMetadata->configuration($forumId);
+            $tagsEnabled = self::checked($body, 'tags_enabled');
+            $allowNewTags = $tagsEnabled && self::checked($body, 'allow_new_tags');
+            $maxTags = $tagsEnabled
+                ? self::integer($body, 'max_tags', 1, 20, max(1, $before->maxTags()))
+                : 0;
+            (new ForumMetadataAdminService(
+                $this->forumNodes,
+                $this->forumMetadata,
+                new PermissionGate($this->authorizer, $actor),
+                $this->forumMetadataAudit,
+            ))->configureForum(
+                $forumId,
+                $before->prefixGroupIds(),
+                $before->threadFieldKeys(),
+                $tagsEnabled,
+                $allowNewTags,
+                $maxTags,
+                $requestId,
+                $now,
+            );
+
+            return $this->redirect('/admin/forums?node=' . rawurlencode($forumId->value()));
+        }
+
         throw new InvalidArgumentException('This ACP section has no supported mutation.');
     }
 
     /** @param array<string,mixed> $body */
+    private function storeRoleIconImage(UploadedFile $upload): string
+    {
+        if (!$upload->isSuccessful() || $upload->size < 1 || $upload->size > 1_048_576
+            || !is_uploaded_file($upload->temporaryPath)) {
+            throw new InvalidArgumentException('Role icon image upload is invalid or exceeds 1 MB.');
+        }
+        $bytes = @file_get_contents($upload->temporaryPath);
+        if (!is_string($bytes) || strlen($bytes) !== $upload->size) {
+            throw new InvalidArgumentException('Role icon image could not be read.');
+        }
+        $image = @getimagesizefromstring($bytes);
+        if (!is_array($image) || !isset($image['mime'], $image[0], $image[1])
+            || $image[0] < 1 || $image[1] < 1 || $image[0] > 1024 || $image[1] > 1024) {
+            throw new InvalidArgumentException('Role icon image must be at most 1024 by 1024 pixels.');
+        }
+        $extension = match ($image['mime']) {
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            default => throw new InvalidArgumentException('Only PNG, JPEG, and WebP role icons are supported.'),
+        };
+
+        $directory = rtrim($this->projectRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'public'
+            . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'role-icons';
+        $uploadsRoot = dirname($directory);
+        if (is_link($uploadsRoot) || is_link($directory)) {
+            throw new InvalidArgumentException('Role icon upload directory may not be a symbolic link.');
+        }
+        if (!is_dir($directory) && !@mkdir($directory, 0750, true) && !is_dir($directory)) {
+            throw new InvalidArgumentException('Role icon upload directory is unavailable.');
+        }
+        if (!is_writable($directory)) {
+            throw new InvalidArgumentException('Role icon upload directory is not writable.');
+        }
+
+        $filename = bin2hex(random_bytes(16)) . '.' . $extension;
+        $target = $directory . DIRECTORY_SEPARATOR . $filename;
+        if (!is_uploaded_file($upload->temporaryPath) || !@move_uploaded_file($upload->temporaryPath, $target)) {
+            throw new InvalidArgumentException('Role icon image could not be stored.');
+        }
+
+        return '/uploads/role-icons/' . $filename;
+    }
+
+    private static function allowedExistingRoleIcon(?string $value): ?string
+    {
+        return $value !== null && preg_match('#^/uploads/role-icons/[a-f0-9]{32}\\.(?:png|jpe?g|webp)$#D', $value) === 1
+            ? $value
+            : null;
+    }
+
     private static function forumNodeFromBody(array $body): ForumNode
     {
         $rawId = self::optionalString($body, 'node_id', 32);
@@ -296,6 +550,64 @@ final readonly class AdminCommunityHandler implements RequestHandlerInterface
     {
         return Response::redirect($this->basePath->prepend($path), 303)
             ->withHeader('Cache-Control', 'no-store');
+    }
+
+    private static function userListReturnQuery(Request $request): string
+    {
+        $query = $request->query();
+        $parts = [];
+        $search = $query['q'] ?? null;
+        if (is_string($search) && strlen($search) <= 80 && preg_match('//u', $search) === 1 && $search !== '') {
+            $parts[] = 'q=' . rawurlencode($search);
+        }
+        $page = $query['page'] ?? null;
+        if (is_string($page) && preg_match('/^[1-9][0-9]{0,5}$/D', $page) === 1 && (int) $page > 1 && (int) $page <= 100000) {
+            $parts[] = 'page=' . rawurlencode($page);
+        }
+        $status = $query['status'] ?? null;
+        if (is_string($status) && $status !== 'all' && UserStatus::tryFrom($status) !== null) {
+            $parts[] = 'status=' . rawurlencode($status);
+        }
+        $perPage = $query['per_page'] ?? null;
+        if (is_string($perPage) && in_array($perPage, ['25', '50', '100'], true) && $perPage !== '50') {
+            $parts[] = 'per_page=' . rawurlencode($perPage);
+        }
+        $group = $query['group'] ?? null;
+        if (is_string($group) && strlen($group) <= 191
+            && preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]*$/D', $group) === 1
+        ) {
+            $parts[] = 'group=' . rawurlencode($group);
+        }
+        $role = $query['role'] ?? null;
+        if (is_string($role) && strlen($role) <= 191
+            && preg_match('/^[A-Za-z0-9][A-Za-z0-9._:-]*$/D', $role) === 1
+        ) {
+            $parts[] = 'role=' . rawurlencode($role);
+        }
+
+        return $parts === [] ? '' : '&' . implode('&', $parts);
+    }
+
+    /** @param array<string,mixed> $query */
+    private static function userStatusFilter(array $query): string
+    {
+        $status = $query['status'] ?? 'all';
+        if (!is_string($status) || ($status !== 'all' && UserStatus::tryFrom($status) === null)) {
+            throw new InvalidArgumentException('ACP user status filter is invalid.');
+        }
+
+        return $status;
+    }
+
+    /** @param array<string,mixed> $query */
+    private static function userPerPage(array $query): int
+    {
+        $perPage = $query['per_page'] ?? '50';
+        if (!is_string($perPage) || !in_array($perPage, ['25', '50', '100'], true)) {
+            throw new InvalidArgumentException('ACP user page size is invalid.');
+        }
+
+        return (int) $perPage;
     }
 
     /** @param array<string,mixed> $query */

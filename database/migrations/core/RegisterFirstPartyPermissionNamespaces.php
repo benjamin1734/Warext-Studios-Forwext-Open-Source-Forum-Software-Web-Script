@@ -7,14 +7,17 @@ namespace Forwext\Database\Migrations\Core;
 use Forwext\Core\Database\CompiledQuery;
 use Forwext\Core\Domain\Access\DatabaseUserAccessAssignmentProvider;
 use Forwext\Core\Domain\Access\Permission\FirstPartyPermissionCatalog;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class RegisterFirstPartyPermissionNamespaces implements Migration
+final readonly class RegisterFirstPartyPermissionNamespaces implements Migration, CompatibleMigrationFingerprint
 {
+    private const LEGACY_V189_FINGERPRINT = '214024aaf69dbf495c4e1d0a6b552ba3e7a85bf408129272d7a2b616eb536412';
+
     private const PROFILE_PERMISSIONS = [
         'profile.custom_url.use',
         'profile.music.use',
@@ -42,6 +45,11 @@ final readonly class RegisterFirstPartyPermissionNamespaces implements Migration
     public function isTransactional(): bool
     {
         return false;
+    }
+
+    public function compatibleFingerprints(): array
+    {
+        return [self::LEGACY_V189_FINGERPRINT];
     }
 
     public function up(MigrationContext $context): void
@@ -123,16 +131,26 @@ final readonly class RegisterFirstPartyPermissionNamespaces implements Migration
             . implode(', ', $placeholders) . ')',
             $parameters,
         ));
+        $profilePlaceholders = [];
+        $profileParameters = [];
+        foreach (self::PROFILE_PERMISSIONS as $index => $permissionKey) {
+            $name = 'profile_permission_' . $index;
+            $profilePlaceholders[] = ':' . $name;
+            $profileParameters[$name] = $permissionKey;
+        }
+        $profilePermissionList = implode(', ', $profilePlaceholders);
+
         $compatibilityCount = $context->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM `forwext_permission_global_rules` '
             . 'WHERE `subject_type` = \'group\' AND `subject_id` = :subject_id '
-            . "AND `permission_key` LIKE 'profile.%'",
-            ['subject_id' => DatabaseUserAccessAssignmentProvider::UNASSIGNED_GROUP_ID],
+            . 'AND `permission_key` IN (' . $profilePermissionList . ')',
+            ['subject_id' => DatabaseUserAccessAssignmentProvider::UNASSIGNED_GROUP_ID, ...$profileParameters],
         ));
         $templateCount = $context->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM `forwext_permission_template_rules` '
             . "WHERE `template_key` IN ('new_user', 'member', 'verified', 'moderator', 'administrator') "
-            . "AND `permission_key` LIKE 'profile.%'",
+            . 'AND `permission_key` IN (' . $profilePermissionList . ')',
+            $profileParameters,
         ));
 
         return (int) $catalogCount === count(FirstPartyPermissionCatalog::entries())

@@ -172,10 +172,11 @@ final readonly class FaqSupportBridgeService
             $tokens[$part]=true;
             if(count($tokens)>=24) break;
         }
-        return array_keys($tokens);
+        return array_map('strval',array_keys($tokens));
     }
     private static function normalize(string $text):string
     { return strtolower(trim((string)preg_replace('/\s+/u',' ',strip_tags($text)))); }
     private static function utc(?DateTimeImmutable $now):DateTimeImmutable
     { return ($now??new DateTimeImmutable('now',new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('UTC')); }
 }
+

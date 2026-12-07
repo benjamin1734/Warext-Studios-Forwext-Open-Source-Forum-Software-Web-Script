@@ -48,6 +48,61 @@ final readonly class PortfolioService
         return $this->portfolio->projects($owner, true, $featuredOnly, $limit);
     }
 
+    /** @return list<PortfolioProject> */
+    public function manageableProjects(EntityId $actor, int $limit = 100): array
+    {
+        $manageAll = $this->allows($actor, 'portfolio.manage_all');
+        if (!$manageAll && !$this->allows($actor, 'portfolio.manage_own')) {
+            throw new PermissionDeniedException(
+                $this->authorizer->resolve($actor, PermissionKey::fromString('portfolio.manage_own')),
+            );
+        }
+
+        return $this->portfolio->projects($manageAll ? null : $actor, false, false, $limit);
+    }
+
+    /** @param list<PortfolioProject> $projects @return array<string,PortfolioReactionSummary> */
+    public function manageableReactionSummaries(EntityId $actor, array $projects): array
+    {
+        $manageAll = $this->allows($actor, 'portfolio.manage_all');
+        if (!$manageAll && !$this->allows($actor, 'portfolio.manage_own')) {
+            throw new PermissionDeniedException(
+                $this->authorizer->resolve($actor, PermissionKey::fromString('portfolio.manage_own')),
+            );
+        }
+        $projectIds = [];
+        foreach ($projects as $project) {
+            if (!$project instanceof PortfolioProject || (!$manageAll && !$project->ownerUserId->equals($actor))) {
+                throw new PermissionDeniedException(
+                    $this->authorizer->resolve($actor, PermissionKey::fromString('portfolio.manage_own')),
+                );
+            }
+            $projectIds[] = $project->projectId;
+        }
+        return $this->portfolio->reactionSummaries($projectIds);
+    }
+
+    /** @param list<PortfolioProject> $projects @return array<string,int> */
+    public function manageableProjectViewCounts(EntityId $actor, array $projects): array
+    {
+        $manageAll = $this->allows($actor, 'portfolio.manage_all');
+        if (!$manageAll && !$this->allows($actor, 'portfolio.manage_own')) {
+            throw new PermissionDeniedException(
+                $this->authorizer->resolve($actor, PermissionKey::fromString('portfolio.manage_own')),
+            );
+        }
+        $projectIds = [];
+        foreach ($projects as $project) {
+            if (!$project instanceof PortfolioProject || (!$manageAll && !$project->ownerUserId->equals($actor))) {
+                throw new PermissionDeniedException(
+                    $this->authorizer->resolve($actor, PermissionKey::fromString('portfolio.manage_own')),
+                );
+            }
+            $projectIds[] = $project->projectId;
+        }
+        return $this->portfolio->viewCounts($projectIds);
+    }
+
     public function project(EntityId $projectId, ?EntityId $actor): PortfolioProject
     {
         $project = $this->portfolio->project($projectId)
@@ -61,6 +116,15 @@ final readonly class PortfolioService
             $this->require($actor, 'portfolio.view');
         }
 
+        return $project;
+    }
+
+    public function projectForView(EntityId $projectId, ?EntityId $actor): PortfolioProject
+    {
+        $project = $this->project($projectId, $actor);
+        if ($project->state === PortfolioState::Published) {
+            $this->portfolio->recordView($projectId);
+        }
         return $project;
     }
 
@@ -208,6 +272,11 @@ final readonly class PortfolioService
     public function canCreate(EntityId $actor): bool
     {
         return $this->allows($actor, 'portfolio.create');
+    }
+
+    public function canManageOwn(EntityId $actor): bool
+    {
+        return $this->allows($actor, 'portfolio.manage_own');
     }
 
     public function canManageAll(EntityId $actor): bool

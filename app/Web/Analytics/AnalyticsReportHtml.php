@@ -10,6 +10,7 @@ use Forwext\Core\Analytics\Report\AnalyticsReportDataset;
 use Forwext\Core\Analytics\Report\AnalyticsReportDefinition;
 use Forwext\Core\Analytics\Report\AnalyticsReportResult;
 use Forwext\Core\Analytics\Report\AnalyticsSavedReport;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Routing\BasePath;
 
@@ -33,6 +34,7 @@ final class AnalyticsReportHtml
         bool $saved,
         bool $deleted,
         BasePath $basePath,
+        PermissionAuthorizer $authorizer,
     ): string {
         $base = $basePath->prepend('/admin/analytics/reports');
         $commerce = self::e($basePath->prepend('/admin/analytics/commerce'));
@@ -40,8 +42,8 @@ final class AnalyticsReportHtml
         $body = AnalyticsAdminNavHtml::header(
             $basePath,
             'reports',
-            'Analytics Report Builder',
-            'Tarih aralığı, güvenli dataset filtreleri, kaydedilmiş raporlar, privacy aggregation ve CSV/JSON export.',
+            'Rapor oluşturucu',
+            'Tarih aralığı, güvenli veri kümesi filtreleri, kaydedilmiş raporlar ve CSV/JSON dışa aktarma.',
         );
 
         if ($saved) {
@@ -54,7 +56,7 @@ final class AnalyticsReportHtml
         $body .= '<section class="card acp-stack"><h2>Rapor oluştur</h2>'
             . '<form method="get" action="'.self::e($base).'">'
             . '<div class="form-grid">'
-            . '<label>Dataset<select name="dataset">';
+            . '<label>Veri kümesi<select name="dataset">';
         foreach ($datasets as $dataset) {
             $selectedOption = $dataset === $definition->dataset ? ' selected' : '';
             $body .= '<option value="'.self::e($dataset->value).'"'.$selectedOption.'>'.self::e($dataset->label()).'</option>';
@@ -62,7 +64,7 @@ final class AnalyticsReportHtml
         $body .= '</select></label>'
             . self::dateField('Başlangıç', 'from', $definition->from->format('Y-m-d'))
             . self::dateField('Bitiş', 'to', $definition->to->format('Y-m-d'))
-            . '<label>Privacy min count<input type="number" name="privacy_min_count" min="1" max="100" value="'
+            . '<label>Gizlilik alt sınırı<input type="number" name="privacy_min_count" min="1" max="100" value="'
             . self::e((string)$definition->privacyMinCount).'"></label>'
             . '</div>'
             . self::filterFields($definition)
@@ -70,12 +72,12 @@ final class AnalyticsReportHtml
             . '</form>'
             . '<p class="muted">Aralık en fazla 366 gündür. '
             . ($canUseUnaggregated
-                ? 'Bu hesabın düşük aggregation threshold kullanma izni vardır.'
-                : 'Bu hesap için etkin privacy threshold en az 5 olarak zorlanır.')
+                ? 'Bu hesap düşük gizlilik eşiği kullanabilir.'
+                : 'Bu hesap için asgari gizlilik eşiği 5 olarak uygulanır.')
             . '</p></section>';
 
         $body .= '<section class="card acp-stack"><h2>Sonuç</h2>'
-            . '<p class="muted">Etkin privacy min count: '.self::e((string)$result->effectivePrivacyMinCount)
+            . '<p class="muted">Uygulanan gizlilik alt sınırı: '.self::e((string)$result->effectivePrivacyMinCount)
             . ' · Gizlenen düşük hacimli satır: '.self::e((string)$result->suppressedRows).'</p>';
 
         if ($canExport) {
@@ -122,7 +124,7 @@ final class AnalyticsReportHtml
 
         $body .= '<section class="card acp-stack acp-table-wrap"><h2>Kaydedilmiş raporlar</h2>'
             . '<table class="acp-data-table"><thead><tr>'
-            . '<th class="acp-text-start">Ad</th><th>Dataset</th><th>Aralık</th><th>Sahiplik</th><th></th>'
+            . '<th class="acp-text-start">Ad</th><th>Veri kümesi</th><th>Aralık</th><th>Sahiplik</th><th></th>'
             . '</tr></thead><tbody>';
         if ($savedReports === []) {
             $body .= '<tr><td colspan="5" class="muted">Kaydedilmiş rapor yok.</td></tr>';
@@ -137,12 +139,12 @@ final class AnalyticsReportHtml
         }
         $body .= '</tbody></table></section>';
 
-        $body .= '<section class="card acp-stack"><h2>Privacy ve erişim</h2>'
-            . '<p class="muted">Rapor builder yalnız aggregate satırlar üretir; raw kullanıcı kimliği, IP, cihaz fingerprinti, '
-            . 'ticket/bug/report serbest metni veya payment billing/receipt payloadları bu datasetlerde seçilmez. '
-            . 'Dataset erişimi backend permission ile, export ayrıca analytics.export ile doğrulanır.</p></section>';
+        $body .= '<section class="card acp-stack"><h2>Gizlilik ve erişim</h2>'
+            . '<p class="muted">Raporlar yalnız toplulaştırılmış sonuçlar üretir; ham kullanıcı kimliği, IP adresi, cihaz parmak izi, '
+            . 'destek ve hata bildirimlerinin serbest metinleri ya da ödeme bilgileri veri kümelerine eklenmez. '
+            . 'Veri kümesi erişimi izinlerle, dışa aktarma yetkisi ayrıca denetlenir.</p></section>';
 
-        return ProfileHtml::page('Analytics Report Builder', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Analytics Report Builder'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
+        return ProfileHtml::page('Rapor oluşturucu', $body, $basePath, breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Rapor oluşturucu', 'Analiz ve Raporlama'), authenticated: true, viewerId: $actor->value(), headAssets: AdminAssetsHtml::headAssets($basePath), staffAuthorizer: $authorizer);
     }
 
     private static function filterFields(AnalyticsReportDefinition $definition): string

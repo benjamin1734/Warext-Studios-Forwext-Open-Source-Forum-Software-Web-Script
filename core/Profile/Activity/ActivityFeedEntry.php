@@ -18,6 +18,9 @@ final readonly class ActivityFeedEntry
         public ?EntityId $profilePostId,
         public DateTimeImmutable $occurredAt,
         public string $summary,
+        public ?EntityId $threadId = null,
+        public ?string $actorUsername = null,
+        public ?string $profileOwnerUsername = null,
     ) {
     }
 }

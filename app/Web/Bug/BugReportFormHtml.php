@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Bug;
 
+use Forwext\App\Web\AssetUrl;
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Profile\SiteLanguage;
+use Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs;
 use Forwext\Core\Bug\Report\BugReportCategory;
 use Forwext\Core\Routing\BasePath;
 
@@ -20,6 +23,7 @@ final class BugReportFormHtml
         ?string $sourcePath = null,
         ?string $createdReportId = null,
         bool $error = false,
+        bool $panel = false,
     ): string {
         $notice = '';
         if ($createdReportId !== null) {
@@ -30,11 +34,21 @@ final class BugReportFormHtml
         }
 
         if ($categories === []) {
-            $body = '<section class="bug-form-page discovery-page"><header class="surface-head bug-form-head"><div>'
-                . '<span class="forum-eyebrow">HATA BİLDİRİMİ</span><h1>Hata bildir</h1>'
-                . '<p>Şu anda kullanılabilir hata kategorisi bulunmuyor.</p></div>'
-                . '<a class="fx-btn" href="' . self::e($basePath->prepend('/bugs')) . '">Kayıtlarıma dön</a></header></section>';
-            return ProfileHtml::page('Hata bildir', $body, $basePath, authenticated: true);
+            $body = $panel
+                ? '<main class="bug-form-page bug-report-panel-page"><div class="notification-settings-notice" role="status">Şu anda kullanılabilir hata kategorisi bulunmuyor.</div></main>'
+                : '<section class="bug-form-page discovery-page"><header class="surface-head bug-form-head"><div>'
+                    . '<span class="forum-eyebrow">HATA BİLDİRİMİ</span><h1>Hata bildir</h1>'
+                    . '<p>Şu anda kullanılabilir hata kategorisi bulunmuyor.</p></div>'
+                    . '<a class="fx-btn" href="' . self::e($basePath->prepend('/bugs')) . '">Kayıtlarıma dön</a></header></section>';
+            return $panel
+                ? self::panelDocument($body, $basePath)
+                : ProfileHtml::page(
+                    'Hata bildir',
+                    $body,
+                    $basePath,
+                    breadcrumbs: ForumWorkflowBreadcrumbs::trail('Yardım Merkezi', '/help', 'Hata bildir'),
+                    authenticated: true,
+                );
         }
 
         $options = '';
@@ -46,13 +60,16 @@ final class BugReportFormHtml
             ? '<span class="muted">Kaynak sayfa otomatik belirlenemedi.</span>'
             : '<code>' . self::e($sourcePath) . '</code>';
 
-        $body = '<section class="bug-form-page discovery-page"><header class="surface-head bug-form-head"><div>'
+        $body = $panel
+            ? '<main class="bug-form-page bug-report-panel-page"><p class="bug-report-panel-intro">Sorunu adım adım anlat; teknik bağlam güvenli biçimde ayrıca toplanır.</p>'
+            : '<section class="bug-form-page discovery-page"><header class="surface-head bug-form-head"><div>'
             . '<span class="forum-eyebrow">HATA BİLDİRİMİ</span><h1>Hata bildir</h1>'
             . '<p>Sorunu tekrar üretilebilir şekilde anlat; teknik bağlam güvenli biçimde ayrıca toplanır.</p></div>'
             . '<a class="fx-btn" href="' . self::e($basePath->prepend('/bugs')) . '">Kayıtlarıma dön</a></header>'
-            . $notice
-            . '<div class="bug-form-grid"><section class="surface-panel bug-form-panel"><form method="post" enctype="multipart/form-data" action="'
-            . self::e($basePath->prepend('/bugs/report')) . '" class="support-intake-form">'
+            ;
+        $body .= $notice
+            . '<div class="bug-form-grid' . ($panel ? ' bug-form-grid--panel' : '') . '"><section class="' . ($panel ? 'bug-form-panel bug-form-panel--embedded' : 'surface-panel bug-form-panel') . '"><form method="post" enctype="multipart/form-data" action="'
+            . self::e($basePath->prepend('/bugs/report' . ($panel ? '?panel=1' : ''))) . '" class="support-intake-form">'
             . '<input type="hidden" name="_csrf" value="' . self::e($csrfToken) . '">'
             . '<input type="hidden" name="source_path" value="' . self::e($sourcePath ?? '') . '">'
             . '<label><span>Kategori</span><select name="category" required>' . $options . '</select></label>'
@@ -62,18 +79,67 @@ final class BugReportFormHtml
             . 'placeholder="1. ...&#10;2. ...&#10;3. ..."></textarea></label>'
             . '<label><span>Beklenen sonuç</span><textarea name="expected_result" maxlength="10000" rows="5" required></textarea></label>'
             . '<label><span>Gerçekleşen sonuç</span><textarea name="actual_result" maxlength="10000" rows="5" required></textarea></label>'
-            . '<label><span>Screenshot / dosya</span><input type="file" name="attachments[]" multiple '
-            . 'accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,application/zip,text/plain"></label>'
+            . '<label class="bug-report-attachments"><span>Ekran görüntüsü / dosya</span>'
+            . '<span class="bug-report-file-picker"><input class="bug-report-file-input" type="file" name="attachments[]" multiple '
+            . 'accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,application/zip,text/plain" data-bug-file-input '
+            . 'aria-label="Dosyaları seç">'
+            . '<span class="bug-report-file-picker-button" aria-hidden="true">Dosyaları seç</span>'
+            . '<span class="bug-report-file-picker-status" data-bug-file-status aria-live="polite">Dosya seçilmedi</span></span></label>'
             . '<div class="support-intake-actions"><button class="fx-btn fx-btn--primary" type="submit">Hata bildirimini gönder</button></div>'
-            . '</form></section><aside class="surface-panel bug-form-guidance"><div><span class="forum-eyebrow">BAĞLAM</span>'
-            . '<h2>Gönderim bilgileri</h2></div><dl><div><dt>Kaynak sayfa</dt><dd>' . $source . '</dd></div>'
+            . '</form></section>' . ($panel
+                ? '<details class="bug-form-guidance bug-form-guidance--panel"><summary>Gönderim ve gizlilik bilgileri</summary><div class="bug-form-guidance-body"><h2>Gönderim bilgileri</h2>'
+                : '<aside class="surface-panel bug-form-guidance"><div><span class="forum-eyebrow">BAĞLAM</span><h2>Gönderim bilgileri</h2></div>')
+            . '<dl><div><dt>Kaynak sayfa</dt><dd>' . $source . '</dd></div>'
             . '<div><dt>Ek sınırı</dt><dd>En fazla 5 dosya · dosya başına 25 MiB</dd></div>'
             . '<div><dt>Gizlilik</dt><dd>Teknik bağlam güvenli biçimde toplanır; görsel metadata temizlenebilir.</dd></div></dl>'
             . '<div class="bug-form-checklist"><strong>Daha hızlı inceleme için</strong><span>Tekrar üretme adımlarını sırayla yaz.</span>'
             . '<span>Beklenen ve gerçekleşen sonucu ayrı anlat.</span><span>Gerekliyse ekran görüntüsü veya log ekle.</span></div>'
-            . '</aside></div></section>';
+            . ($panel ? '</details></div></main>' : '</aside></div></section>');
 
-        return ProfileHtml::page('Hata bildir', $body, $basePath, authenticated: true);
+        $filePickerScript = '<script src="' . self::e(AssetUrl::versioned($basePath, 'assets/bug-report-file-picker.js')) . '" defer></script>';
+        $body .= $filePickerScript;
+
+        return $panel
+            ? self::panelDocument($body, $basePath, $createdReportId)
+            : ProfileHtml::page(
+                'Hata bildir',
+                $body,
+                $basePath,
+                breadcrumbs: ForumWorkflowBreadcrumbs::trail('Yardım Merkezi', '/help', 'Hata bildir'),
+                authenticated: true,
+            );
+    }
+
+    private static function panelDocument(string $body, BasePath $basePath, ?string $createdReportId = null): string
+    {
+        $language = SiteLanguage::currentFromGlobals();
+        $styles = '';
+        foreach (['site-base.css', 'site-components.css', 'site-pages.css', 'site-modern.css'] as $asset) {
+            $styles .= '<link rel="stylesheet" href="' . self::e(AssetUrl::versioned($basePath, 'assets/' . $asset)) . '">';
+        }
+        $loaderStylesheet = self::e(AssetUrl::versioned($basePath, 'assets/page-loader.css'));
+        $loaderScript = self::e(AssetUrl::versioned($basePath, 'assets/page-loader.js'));
+
+        $reportAttributes = $createdReportId !== null && preg_match('/^[a-f0-9]{32}$/D', $createdReportId) === 1
+            ? ' data-bug-report-submitted="' . self::e($createdReportId) . '"'
+                . ' data-bug-report-href="' . self::e($basePath->prepend('/bugs/' . $createdReportId)) . '"'
+                . ' data-bug-report-list-href="' . self::e($basePath->prepend('/bugs')) . '"'
+            : '';
+
+        $languageCatalog = $language === 'en'
+            ? '<script type="application/json" id="forwext-language-catalog">'
+                . (json_encode(SiteLanguage::browserCatalog($language), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?: '{}')
+                . '</script><script src="' . self::e(AssetUrl::versioned($basePath, 'assets/site-language.js')) . '" defer></script>'
+            : '';
+        $html = '<!doctype html><html lang="' . $language . '" class="fx-loader-active"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Hata bildir</title>'
+            . $styles . '<link rel="stylesheet" href="' . $loaderStylesheet . '">'
+            . '<noscript><style>.fx-page-loader{display:none!important}html.fx-loader-active,html.fx-loader-active body{overflow:auto!important}</style></noscript>'
+            . '</head><body class="bug-report-panel-document"' . $reportAttributes . '>' . ProfileHtml::pageLoaderMarkup() . $body
+            . $languageCatalog
+            . '<script src="' . $loaderScript . '" defer></script></body></html>';
+
+        return SiteLanguage::translateHtml($html, $language);
     }
 
     private static function e(string $value): string

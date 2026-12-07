@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Analytics\Dashboard\ForumAnalyticsService;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
@@ -21,6 +22,7 @@ final readonly class ForumAnalyticsHandler implements RequestHandlerInterface
         private ForumAnalyticsService $analytics,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private PermissionAuthorizer $authorizer,
     ) {
     }
 
@@ -43,7 +45,7 @@ final readonly class ForumAnalyticsHandler implements RequestHandlerInterface
                 new DateTimeImmutable('now', new DateTimeZone('UTC')),
             );
 
-            return Response::html(ForumAnalyticsHtml::page($snapshot, $this->basePath))
+            return Response::html(ForumAnalyticsHtml::page($snapshot, $this->basePath, $actor->value(), $this->authorizer))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         } catch (PermissionDeniedException) {

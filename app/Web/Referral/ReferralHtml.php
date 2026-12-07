@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Referral;
 
+use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\Core\Referral\ReferralAnalytics;
 use Forwext\Core\Referral\ReferralAttribution;
@@ -217,7 +218,7 @@ final class ReferralHtml
 
         $body .= '</div></section></section>';
 
-        return ProfileHtml::page('Referans Yönetimi', $body, $basePath, authenticated:true);
+        return ProfileHtml::page('Referans Yönetimi', $body, $basePath, authenticated:true, breadcrumbs:AdminAssetsHtml::breadcrumbTrail('Referans kampanyaları', 'Ticaret ve Gelir'), headAssets:AdminAssetsHtml::headAssets($basePath));
     }
 
     private static function accountStat(string $label, int $value): string

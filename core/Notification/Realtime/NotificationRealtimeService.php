@@ -90,8 +90,9 @@ final readonly class NotificationRealtimeService
     private function requireViewPermission(EntityId $userId): void
     {
         UserId::assert($userId);
-        if (!$this->authorizer->allows($userId, PermissionKey::fromString('notification.alert.view'))) {
-            throw new PermissionDeniedException('Permission "notification.alert.view" is required.');
+        $decision = $this->authorizer->resolve($userId, PermissionKey::fromString('notification.alert.view'));
+        if (!$decision->isAllowed()) {
+            throw new PermissionDeniedException($decision);
         }
     }
 

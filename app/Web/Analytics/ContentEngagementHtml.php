@@ -7,11 +7,12 @@ namespace Forwext\App\Web\Analytics;
 use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\Core\Analytics\Engagement\ContentEngagementSnapshot;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Routing\BasePath;
 
 final class ContentEngagementHtml
 {
-    public static function page(ContentEngagementSnapshot $snapshot,BasePath $basePath):string
+    public static function page(ContentEngagementSnapshot $snapshot,BasePath $basePath,string $viewerId,PermissionAuthorizer $authorizer):string
     {
         $base=self::e($basePath->prepend('/admin/analytics/content'));
         $overview=self::e($basePath->prepend('/admin/analytics'));
@@ -22,21 +23,21 @@ final class ContentEngagementHtml
         $body = AnalyticsAdminNavHtml::header(
             $basePath,
             'content',
-            'İçerik ve Engagement Analizleri',
-            'Forum/category/thread performansı ve privacy-aware arama etkileşimleri. Tüm zaman aralıkları UTC tabanlıdır.',
+            'İçerik ve etkileşim analizleri',
+            'Forum, kategori ve konu performansı ile gizlilik odaklı arama etkileşimleri. Tüm zaman aralıkları UTC tabanlıdır.',
             $snapshot->windowDays,
             '/admin/analytics/content',
         );
 
         $body.='<div class="stats-grid acp-stack">'
-            .self::stat('Reaction',self::n($snapshot->reactionCount),'Seçili dönemde')
-            .self::stat('Bookmark',self::n($snapshot->bookmarkCount),'Seçili dönemde')
-            .self::stat('Thread watch',self::n($snapshot->watchedThreadCount),'Yeni/güncellenen watch')
-            .self::stat('Forum watch',self::n($snapshot->watchedForumCount),'Yeni/güncellenen watch')
-            .self::stat('Follow',self::n($snapshot->followCount),'Seçili dönemde')
+            .self::stat('Tepkiler',self::n($snapshot->reactionCount),'Seçili dönemde')
+            .self::stat('Kaydedilenler',self::n($snapshot->bookmarkCount),'Seçili dönemde')
+            .self::stat('Takip edilen konular',self::n($snapshot->watchedThreadCount),'Yeni veya güncellenen takipler')
+            .self::stat('Takip edilen forumlar',self::n($snapshot->watchedForumCount),'Yeni veya güncellenen takipler')
+            .self::stat('Takipler',self::n($snapshot->followCount),'Seçili dönemde')
             .self::stat('Arama',self::n($snapshot->searchCount),'Tüm privacy-aware search eventleri')
-            .self::stat('Redacted arama',self::n($snapshot->redactedSearchCount),'Terimi metin olarak tutulmayan')
-            .self::stat('0 sonuç arama',self::n($snapshot->zeroResultSearchCount),'Sonuç bucket = zero')
+            .self::stat('Gizlenen aramalar',self::n($snapshot->redactedSearchCount),'Arama terimi saklanmayan')
+            .self::stat('Sonuçsuz aramalar',self::n($snapshot->zeroResultSearchCount),'Sonuç bulunmayan aramalar')
             .'</div>';
 
         $body.=self::forumTable($snapshot);
@@ -53,7 +54,7 @@ final class ContentEngagementHtml
             .'E-posta, URL, IP, telefon benzeri veya serbest/hassas sorgular yalnız redacted sınıfında sayılır.</p>'
             .'<p class="muted">Üretildi: '.self::e($snapshot->generatedAt->format('Y-m-d H:i:s')).' UTC</p></section>';
 
-        return ProfileHtml::page('İçerik ve Engagement Analizleri',$body,$basePath,breadcrumbs: AdminAssetsHtml::breadcrumbTrail('İçerik ve Engagement Analizleri'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
+        return ProfileHtml::page('İçerik ve etkileşim analizleri',$body,$basePath,breadcrumbs: AdminAssetsHtml::breadcrumbTrail('İçerik ve etkileşim analizleri', 'Analiz ve Raporlama'), authenticated: true, viewerId:$viewerId, headAssets: AdminAssetsHtml::headAssets($basePath), staffAuthorizer:$authorizer);
     }
 
     private static function forumTable(ContentEngagementSnapshot $snapshot):string

@@ -7,12 +7,15 @@ namespace Forwext\Database\Migrations\Core;
 use Forwext\Core\Database\CompiledQuery;
 use Forwext\Core\Migration\Migration;
 use Forwext\Core\Migration\MigrationContext;
+use Forwext\Core\Migration\CompatibleMigrationFingerprint;
 use Forwext\Core\Migration\MigrationId;
 use Forwext\Core\Migration\MigrationOwner;
 use Forwext\Core\Migration\MigrationVerification;
 
-final readonly class CreatePermissionTemplateTables implements Migration
+final readonly class CreatePermissionTemplateTables implements Migration, CompatibleMigrationFingerprint
 {
+    private const LEGACY_V189_FINGERPRINT = '0c0fc1fddaa8cf3ac37d65cbb32038d7beb538efe9d7c13f93293222d694e7ae';
+
     public function id(): MigrationId
     {
         return MigrationId::fromString('20260915220000_permission_templates');
@@ -31,6 +34,11 @@ final readonly class CreatePermissionTemplateTables implements Migration
     public function isTransactional(): bool
     {
         return false;
+    }
+
+    public function compatibleFingerprints(): array
+    {
+        return [self::LEGACY_V189_FINGERPRINT];
     }
 
     public function up(MigrationContext $context): void
@@ -155,7 +163,9 @@ final readonly class CreatePermissionTemplateTables implements Migration
         ));
         $seedRules = $context->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM `forwext_permission_template_rules` '
-            . "WHERE `template_key` IN ('new_user', 'member', 'verified', 'moderator', 'administrator')",
+            . "WHERE `template_key` IN ('new_user', 'member', 'verified', 'moderator', 'administrator') "
+            . "AND `permission_key` IN ('forum.view', 'forum.thread.create', 'forum.post.create', "
+            . "'forum.content.daily_limit', 'moderation.access', 'moderation.manage', 'acp.access', 'acp.manage')",
         ));
 
         return (int) $tables === 2 && (int) $systemTemplates === 5 && (int) $seedRules === 40

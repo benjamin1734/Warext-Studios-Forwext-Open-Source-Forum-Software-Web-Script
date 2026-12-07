@@ -128,6 +128,14 @@ final readonly class LoginHandler implements RequestHandlerInterface
         }
 
         try {
+            if ($method === MfaMethod::Duo) {
+                $state = 'duo_' . bin2hex(random_bytes(32));
+                $url = $this->mfaCompletion->beginDuo($challengeToken, $state);
+                return Response::redirect($url, 303)
+                    ->withHeader('Cache-Control', 'no-store')
+                    ->withCookie(new ResponseCookie('fx_duo_state', $state, maxAge: 300, path: $this->basePath->value() ?: '/', secure: true, httpOnly: true, sameSite: SameSite::Lax))
+                    ->withCookie(new ResponseCookie('fx_duo_challenge', $challengeToken, maxAge: 300, path: $this->basePath->value() ?: '/', secure: true, httpOnly: true, sameSite: SameSite::Lax));
+            }
             if ($method === MfaMethod::Passkey) {
                 $ceremonyToken = $body['mfa_ceremony'] ?? null;
                 $responseJson = $body['mfa_passkey_response'] ?? null;
@@ -170,7 +178,7 @@ final readonly class LoginHandler implements RequestHandlerInterface
         $action = self::e($this->basePath->prepend('/login'));
         $oauth = '';
         foreach ($this->oauthProviders as $provider => $label) {
-            if (!is_string($provider) || !is_string($label) || !in_array($provider, ['google','discord'], true)) {
+            if (!is_string($provider) || !is_string($label) || !in_array($provider, ['google','discord','github','microsoft','twitch'], true)) {
                 continue;
             }
             $oauth .= '<a class="fx-btn auth-oauth-button auth-oauth-button--' . self::e($provider) . '" href="'
@@ -248,6 +256,20 @@ final readonly class LoginHandler implements RequestHandlerInterface
                 12,
             );
         }
+        if (in_array(MfaMethod::EmailCode, $methods, true)) {
+            $forms .= $this->mfaCodeForm(
+                $action,
+                $token,
+                $challengeToken,
+                $available,
+                MfaMethod::EmailCode,
+                'E-posta kodu',
+                'Doğrulanmış e-posta adresine gönderilen 6 haneli kodu gir. Kod 5 dakika geçerlidir.',
+                'one-time-code',
+                'numeric',
+                6,
+            );
+        }
         if (in_array(MfaMethod::RecoveryCode, $methods, true)) {
             $forms .= $this->mfaCodeForm(
                 $action,
@@ -261,6 +283,16 @@ final readonly class LoginHandler implements RequestHandlerInterface
                 'text',
                 64,
             );
+        }
+
+        if (!$enrollmentRequired && $this->mfaCompletion !== null && in_array(MfaMethod::Duo, $methods, true)) {
+            $forms .= '<form class="auth-entry-form auth-entry-mfa-form" method="post" action="' . $action . '">'
+                . '<div class="auth-entry-copy"><strong>Duo Security</strong><p>Duo Universal Prompt ile doğrulamayı tamamla.</p></div>'
+                . '<input type="hidden" name="_csrf" value="' . self::e($token) . '">'
+                . '<input type="hidden" name="mfa_challenge" value="' . self::e($challengeToken) . '">'
+                . '<input type="hidden" name="mfa_available" value="' . self::e($available) . '">'
+                . '<input type="hidden" name="mfa_method" value="' . self::e(MfaMethod::Duo->value) . '">'
+                . '<button class="fx-btn fx-btn--primary auth-entry-submit" type="submit">Duo ile doğrula</button></form>';
         }
 
         $passkeyBlock = '';
@@ -296,6 +328,8 @@ final readonly class LoginHandler implements RequestHandlerInterface
             $forms = '<div class="auth-entry-notice" role="alert"><strong>MFA kurulumu gerekli.</strong>'
                 . '<span>Bu hesapta çok faktörlü doğrulama zorunlu ancak henüz etkin bir doğrulama yöntemi yok. '
                 . 'Güvenlik gereği oturum oluşturulmadı.</span></div>';
+        } elseif (in_array(MfaMethod::EmailCode,$methods,true)) {
+            $forms = '<div class="auth-entry-notice" role="status">Doğrulanmış e-posta adresine 6 haneli kod gönderdik. Kod 5 dakika geçerlidir.</div>' . $forms;
         } elseif ($this->mfaCompletion === null || $forms === '') {
             $forms .= '<div class="auth-entry-notice" role="alert"><strong>Native doğrulama yöntemi kullanılamıyor.</strong>'
                 . '<span>Oturum güvenlik gereği oluşturulmadı.</span></div>';
@@ -382,6 +416,30 @@ final readonly class LoginHandler implements RequestHandlerInterface
         return Response::text('', 303)
             ->withHeader('Location', $this->basePath->prepend('/'))
             ->withHeader('Cache-Control', 'no-store');
+    }
+
+    public function completeDuoCallback(Request $request): Response
+    {
+        $query = $request->query();
+        $state = $query['state'] ?? null;
+        $code = $query['code'] ?? null;
+        $cookieState = $request->cookie('fx_duo_state');
+        $challenge = $request->cookie('fx_duo_challenge');
+        $cookiePath = $this->basePath->value() ?: '/';
+        $clear = static fn (Response $response): Response => $response
+            ->withCookie(new ResponseCookie('fx_duo_state', '', maxAge: 0, path: $cookiePath, secure: true, httpOnly: true, sameSite: SameSite::Lax))
+            ->withCookie(new ResponseCookie('fx_duo_challenge', '', maxAge: 0, path: $cookiePath, secure: true, httpOnly: true, sameSite: SameSite::Lax));
+        if ($this->mfaCompletion === null || !is_string($state) || !is_string($code)
+            || !is_string($cookieState) || !is_string($challenge) || !hash_equals($cookieState, $state)
+        ) {
+            return $clear($this->view($request, true));
+        }
+        try {
+            $result = $this->mfaCompletion->completeDuo($challenge, $state, $code);
+        } catch (MfaException|InvalidArgumentException) {
+            return $clear($this->view($request, true));
+        }
+        return $clear($this->redirectWithSession($result->login->sessionId));
     }
 
     private static function e(string $value): string

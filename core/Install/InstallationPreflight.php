@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\Core\Install;
 
 use RuntimeException;
+use Forwext\Core\Support\RuntimeRequirements;
 
 final readonly class InstallationPreflight
 {
@@ -21,11 +22,15 @@ final readonly class InstallationPreflight
     public function checks(): array
     {
         return [
-            $this->check('php', 'PHP 8.4+', PHP_VERSION_ID >= 80400, 'Çalışan sürüm: ' . PHP_VERSION),
+            $this->check('php', RuntimeRequirements::VERSION_REQUIREMENT, RuntimeRequirements::phpSupported(), 'Çalışan sürüm: ' . PHP_VERSION),
             $this->check('openssl', 'OpenSSL', extension_loaded('openssl'), 'Güvenli sır saklama ve TLS için gerekli.'),
             $this->check('pdo', 'PDO', extension_loaded('pdo'), 'Veritabanı katmanı için gerekli.'),
             $this->check('pdo_mysql', 'PDO MySQL', extension_loaded('pdo_mysql'), 'MySQL/MariaDB bağlantısı için gerekli.'),
             $this->check('json', 'JSON', extension_loaded('json'), 'Konfigürasyon ve veri sözleşmeleri için gerekli.'),
+            $this->check('mbstring', 'Mbstring', extension_loaded('mbstring'), 'Kullanıcı adı, arama ve Unicode metin işlemleri için gerekli.'),
+            $this->check('intl', 'Intl', extension_loaded('intl'), 'Yerel ayar, tarih ve sayı biçimlendirme işlemleri için gerekli.'),
+            $this->check('fileinfo', 'Fileinfo', extension_loaded('fileinfo'), 'Yüklenen dosyaların türünü doğrulamak için gerekli.'),
+            $this->check('zip', 'ZIP', extension_loaded('zip'), 'Güncelleme paketlerini doğrulamak ve açmak için gerekli.'),
             $this->check(
                 'autoload',
                 'Hazır production vendor',

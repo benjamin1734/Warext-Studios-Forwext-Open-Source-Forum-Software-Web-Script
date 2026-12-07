@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Admin;
 
 use Forwext\App\Web\Profile\ProfileViewerResolver;
+use Forwext\App\Web\Profile\SiteLanguage;
 use Forwext\Core\Admin\AdminInformationArchitectureService;
 use Forwext\Core\Admin\Navigation\AdminNavigationSection;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
@@ -36,20 +37,23 @@ final readonly class AdminSidebarNavigationHandler implements RequestHandlerInte
         }
 
         try {
+            $language = SiteLanguage::currentFromGlobals();
             $sections = [];
             foreach ($this->administration->navigationSections($actor) as $key => $items) {
                 $links = [];
                 foreach ($items as $item) {
                     $links[] = [
                         'key' => $item->key,
-                        'label' => $item->label,
+                        'label' => SiteLanguage::navigation($item->label, $language),
+                        'description' => $item->description,
+                        'keywords' => $item->keywords,
                         'href' => $this->basePath->prepend($item->path),
                     ];
                 }
 
                 $sections[] = [
                     'key' => $key,
-                    'label' => AdminNavigationSection::from($key)->label(),
+                    'label' => SiteLanguage::navigation(AdminNavigationSection::from($key)->label(), $language),
                     'items' => $links,
                 ];
             }

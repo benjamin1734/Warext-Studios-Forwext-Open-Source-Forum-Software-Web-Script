@@ -9,7 +9,8 @@ use RuntimeException;
 
 final class SeoHeadRenderer
 {
-    public static function render(?SeoMetadata $metadata): string
+    /** @param list<string> $siteKeywords */
+    public static function render(?SeoMetadata $metadata, array $siteKeywords = []): string
     {
         if ($metadata === null || !$metadata->indexable) {
             return '<meta data-forwext-seo="1" name="robots" content="noindex,nofollow">';
@@ -22,6 +23,10 @@ final class SeoHeadRenderer
             . '<meta property="og:description" content="' . self::escape($metadata->description) . '">'
             . '<meta property="og:type" content="' . self::escape($metadata->openGraphType) . '">'
             . '<meta name="twitter:card" content="summary">';
+
+        if ($siteKeywords !== []) {
+            $head .= '<meta name="keywords" content="' . self::escape(implode(', ', $siteKeywords)) . '">';
+        }
 
         if ($metadata->canonicalUrl !== null) {
             $safeCanonical = self::escape($metadata->canonicalUrl);

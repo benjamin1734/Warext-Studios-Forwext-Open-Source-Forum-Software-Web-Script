@@ -9,6 +9,7 @@ use DateTimeZone;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Http\HttpMethod;
@@ -21,6 +22,8 @@ use Forwext\Core\Marketplace\MarketplaceCustomFieldType;
 use Forwext\Core\Marketplace\MarketplaceListing;
 use Forwext\Core\Marketplace\MarketplaceListingState;
 use Forwext\Core\Marketplace\MarketplaceMoney;
+use Forwext\Core\Marketplace\MarketplaceOrder;
+use Forwext\Core\Marketplace\MarketplacePurchaseService;
 use Forwext\Core\Marketplace\MarketplaceService;
 use Forwext\Core\Routing\BasePath;
 use InvalidArgumentException;
@@ -28,8 +31,8 @@ use InvalidArgumentException;
 final readonly class MarketplaceManageHandler implements RequestHandlerInterface
 {
     public function __construct(
-        private MarketplaceService $marketplace,private UserRepository $users,
-        private ProfileViewerResolver $viewers,private BasePath $basePath
+        private MarketplaceService $marketplace,private MarketplacePurchaseService $purchases,private UserRepository $users,
+        private ProfileViewerResolver $viewers,private BasePath $basePath,private PermissionAuthorizer $authorizer
     ){}
     public function handle(Request $request):Response
     {
@@ -43,6 +46,7 @@ final readonly class MarketplaceManageHandler implements RequestHandlerInterface
             }
             $csrf=$request->attribute(CsrfMiddleware::ATTRIBUTE_TOKEN);
             if(!is_string($csrf)||$csrf==='')return Response::text('Internal Server Error',500)->withHeader('Cache-Control','no-store');
+            $categories=$this->marketplace->categories($actor);
             $selected=null;$newCategory=null;$fields=[];$promotion=null;$reviews=[];$authors=[];
             $raw=$request->query()['listing']??null;
             if(is_string($raw)&&$raw!==''){
@@ -58,18 +62,24 @@ final readonly class MarketplaceManageHandler implements RequestHandlerInterface
                 }
             }else{
                 $rawCategory=$request->query()['new_category']??null;
+                if(($request->query()['new']??null)==='1'&&$rawCategory===null&&isset($categories[0])){
+                    $rawCategory=$categories[0]->categoryId->value();
+                }
                 if(is_string($rawCategory)&&$rawCategory!==''){
                     $newCategory=self::id($rawCategory);
                     $fields=$this->marketplace->customFieldsForCategory($newCategory,$actor);
                 }
             }
             return Response::html(MarketplaceHtml::manage(
-                $this->marketplace->manageableListings($actor,null,100),$this->marketplace->categories($actor),
+                $this->marketplace->manageableListings($actor,null,100),$categories,
                 $selected,$newCategory,$fields,$promotion,$reviews,$authors,
                 $this->marketplace->canCreate($actor),$this->marketplace->canManageAll($actor),
                 $this->marketplace->canFeature($actor),$this->marketplace->canModerateReviews($actor),
                 $this->marketplace->canUseExternalLink($actor),$this->marketplace->canUseInternalPurchase($actor),
-                $this->basePath,$csrf,($request->query()['updated']??null)==='1'
+                $this->basePath,$csrf,($request->query()['updated']??null)==='1',$actor->value(),$this->authorizer,
+                is_string($request->query()['state']??null)?$request->query()['state']:'all',
+                is_string($request->query()['q']??null)?substr($request->query()['q'],0,120):'',
+                array_values(array_filter($this->purchases->orders($actor,100),static fn(MarketplaceOrder $order):bool=>$order->sellerUserId->equals($actor)))
             ))->withHeader('Cache-Control','private, no-store');
         }catch(PermissionDeniedException){return Response::text('Forbidden',403)->withHeader('Cache-Control','no-store');}
         catch(InvalidArgumentException){return Response::text('Bad Request',400)->withHeader('Cache-Control','no-store');}

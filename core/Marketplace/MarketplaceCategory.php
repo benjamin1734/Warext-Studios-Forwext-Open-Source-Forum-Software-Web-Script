@@ -25,6 +25,7 @@ final readonly class MarketplaceCategory
         public int $sortOrder,
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
+        public ?string $icon = null,
     ){
         if(preg_match('/^[a-f0-9]{32}$/D',$this->categoryId->value())!==1
             ||($this->parentCategoryId!==null&&preg_match('/^[a-f0-9]{32}$/D',$this->parentCategoryId->value())!==1)
@@ -33,6 +34,7 @@ final readonly class MarketplaceCategory
             ||trim($this->name)===''||strlen($this->name)>120||preg_match('//u',$this->name)!==1
             ||strlen($this->description)>4000||preg_match('//u',$this->description)!==1
             ||$this->sortOrder<0||$this->sortOrder>65535
+            ||($this->icon!==null&&!self::validIcon($this->icon))
         ){
             throw new InvalidArgumentException('Marketplace category is invalid.');
         }
@@ -46,4 +48,12 @@ final readonly class MarketplaceCategory
     }
 
     public static function generateId():EntityId{return EntityId::fromString(bin2hex(random_bytes(16)));}
+
+    private static function validIcon(string $icon):bool
+    {
+        if(strlen($icon)>2048||preg_match('//u',$icon)!==1)return false;
+        if(str_starts_with($icon,'https://'))return filter_var($icon,FILTER_VALIDATE_URL)!==false;
+        if(preg_match('#^/uploads/marketplace-category-icons/[a-f0-9]{32}\.(?:png|jpe?g|webp)$#D',$icon)===1)return true;
+        return preg_match('/\\A\\X\\z/u',$icon)===1;
+    }
 }

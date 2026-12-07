@@ -7,6 +7,7 @@ namespace Forwext\Core\Reward;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\Core\Database\CompiledQuery;
+use Forwext\Core\Domain\Access\Permission\RestrictedPermissionAssignmentPolicy;
 use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Domain\User\UserId;
@@ -25,14 +26,16 @@ final readonly class DatabaseSecondaryGroupRewardProvider implements RewardProvi
 
     public function targets(): array
     {
+        $restricted = RestrictedPermissionAssignmentPolicy::restrictedSubjectIds($this->database, 'group');
+
         return array_map(
             static fn(array $row):RewardTargetOption=>new RewardTargetOption(
                 EntityId::fromString((string)$row['group_id']),
                 (string)$row['name'],
             ),
-            $this->database->fetchAll(new CompiledQuery(
+            array_values(array_filter($this->database->fetchAll(new CompiledQuery(
                 'SELECT group_id,name FROM forwext_user_groups WHERE is_system=0 ORDER BY sort_order,name,group_id'
-            ))
+            )), static fn (array $row): bool => !isset($restricted[(string) $row['group_id']]))),
         );
     }
 
@@ -41,7 +44,7 @@ final readonly class DatabaseSecondaryGroupRewardProvider implements RewardProvi
         return (int)$this->database->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM forwext_user_groups WHERE group_id=:group_id AND is_system=0',
             ['group_id'=>$targetId->value()]
-        ))===1;
+        )) === 1 && RestrictedPermissionAssignmentPolicy::isRewardable($this->database, 'group', $targetId);
     }
 
     public function apply(EntityId $recipientUserId, EntityId $targetId, int $units, DateTimeImmutable $now): RewardProviderResult
@@ -56,6 +59,9 @@ final readonly class DatabaseSecondaryGroupRewardProvider implements RewardProvi
         if ($group === null) throw new RuntimeException('Reward group target was not found.');
         if ((bool) $group['is_system']) {
             throw new RuntimeException('System groups cannot be granted by reward automation.');
+        }
+        if (!RestrictedPermissionAssignmentPolicy::isRewardable($this->database, 'group', $targetId)) {
+            throw new RuntimeException('Groups with staff or administration permissions cannot be granted by reward automation.');
         }
 
         $primary = $this->database->fetchValue(new CompiledQuery(

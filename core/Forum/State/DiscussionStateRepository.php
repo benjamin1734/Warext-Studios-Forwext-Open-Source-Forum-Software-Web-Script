@@ -19,6 +19,7 @@ interface DiscussionStateRepository
         string $bodySource,
         int $expectedRevision,
         DateTimeImmutable $at,
+        array $metadata = [],
     ): ContentDraft;
 
     public function deleteDraft(EntityId $userId, DraftTargetType $targetType, EntityId $targetId): void;

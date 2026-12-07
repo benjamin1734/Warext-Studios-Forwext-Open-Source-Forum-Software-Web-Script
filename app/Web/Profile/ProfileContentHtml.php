@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Profile;
 
 use DateTimeZone;
+use DateTimeImmutable;
 use Forwext\Core\Profile\Content\UserForumContentItem;
 use Forwext\Core\Profile\Content\UserForumContentType;
 use Forwext\Core\Routing\BasePath;
@@ -22,6 +23,12 @@ final class ProfileContentHtml
         bool $hasMore,
         BasePath $basePath,
         DateTimeZone $timezone,
+        DateTimeImmutable $joinedAt,
+        array $summary,
+        ?string $about,
+        ?string $location,
+        ?string $interests,
+        bool $hasAvatar,
     ): string {
         $memberPath = ProfileHtml::memberPath($basePath, $displayName);
         $threadsPath = $memberPath . '/content/threads';
@@ -66,13 +73,55 @@ final class ProfileContentHtml
             $hasMore,
         );
 
-        $content = '<section class="profile-content-discovery discovery-page"><header class="surface-head profile-content-head">'
-            . '<div><span class="forum-eyebrow">ÜYE İÇERİĞİ</span><h1>' . ProfileHtml::escape($displayName) . '</h1>'
-            . '<p>Erişebildiğin forumlardaki görünür içerikleri.</p></div>'
-            . '<a class="fx-btn" href="' . ProfileHtml::escape($memberPath) . '">Profile dön</a></header>'
-            . $tabs
-            . '<section class="surface-panel profile-forum-content-panel"><div class="profile-forum-content-list">'
-            . $rows . '</div>' . $pager . '</section></section>';
+        $avatar = '<img data-member-avatar-image src="' . ProfileHtml::escape($memberPath . '/avatar')
+            . '" alt="" loading="lazy" decoding="async"><span class="profile-content-avatar-fallback" '
+            . 'data-avatar-fallback aria-hidden="true">' . ProfileHtml::initial($displayName) . '</span>';
+        $aboutText = $about === null
+            ? 'Bu bilgi gizlilik ayarları nedeniyle görüntülenemiyor.'
+            : ($about === '' ? 'Henüz bir hakkımda metni eklenmemiş.' : $about);
+        $details = '';
+        if ($location !== null && $location !== '') {
+            $details .= '<span>⌖ ' . ProfileHtml::escape($location) . '</span>';
+        }
+        if ($interests !== null && $interests !== '') {
+            $details .= '<span>✦ ' . ProfileHtml::escape($interests) . '</span>';
+        }
+        $joined = $joinedAt->setTimezone($timezone);
+        $joinedLabel = $joined->format('d.m.Y');
+        $content = '<section class="profile-content-discovery discovery-page"><nav class="profile-content-breadcrumb" aria-label="Sayfa yolu">'
+            . '<a href="' . ProfileHtml::escape($basePath->prepend('/')) . '">Ana sayfa</a><span aria-hidden="true">›</span>'
+            . '<a href="' . ProfileHtml::escape($basePath->prepend('/members')) . '">Üyeler</a><span aria-hidden="true">›</span>'
+            . '<a href="' . ProfileHtml::escape($memberPath) . '">' . ProfileHtml::escape($displayName) . '</a>'
+            . '<span aria-hidden="true">›</span><span aria-current="page">İçerikler</span></nav>'
+            . '<header class="profile-content-hero"><div class="profile-content-identity">'
+            . '<a class="profile-content-avatar" href="' . ProfileHtml::escape($memberPath) . '" aria-label="'
+            . ProfileHtml::escape($displayName) . ' profiline dön">' . $avatar . '</a>'
+            . '<div class="profile-content-identity-copy"><span class="forum-eyebrow">ÜYE İÇERİĞİ</span><h1>' . ProfileHtml::escape($displayName) . '</h1>'
+            . '<p>Bu üyenin erişebildiğin forumlardaki konuları ve mesajları.</p><div class="profile-content-details">'
+            . '<span>Katılım · ' . ProfileHtml::escape($joinedLabel) . '</span>' . $details . '</div></div></div>'
+            . '<div class="profile-content-hero-stats" aria-label="Üye istatistikleri">'
+            . '<div><strong>' . number_format($summary['thread_count'], 0, ',', '.') . '</strong><span>Konu</span></div>'
+            . '<div><strong>' . number_format($summary['post_count'], 0, ',', '.') . '</strong><span>Mesaj</span></div>'
+            . '<div><strong>' . number_format($summary['follower_count'], 0, ',', '.') . '</strong><span>Takipçi</span></div>'
+            . '<a class="fx-btn profile-content-back" href="' . ProfileHtml::escape($memberPath) . '">Profile dön</a></div></header>'
+            . '<div class="profile-content-layout">'
+            . '<div class="profile-content-primary">' . $tabs
+            . '<section class="surface-panel profile-forum-content-panel"><header class="profile-forum-content-panel-head">'
+            . '<div><h2>' . ($type === UserForumContentType::Thread ? 'Açtığı konular' : 'Yazdığı mesajlar') . '</h2>'
+            . '<p>En son güncellenen içerikler üstte gösterilir.</p></div><span class="profile-content-kind">'
+            . ($type === UserForumContentType::Thread ? 'Konular' : 'Mesajlar') . '</span></header><div class="profile-forum-content-list">'
+            . $rows . '</div>' . $pager . '</section></div>'
+            . '<aside class="profile-content-sidebar" aria-label="Üye özeti">'
+            . '<section class="profile-content-side-card"><header><h2>Hakkında</h2><a href="'
+            . ProfileHtml::escape($memberPath . '#about') . '">Profili gör</a></header><div class="profile-content-about">'
+            . ProfileHtml::escape($aboutText) . '</div>'
+            . ($details === '' ? '' : '<div class="profile-content-side-details">' . $details . '</div>') . '</section>'
+            . '<section class="profile-content-side-card"><header><h2>İstatistikler</h2></header><dl>'
+            . '<div><dt>Katılım tarihi</dt><dd>' . ProfileHtml::escape($joinedLabel) . '</dd></div>'
+            . '<div><dt>Konu</dt><dd>' . number_format($summary['thread_count'], 0, ',', '.') . '</dd></div>'
+            . '<div><dt>Mesaj</dt><dd>' . number_format($summary['post_count'], 0, ',', '.') . '</dd></div>'
+            . '<div><dt>Takipçi</dt><dd>' . number_format($summary['follower_count'], 0, ',', '.') . '</dd></div>'
+            . '</dl></section></aside></div></section>';
 
         return ProfileHtml::page(
             $title,

@@ -6,10 +6,12 @@ namespace Forwext\App\Web\Moderation;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Forum\Freshness\ThreadFreshnessAccessDeniedException;
 use Forwext\Core\Forum\Freshness\ThreadFreshnessException;
 use Forwext\Core\Forum\Freshness\ThreadFreshnessPolicy;
@@ -31,6 +33,7 @@ final readonly class ThreadFreshnessPolicyHandler implements RequestHandlerInter
         private ForumNodeRepository $nodes,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -87,10 +90,10 @@ final readonly class ThreadFreshnessPolicyHandler implements RequestHandlerInter
                 . $this->number('renewal_cooldown_hours','Yenileme bekleme saati',$policy->renewalCooldownHours,true)
                 . '<div class="freshness-policy-actions"><button class="fx-btn fx-btn--primary" type="submit">Politikayı kaydet</button></div>'
                 . '</form></section></section>';
-            return Response::html(ProfileHtml::page('Konu güncellik politikası',$body,$this->basePath,authenticated:true))
+            return Response::html(ProfileHtml::page('Konu güncellik politikası',$body,$this->basePath,breadcrumbs:\Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon','/moderation','Politika ayrıntısı'),authenticated:true,viewerId:$actor->value(),staffAuthorizer:$this->staffAuthorizer))
                 ->withHeader('Cache-Control','private, no-store');
         } catch (ThreadFreshnessAccessDeniedException) {
-            return Response::text('Permission denied.',403)->withHeader('Cache-Control','no-store');
+            return StaffAccessDeniedResponse::create($this->basePath, false, '/moderation');
         } catch (ThreadFreshnessException|InvalidArgumentException) {
             return Response::text('Freshness policy request is invalid.',400)->withHeader('Cache-Control','no-store');
         }
@@ -118,7 +121,7 @@ final readonly class ThreadFreshnessPolicyHandler implements RequestHandlerInter
         }
         if (!$found) throw new ThreadFreshnessAccessDeniedException('No manageable freshness policy.');
         $body .= '</div></section></section>';
-        return Response::html(ProfileHtml::page('Konu güncellik politikaları',$body,$this->basePath,authenticated:true))
+        return Response::html(ProfileHtml::page('Konu güncellik politikaları',$body,$this->basePath,breadcrumbs:\Forwext\App\Web\Forum\ForumWorkflowBreadcrumbs::trail('Moderasyon','/moderation','Konu güncellik politikaları'),authenticated:true,viewerId:$actor->value(),staffAuthorizer:$this->staffAuthorizer))
             ->withHeader('Cache-Control','private, no-store');
     }
 

@@ -39,8 +39,8 @@ final readonly class UserHistoryEntry
         if (count($fields) !== count($changedFields)) {
             throw new InvalidArgumentException('User history changed fields must be unique.');
         }
-        if (($fromStatus === null) !== ($toStatus === null)) {
-            throw new InvalidArgumentException('User history status transition requires both from/to states.');
+        if ($fromStatus !== null && $toStatus === null) {
+            throw new InvalidArgumentException('User history status transition requires a destination state.');
         }
         if ($reasonCode !== null && preg_match('/^[a-z0-9][a-z0-9._-]{0,127}$/D', $reasonCode) !== 1) {
             throw new InvalidArgumentException('User history reason code is invalid.');

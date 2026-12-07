@@ -62,9 +62,13 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
         }
 
         $page = $this->page($request);
+        $sort = $request->query()['sort'] ?? 'recent';
+        if (!is_string($sort) || !in_array($sort, ['recent', 'created', 'popular', 'unanswered', 'solved'], true)) {
+            return Response::text('Bad Request', 400)->withHeader('X-Robots-Tag', 'noindex, nofollow');
+        }
         $perPage = $node->forumSettings()?->threadsPerPage() ?? 30;
         $perPage = max(1, min(100, $perPage));
-        $threads = $this->reader->threads($node->id(), $page, $perPage);
+        $threads = $this->reader->threads($node->id(), $page, $perPage, $sort, $actor !== null);
         if ($page > $threads['pages'] && $threads['total'] > 0) {
             return Response::text('Not Found', 404);
         }
@@ -78,19 +82,82 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
             $unread = array_fill_keys($this->discussionState->unreadThreadIds($actor, $threadIds), true);
         }
 
-        $body = '<section class="forum-view-head forum-page-head"><div><h1>'
-            . self::e($node->title()) . '</h1>';
-        if ($node->description() !== '') {
-            $body .= '<p>' . self::e($node->description()) . '</p>';
-        }
-        $body .= '</div><div class="forum-view-actions">';
-        if ($this->canCreateThread($actor, $node)) {
-            $body .= '<a class="fx-btn fx-btn--primary" href="'
-                . self::e($this->basePath->prepend('/forums/' . rawurlencode($node->slug()->value()) . '/new-thread'))
-                . '">Yeni konu</a>';
-        }
+        $metrics = $this->reader->forumMetrics($node->id());
+        $activeContributors = $this->reader->activeForumContributors($node->id(), viewerAuthenticated: $actor !== null);
+        $relatedForums = array_values(array_filter(
+            $hierarchy->navigationChildren($node->parentId()),
+            fn (ForumNode $forum): bool => !$forum->id()->equals($node->id())
+                && $forum->type() === ForumNodeType::Forum
+                && $this->canView($actor, $hierarchy, $forum),
+        ));
+        $relatedSummaries = $this->reader->forumSummaries(array_map(
+            static fn (ForumNode $forum): EntityId => $forum->id(),
+            array_slice($relatedForums, 0, 4),
+        ), $actor !== null);
         $forumSearch = $this->basePath->prepend('/search') . '?forum=' . rawurlencode($node->id()->value());
-        $body .= '<a class="fx-btn" href="' . self::e($forumSearch) . '">Bu forumda ara</a>';
+        $hero = ForumCommunityHeroHtml::render(
+            $this->basePath,
+            $node->title(),
+            $node->description() !== ''
+                ? $node->description()
+                : 'Toplulukla fikirlerini paylaş, sorular sor ve yeni konuları keşfet.',
+            [
+                ['label' => 'Konu', 'value' => $metrics['thread_count']],
+                ['label' => 'Mesaj', 'value' => $metrics['post_count']],
+                ['label' => 'Üye', 'value' => $metrics['member_count']],
+            ],
+            pageHeading: true,
+            slides: [
+                [
+                    'eyebrow' => 'FORUM · TOPLULUK',
+                    'title' => $node->title(),
+                    'intro' => $node->description() !== ''
+                        ? $node->description()
+                        : 'Toplulukla fikirlerini paylaş, sorular sor ve yeni konuları keşfet.',
+                    'stats' => [
+                        ['label' => 'Konu', 'value' => $metrics['thread_count']],
+                        ['label' => 'Mesaj', 'value' => $metrics['post_count']],
+                        ['label' => 'Üye', 'value' => $metrics['member_count']],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'SOR · PAYLAŞ · TARTIŞ',
+                    'title' => 'Fikirlerini toplulukla paylaş.',
+                    'intro' => 'Yeni bir konu aç, sorularını sor ve bu forumdaki güncel konuşmalara katıl.',
+                    'stats' => [
+                        ['label' => 'Açık konu', 'value' => $metrics['thread_count']],
+                        ['label' => 'Toplam mesaj', 'value' => $metrics['post_count']],
+                        ['label' => 'Katkı sağlayan üye', 'value' => $metrics['member_count']],
+                    ],
+                ],
+                [
+                    'eyebrow' => 'KEŞFET · ÖĞREN · KATIL',
+                    'title' => 'Sana uygun konuşmayı bul.',
+                    'intro' => 'Forum başlıklarını incele, yanıtları takip et ve deneyimini diğer üyelerle paylaş.',
+                    'stats' => [
+                        ['label' => 'Forum konusu', 'value' => $metrics['thread_count']],
+                        ['label' => 'Paylaşılan mesaj', 'value' => $metrics['post_count']],
+                        ['label' => 'Topluluk üyesi', 'value' => $metrics['member_count']],
+                    ],
+                ],
+            ],
+        );
+        $breadcrumbs = $this->breadcrumbs($hierarchy, $node);
+        $topicAction = '';
+        if ($this->canCreateThread($actor, $node)) {
+            $topicAction = '<a class="fx-btn fx-btn--primary forum-topic-create" href="'
+                . self::e($this->basePath->prepend('/forums/' . rawurlencode($node->slug()->value()) . '/new-thread'))
+                . '"><span aria-hidden="true">＋</span> Yeni konu aç</a>';
+        } elseif ($actor === null) {
+            $topicAction = '<a class="fx-btn fx-btn--primary forum-topic-create" href="'
+                . self::e($this->basePath->prepend('/login'))
+                . '"><span aria-hidden="true">＋</span> Giriş yapıp konu aç</a>';
+        }
+        $body = $hero . '<div class="forum-topic-context">' . $this->breadcrumbMarkup($breadcrumbs)
+            . $topicAction . '</div><div class="forum-topic-layout"><div class="forum-topic-main">';
+        if ($actor !== null) {
+            $body .= '<div class="forum-topic-toolbar" aria-label="Forum işlemleri">';
+        }
         if ($actor !== null && is_string($csrfToken) && $csrfToken !== '') {
             $body .= DiscussionWatchHtml::form(
                 $this->basePath->prepend('/forums/' . rawurlencode($node->slug()->value()) . '/watch'),
@@ -102,7 +169,9 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
                 $csrfToken,
             );
         }
-        $body .= '</div></section>';
+        if ($actor !== null) {
+            $body .= '</div>';
+        }
 
         if (($request->query()['watch'] ?? null) === 'updated') {
             $body .= '<div class="forum-notice">Forum takip tercihin güncellendi.</div>';
@@ -134,15 +203,32 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
             $body .= '</div></section>';
         }
 
-        $body .= '<section class="forum-thread-panel"><header class="forum-thread-panel-head"><div><h2>Konular</h2>'
-            . '<p>' . number_format($threads['total'], 0, ',', '.') . ' konu</p></div>'
-            . '<a class="forum-thread-filter-link" href="' . self::e($forumSearch) . '">Filtreler</a></header>';
+        $body .= '<section class="forum-thread-panel"><nav class="forum-thread-tabs" aria-label="Konu görünümü">'
+            . $this->sortLink($node, 'recent', 'Tüm konular', $metrics['thread_count'], $sort === 'created' ? 'recent' : $sort)
+            . $this->sortLink($node, 'popular', 'En çok yanıtlanan', null, $sort)
+            . $this->sortLink($node, 'unanswered', 'Yanıtlanmayanlar', null, $sort)
+            . $this->sortLink($node, 'solved', 'Çözülen', null, $sort)
+            . ($actor === null ? '' : '<a class="forum-thread-followed-link" href="'
+                . self::e($this->basePath->prepend('/account/watched/threads'))
+                . '">Takip ettiklerim</a>')
+            . '<a class="forum-thread-filter-link" href="' . self::e($forumSearch) . '">Gelişmiş arama</a>'
+            . $this->sortForm($node, $sort) . '</nav>';
 
         if ($threads['rows'] === []) {
-            $body .= '<div class="card forum-empty-state"><div class="forum-node-icon">◇</div>'
-                . '<h3>Henüz konu yok</h3><p class="muted">Bu forumdaki ilk konu oluşturulduğunda burada listelenecek.</p></div>';
+            $emptyTitle = match ($sort) {
+                'unanswered' => 'Yanıt bekleyen konu yok',
+                'solved' => 'Çözülen konu yok',
+                default => 'Henüz konu yok',
+            };
+            $emptyDescription = match ($sort) {
+                'unanswered' => 'Şu anda yanıtsız konu bulunmuyor. Tüm konular görünümüne dönerek diğer tartışmaları inceleyebilirsin.',
+                'solved' => 'Bu forumda henüz çözüm olarak işaretlenmiş bir yanıt yok.',
+                default => 'Bu forumdaki ilk konu oluşturulduğunda burada listelenecek.',
+            };
+            $body .= '<div class="card forum-empty-state"><div class="forum-node-icon" aria-hidden="true">◇</div>'
+                . '<h3>' . self::e($emptyTitle) . '</h3><p class="muted">' . self::e($emptyDescription) . '</p></div>';
         } else {
-            $pagination = $this->pagination($node, $threads['page'], $threads['pages']);
+            $pagination = $this->pagination($node, $threads['page'], $threads['pages'], $sort);
             if ($pagination !== '') {
                 $body .= '<div class="forum-thread-pagination forum-thread-pagination--top">' . $pagination . '</div>';
             }
@@ -156,15 +242,27 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
                 $body .= '<div class="forum-thread-pagination forum-thread-pagination--bottom">' . $pagination . '</div>';
             }
         }
-        $body .= '</section>';
+        $body .= '</section></div><aside class="forum-topic-sidebar" aria-label="Forum bilgileri">'
+            . '<section class="card forum-topic-about"><h2>Forum hakkında</h2>'
+            . '<p>' . self::e($node->description() !== ''
+                ? $node->description()
+                : 'Bu forumdaki topluluk konuşmalarını ve yeni paylaşımları takip et.') . '</p>'
+            . '<div class="forum-topic-about-stats"><div><strong>' . number_format($metrics['thread_count'], 0, ',', '.')
+            . '</strong><span>Konu</span></div><div><strong>' . number_format($metrics['post_count'], 0, ',', '.')
+            . '</strong><span>Mesaj</span></div><div><strong>' . number_format($metrics['member_count'], 0, ',', '.')
+            . '</strong><span>Üye</span></div></div></section>'
+            . $this->renderTopicContributors($activeContributors)
+            . $this->renderRelatedForums($relatedForums, $relatedSummaries)
+            . '</aside></div>';
 
         return Response::html(ProfileHtml::page(
             $node->title(),
             $body,
             $this->basePath,
-            breadcrumbs: $this->breadcrumbs($hierarchy, $node),
+            breadcrumbs: new BreadcrumbTrail([]),
             authenticated: $actor !== null,
             viewerId: $actor?->value(),
+            staffAuthorizer: $this->authorizer,
         ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=30' : 'private, no-store');
     }
 
@@ -193,7 +291,58 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
         );
     }
 
-    /** @param array{thread_id:string,title:string,sticky:bool,featured:bool,locked:bool,created_at:string,author_username:?string,post_count:int,last_post_at:?string,last_post_username:?string} $thread */
+    /** @param list<array{username:string,post_count:int,activity_at:string,has_avatar:bool}> $contributors */
+    private function renderTopicContributors(array $contributors): string
+    {
+        $html = '<section class="card forum-topic-contributors"><h2>En aktif katılımcılar</h2>';
+        if ($contributors === []) {
+            return $html . '<p class="forum-topic-sidebar-empty">Henüz görünür bir katkı yok.</p></section>';
+        }
+
+        foreach ($contributors as $index => $contributor) {
+            $username = $contributor['username'];
+            $activityAt = $contributor['activity_at'];
+            $html .= '<a class="forum-topic-contributor" href="'
+                . self::e(ProfileHtml::memberPath($this->basePath, $username)) . '">'
+                . '<span class="forum-topic-contributor-rank" aria-hidden="true">' . ($index + 1) . '</span>'
+                . '<span class="forum-topic-contributor-avatar" aria-hidden="true"><span class="forum-avatar-initial" data-avatar-fallback>'
+                . ProfileHtml::initial($username) . '</span>'
+                . '<img src="' . self::e(ProfileHtml::memberPath($this->basePath, $username) . '/avatar')
+                . '" alt="" loading="lazy" decoding="async" data-member-avatar-image></span>'
+                . '<span><strong>' . self::e($username) . '</strong><time datetime="' . self::e($activityAt) . '">'
+                . number_format($contributor['post_count'], 0, ',', '.') . ' mesaj · ' . self::e(self::date($activityAt))
+                . '</time></span></a>';
+        }
+
+        return $html . '</section>';
+    }
+
+    /**
+     * @param list<ForumNode> $forums
+     * @param array<string,array{thread_count:int,post_count:int,latest_thread_id:?string,latest_thread_title:?string,latest_username:?string,latest_has_avatar:bool,latest_at:?string}> $summaries
+     */
+    private function renderRelatedForums(array $forums, array $summaries): string
+    {
+        $html = '<section class="card forum-topic-related"><h2>İlgili forumlar</h2>';
+        if ($forums === []) {
+            return $html . '<p class="forum-topic-sidebar-empty">Bu kategoride başka forum bulunmuyor.</p></section>';
+        }
+
+        foreach (array_slice($forums, 0, 4) as $forum) {
+            $summary = $summaries[$forum->id()->value()] ?? null;
+            $html .= '<a class="forum-topic-related-link" href="'
+                . self::e($this->basePath->prepend('/forums/' . rawurlencode($forum->slug()->value()))) . '">'
+                . '<span class="forum-topic-related-icon" aria-hidden="true">◇</span><span><strong>'
+                . self::e($forum->title()) . '</strong><small>'
+                . number_format($summary['thread_count'] ?? 0, 0, ',', '.') . ' konu'
+                . ($forum->description() === '' ? '' : ' · ' . self::e($forum->description()))
+                . '</small></span><span class="forum-topic-related-arrow" aria-hidden="true">→</span></a>';
+        }
+
+        return $html . '</section>';
+    }
+
+    /** @param array{thread_id:string,title:string,sticky:bool,featured:bool,locked:bool,created_at:string,author_username:?string,post_count:int,is_solved:bool,last_post_at:?string,last_post_username:?string} $thread */
     private function renderThread(array $thread, bool $unread): string
     {
         $url = $this->basePath->prepend('/threads/' . rawurlencode($thread['thread_id']));
@@ -207,6 +356,9 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
         if ($thread['locked']) {
             $badges .= '<span class="thread-badge">Kilitli</span>';
         }
+        if ($thread['is_solved']) {
+            $badges .= '<span class="thread-badge thread-badge--solved">Çözüldü</span>';
+        }
         if ($unread) {
             $badges .= '<span class="thread-badge thread-badge--unread">Okunmamış</span>';
         }
@@ -214,7 +366,7 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
         $authorUsername = $thread['author_username'];
         $author = $authorUsername === null
             ? '<strong class="forum-thread-author">Silinmiş üye</strong>'
-            : '<a class="forum-thread-author" href="' . self::e(ProfileHtml::memberPath($this->basePath, $authorUsername))
+            : '<a class="forum-thread-author" data-member-hovercard-trigger data-member-username="' . self::e($authorUsername) . '" href="' . self::e(ProfileHtml::memberPath($this->basePath, $authorUsername))
                 . '">' . self::e($authorUsername) . '</a>';
         $rowClass = 'forum-thread-row'
             . ($thread['sticky'] ? ' is-sticky' : '')
@@ -227,11 +379,14 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
         $replyCount = max(0, $thread['post_count'] - 1);
         $lastAvatar = $lastUsername === null
             ? '<span class="forum-last-avatar" aria-hidden="true">?</span>'
-            : '<a class="forum-last-avatar" href="' . self::e(ProfileHtml::memberPath($this->basePath, $lastUsername))
-                . '" aria-label="' . self::e($lastUsername) . ' profili">' . ProfileHtml::initial($lastUsername) . '</a>';
+            : '<a class="forum-last-avatar" data-member-hovercard-trigger data-member-username="' . self::e($lastUsername) . '" href="' . self::e(ProfileHtml::memberPath($this->basePath, $lastUsername))
+                . '" aria-label="' . self::e($lastUsername) . ' profili"><span class="forum-avatar-initial" data-avatar-fallback aria-hidden="true">'
+                . ProfileHtml::initial($lastUsername) . '</span>'
+                . '<img src="' . self::e(ProfileHtml::memberPath($this->basePath, $lastUsername) . '/avatar')
+                . '" alt="" loading="lazy" decoding="async" data-member-avatar-image></a>';
         $lastUserHtml = $lastUsername === null
             ? '<strong>' . self::e($lastUser) . '</strong>'
-            : '<a class="forum-last-user" href="' . self::e(ProfileHtml::memberPath($this->basePath, $lastUsername))
+            : '<a class="forum-last-user" data-member-hovercard-trigger data-member-username="' . self::e($lastUsername) . '" href="' . self::e(ProfileHtml::memberPath($this->basePath, $lastUsername))
                 . '">' . self::e($lastUser) . '</a>';
 
         return '<article class="' . $rowClass . '"><div class="thread-status-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h14v10H9l-4 4V5Zm2 2v7.2L8.2 13H17V7H7Z"/></svg></div>'
@@ -245,14 +400,19 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
             . self::e(self::date($lastAt)) . '</span></div></div></article>';
     }
 
-    private function pagination(ForumNode $node, int $page, int $pages): string
+    private function pagination(ForumNode $node, int $page, int $pages, string $sort): string
     {
         if ($pages <= 1) {
             return '';
         }
 
         $path = $this->basePath->prepend('/forums/' . rawurlencode($node->slug()->value()));
-        $url = static fn (int $target): string => $target === 1 ? $path : $path . '?page=' . $target;
+        $url = static function (int $target) use ($path, $sort): string {
+            $query = [];
+            if ($target > 1) $query['page'] = $target;
+            if ($sort !== 'recent') $query['sort'] = $sort;
+            return $query === [] ? $path : $path . '?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
+        };
         $html = '<nav class="pagination forum-directory-pagination" aria-label="Konu sayfaları">';
         if ($page > 2) {
             $html .= '<a class="pagination-edge" href="' . self::e($url(1)) . '">İlk</a>';
@@ -284,6 +444,49 @@ final readonly class ForumViewHandler implements RequestHandlerInterface
         }
 
         return $html . '</nav>';
+    }
+
+    private function sortLink(ForumNode $node, string $sort, string $label, ?int $count, string $current): string
+    {
+        $path = $this->basePath->prepend('/forums/' . rawurlencode($node->slug()->value()));
+        $href = $sort === 'recent' ? $path : $path . '?sort=' . rawurlencode($sort);
+        return '<a href="' . self::e($href) . '"'
+            . ($current === $sort ? ' aria-current="page"' : '') . '>'
+            . self::e($label) . ($count === null ? '' : '<span>' . number_format($count, 0, ',', '.') . '</span>') . '</a>';
+    }
+
+    private function sortForm(ForumNode $node, string $current): string
+    {
+        $action = self::e($this->basePath->prepend('/forums/' . rawurlencode($node->slug()->value())));
+        $options = [
+            'recent' => 'En son hareket',
+            'created' => 'En yeni konu',
+            'popular' => 'En çok yanıt',
+            'solved' => 'Çözülen konular',
+        ];
+        $html = '<form class="forum-thread-sort" method="get" action="' . $action . '">'
+            . '<label><span class="visually-hidden">Konu sıralaması</span><select name="sort">';
+        foreach ($options as $value => $label) {
+            $html .= '<option value="' . self::e($value) . '"'
+                . ($current === $value ? ' selected' : '') . '>' . self::e($label) . '</option>';
+        }
+        return $html . '</select></label><button class="fx-btn" type="submit">Uygula</button></form>';
+    }
+
+    private function breadcrumbMarkup(BreadcrumbTrail $trail): string
+    {
+        $parts = [];
+        foreach ($trail->items as $index => $item) {
+            if ($item->path !== null && $index < count($trail->items) - 1) {
+                $parts[] = '<a href="' . self::e($this->basePath->prepend($item->path)) . '">'
+                    . self::e($item->label) . '</a>';
+            } else {
+                $parts[] = '<span' . ($index === count($trail->items) - 1 ? ' aria-current="page"' : '') . '>'
+                    . self::e($item->label) . '</span>';
+            }
+        }
+        return '<nav class="breadcrumbs" aria-label="Breadcrumb">'
+            . implode('<span class="sep" aria-hidden="true">/</span>', $parts) . '</nav>';
     }
 
     private function breadcrumbs(ForumNodeHierarchy $hierarchy, ForumNode $node): BreadcrumbTrail

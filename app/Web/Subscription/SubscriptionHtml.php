@@ -109,8 +109,8 @@ final class SubscriptionHtml
         array $selectedRoles,array $selectedPermissions,array $usernames,BasePath $basePath,string $csrf,bool $updated
     ):string{
         $action=self::e($basePath->prepend('/admin/subscriptions'));
-        $body='<section class="card"><h1>Abonelik / User Upgrade Yönetimi</h1>'
-            .'<p class="muted">Plan, rol/izin entitlement, manuel atama, renewal ve expiry yönetimi.</p>'
+        $body='<section class="card"><h1>Abonelik ve üyelik yükseltmeleri</h1>'
+            .'<p class="muted">Planları, bağlı rol ve izinleri, manuel atamaları ve yenileme tarihlerini yönetin.</p>'
             .($updated?'<div class="search-alert market-success">İşlem kaydedildi.</div>':'')
             .'<section class="section"><h2>Planlar</h2><div class="market-list">';
         foreach($plans as $plan){
@@ -169,7 +169,7 @@ final class SubscriptionHtml
             $body.='</article>';
         }
         $body.='</section></section>';
-        return ProfileHtml::page('Abonelik Yönetimi',$body,$basePath,breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Abonelik Yönetimi'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
+        return ProfileHtml::page('Abonelik ve üyelik yükseltmeleri',$body,$basePath,breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Abonelik ve üyelik yükseltmeleri', 'Ticaret ve Gelir'), authenticated: true, headAssets: AdminAssetsHtml::headAssets($basePath));
     }
 
     private static function csrf(string $token):string{return '<input type="hidden" name="_csrf" value="'.self::e($token).'">';}

@@ -47,6 +47,16 @@
       "value": "#ffb36f"
     },
     {
+      "key": "color.blue.500",
+      "category": "color",
+      "value": "#1683c5"
+    },
+    {
+      "key": "color.blue.300",
+      "category": "color",
+      "value": "#75c9f3"
+    },
+    {
       "key": "typography.font-family.sans",
       "category": "typography",
       "value": "system-ui, -apple-system, Segoe UI, sans-serif"
@@ -104,17 +114,17 @@
     {
       "key": "radius.control",
       "category": "radius",
-      "value": "9px"
+      "value": "6px"
     },
     {
       "key": "radius.card",
       "category": "radius",
-      "value": "14px"
+      "value": "8px"
     },
     {
       "key": "radius.panel",
       "category": "radius",
-      "value": "16px"
+      "value": "10px"
     },
     {
       "key": "radius.pill",
@@ -189,7 +199,7 @@
     {
       "key": "semantic.accent.primary",
       "category": "semantic",
-      "ref": "color.orange.500"
+      "ref": "color.blue.500"
     },
     {
       "key": "semantic.accent.warm",

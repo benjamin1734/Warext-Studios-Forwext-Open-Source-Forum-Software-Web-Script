@@ -68,7 +68,11 @@ final readonly class SupportTicketFormHandler implements RequestHandlerInterface
     {
         $viewerId = $this->viewers->resolve($request);
         if ($viewerId === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::authenticationRequired(
+                $this->basePath,
+                'Destek talebi aç',
+                'Destek talebi açmak için giriş yapmalısın.',
+            );
         }
 
         $gate = new PermissionGate($this->authorizer, $viewerId);
@@ -99,11 +103,24 @@ final readonly class SupportTicketFormHandler implements RequestHandlerInterface
             }
             return $this->view($request, $viewerId, $ticketService, $submission);
         } catch (PermissionDeniedException) {
-            return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                403,
+                'Yetkiniz yok',
+                'Destek talebi oluşturmak için hesabınızda gerekli izin bulunmuyor.',
+                '/help',
+                'Yardım merkezine dön',
+            );
         } catch (SupportSubmissionRateLimitException) {
-            return Response::text('Too Many Requests', 429)
-                ->withHeader('Retry-After', (string) $this->policy->duplicateWindowSeconds)
-                ->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                429,
+                'Biraz bekleyip tekrar dene',
+                'Aynı destek talebi kısa süre içinde yeniden gönderildi. Biraz bekledikten sonra tekrar deneyebilirsin.',
+                '/support/new',
+                'Destek talebine dön',
+                $this->policy->duplicateWindowSeconds,
+            );
         } catch (InvalidArgumentException|ValueError|SupportContextUnavailableException|AttachmentOperationException|HttpException) {
             $category = $request->parsedBody()['category'] ?? $request->query()['category'] ?? null;
             $suffix = is_string($category) && preg_match('/^[a-z][a-z0-9._-]{1,63}$/D', strtolower($category)) === 1

@@ -240,7 +240,10 @@
     }
 
     source.value = JSON.stringify(model);
-    if (status instanceof HTMLElement) status.textContent = model.placements.length + " yerleşim · " + device;
+    if (status instanceof HTMLElement) {
+      const message = `${model.placements.length} yerleşim · ${device}`;
+      status.textContent = window.ForwextLanguage?.translate(message) ?? message;
+    }
     updateHistoryButtons();
   };
 

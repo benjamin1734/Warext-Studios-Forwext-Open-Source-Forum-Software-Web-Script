@@ -35,7 +35,7 @@ final class AccountSecurityHtml
         }
 
         $providers = '';
-        foreach (['google'=>'Google','discord'=>'Discord'] as $provider => $label) {
+        foreach (['google'=>'Google','discord'=>'Discord','github'=>'GitHub','microsoft'=>'Microsoft','twitch'=>'Twitch'] as $provider => $label) {
             $account = $byProvider[$provider] ?? null;
             $enabled = ($providerEnabled[$provider] ?? false) === true;
             if (!$enabled && !$account instanceof ConnectedAccount) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Profile;
 
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
@@ -27,7 +28,18 @@ final readonly class ProfileActivitySettingsHandler implements RequestHandlerInt
     public function handle(Request $request): Response
     {
         $actor = $this->viewers->resolve($request);
-        if ($actor === null) return $this->json(['error' => 'authentication_required'], 401);
+        if ($actor === null) {
+            if ($this->wantsHtml($request)) {
+                return Response::html(AuthenticationRequiredHtml::page(
+                    'Akış ayarları',
+                    'Profil ve topluluk akışını yönetmek için giriş yapmalısın.',
+                    $this->basePath,
+                ), 401)->withHeader('Cache-Control', 'private, no-store')
+                    ->withHeader('X-Robots-Tag', 'noindex,nofollow');
+            }
+
+            return $this->json(['error' => 'authentication_required'], 401);
+        }
         try {
             if ($request->method() === HttpMethod::Get) {
                 $settings = $this->service->settings($actor, $actor);

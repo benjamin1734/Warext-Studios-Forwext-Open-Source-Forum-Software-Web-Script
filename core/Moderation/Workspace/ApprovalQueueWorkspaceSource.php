@@ -18,6 +18,11 @@ final readonly class ApprovalQueueWorkspaceSource implements ModerationWorkspace
         return ModerationWorkspaceSection::Approval;
     }
 
+    public function isVisible(): bool
+    {
+        return true;
+    }
+
     public function count(): int
     {
         return $this->queue->count();

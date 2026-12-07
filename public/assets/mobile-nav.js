@@ -55,6 +55,12 @@
 
     const copy = document.createElement("span");
     copy.className = "nav-preview-copy";
+    if (kind === "alerts" && typeof item.category === "string" && item.category.trim() !== "") {
+      const category = document.createElement("span");
+      category.className = "nav-preview-category";
+      category.textContent = item.category;
+      copy.appendChild(category);
+    }
     const title = document.createElement("strong");
     title.textContent = kind === "messages"
       ? String(item.username ?? "Üye")
@@ -276,7 +282,10 @@
 
   const sectionForPath = (path) => {
     if (path === "/") return "home";
-    if (path === "/activity" || path.startsWith("/activity/")) return "whatsnew";
+    if (
+      path === "/activity" || path.startsWith("/activity/") ||
+      path === "/whats-new" || path.startsWith("/whats-new/")
+    ) return "whatsnew";
     if (path === "/marketplace" || path.startsWith("/marketplace/")) return "marketplace";
     if (path === "/portfolio" || path.startsWith("/portfolio/")) return "portfolio";
     if (path === "/faq" || path.startsWith("/faq/")) return "faq";
@@ -293,7 +302,7 @@
       path === "/forums" || path.startsWith("/forums/") ||
       path.startsWith("/threads/") || path === "/search"
     ) return "forums";
-    return "home";
+    return null;
   };
 
   const sectionFromNavigationLinks = (path) => {
@@ -384,7 +393,11 @@
     ) {
       activeSection = "more";
     }
-    header.dataset.activeNavSection = activeSection;
+    if (activeSection) {
+      header.dataset.activeNavSection = activeSection;
+    } else {
+      delete header.dataset.activeNavSection;
+    }
 
     for (const anchor of header.querySelectorAll("[aria-current]")) {
       anchor.removeAttribute("aria-current");

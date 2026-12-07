@@ -46,6 +46,7 @@ final readonly class DatabasePostSearchContentSource extends AbstractDatabaseSea
         if (is_string($row['type_key'] ?? null) && $row['type_key'] !== '') $attributes[SearchAttribute::THREAD_TYPE] = [(string) $row['type_key']];
         if (is_string($row['author_user_id'] ?? null) && $row['author_user_id'] !== '') $attributes[SearchAttribute::USER] = [(string) $row['author_user_id']];
         $threadId = is_string($row['thread_id'] ?? null) ? (string) $row['thread_id'] : '';
+        if ($threadId !== '') $attributes[SearchAttribute::THREAD_ID] = [$threadId];
         $prefix = $threadId !== '' ? $this->database->fetchOne(new CompiledQuery(
             'SELECT `prefix_id` FROM `forwext_thread_prefix_assignments` WHERE `thread_id`=:thread_id LIMIT 1', ['thread_id' => $threadId],
         )) : null;

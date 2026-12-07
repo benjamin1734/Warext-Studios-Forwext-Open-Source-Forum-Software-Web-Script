@@ -1,9 +1,6 @@
 (() => {
   'use strict';
 
-  const roots = Array.from(document.querySelectorAll('[data-user-relationship]'));
-  if (roots.length === 0) return;
-
   const scriptPath = document.currentScript?.src
     ? new URL(document.currentScript.src, window.location.href).pathname
     : '';
@@ -84,10 +81,12 @@
     target.dataset.error = error ? '1' : '0';
   };
 
-  for (const root of roots) {
-    if (!(root instanceof HTMLElement)) continue;
+  const initialized = new WeakSet();
+  const initialize = (root) => {
+    if (!(root instanceof HTMLElement) || initialized.has(root)) return;
     const userId = root.dataset.userId;
-    if (!userId || !/^[a-f0-9]{32}$/.test(userId)) continue;
+    if (!userId || !/^[a-f0-9]{32}$/.test(userId)) return;
+    initialized.add(root);
 
     render(root);
 
@@ -130,5 +129,13 @@
         }
       });
     }
-  }
+  };
+
+  document.querySelectorAll('[data-user-relationship]').forEach(initialize);
+  document.addEventListener('forwext:content-loaded', (event) => {
+    const root = event.detail?.root;
+    if (!(root instanceof Element)) return;
+    if (root.matches('[data-user-relationship]')) initialize(root);
+    root.querySelectorAll('[data-user-relationship]').forEach(initialize);
+  });
 })();

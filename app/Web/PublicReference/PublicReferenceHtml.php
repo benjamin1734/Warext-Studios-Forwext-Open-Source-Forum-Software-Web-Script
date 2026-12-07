@@ -20,6 +20,7 @@ final class PublicReferenceHtml
             ['/help/smilies','Emoji ve ifadeler','Desteklenen emoji anahtarlarını ve ifadeleri görüntüle.'],
             ['/help/trophies','Kupalar ve rozetler','Etkin kupa, rozet ve başarımları incele.'],
             ['/help/rss','RSS / Atom','Forwext herkese açık içerik akışlarına abone ol.'],
+            
             ['/help/terms','Kullanım koşulları','Topluluk ve hizmet kullanımına ilişkin varsayılan koşullar.'],
             ['/help/privacy','Gizlilik','Forwext içinde işlenen veri sınıfları ve kullanıcı kontrolleri.'],
             ['/help/cookies','Çerez kullanımı','Oturum ve güvenlik amaçlı tarayıcı depolama açıklaması.'],
@@ -132,11 +133,13 @@ final class PublicReferenceHtml
 
     public static function feeds(BasePath $basePath): string
     {
+        $preview=self::e($basePath->prepend('/feed'));
         $rss=self::e($basePath->prepend('/feed.rss'));
         $atom=self::e($basePath->prepend('/feed.atom'));
-        $rows='<a class="surface-panel public-reference-card" href="'.$rss.'"><strong>RSS 2.0</strong><span>/feed.rss</span></a>'
-            .'<a class="surface-panel public-reference-card" href="'.$atom.'"><strong>Atom</strong><span>/feed.atom</span></a>';
-        return self::referencePage('RSS / Atom','YAYIN AKIŞLARI','Herkese açık Forwext keşif akışlarını standart okuyucularla takip et.','<div class="public-reference-grid">'.$rows.'</div>',$basePath);
+        $rows='<a class="surface-panel public-reference-card" href="'.$preview.'"><strong>Tarayıcıda okunabilir önizleme</strong><span>Son herkese açık içerikleri Forwext sayfasında görüntüle.</span></a>'
+            .'<a class="surface-panel public-reference-card" href="'.$rss.'"><strong>RSS 2.0 · akış okuyucusu</strong><span>/feed.rss · XML akışı</span></a>'
+            .'<a class="surface-panel public-reference-card" href="'.$atom.'"><strong>Atom · akış okuyucusu</strong><span>/feed.atom · XML akışı</span></a>';
+        return self::referencePage('RSS / Atom','YAYIN AKIŞLARI','Akışı bu sitede okunabilir biçimde görüntüle veya RSS ve Atom bağlantılarını bir akış okuyucusuna ekle.','<div class="public-reference-grid">'.$rows.'</div>',$basePath);
     }
 
     /** @param list<array{0:string,1:string}> $sections */

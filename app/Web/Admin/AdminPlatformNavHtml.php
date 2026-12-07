@@ -5,19 +5,40 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Admin;
 
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
+use Forwext\Core\Domain\Entity\EntityId;
 
 final class AdminPlatformNavHtml
 {
-    public static function render(BasePath $basePath, string $active): string
+    public static function render(
+        BasePath $basePath,
+        string $active,
+        EntityId $actor,
+        PermissionAuthorizer $authorizer,
+    ): string
     {
         $items = [
-            'navigation' => ['Navigasyon', '/admin/navigation'],
-            'modules' => ['Modüller', '/admin/modules'],
-            'integrations' => ['Entegrasyonlar', '/admin/integrations'],
+            'navigation' => ['Navigasyon', '/admin/navigation', 'acp.navigation.manage'],
+            'modules' => ['Modüller', '/admin/modules', 'module.manage'],
+            'integrations' => ['Entegrasyonlar', '/admin/integrations', 'integration.manage'],
         ];
 
+        $visible = [];
+        foreach ($items as $key => [$label, $path, $permission]) {
+            if (!$authorizer->allows($actor, PermissionKey::fromString('acp.access'))
+                || !$authorizer->allows($actor, PermissionKey::fromString($permission))) {
+                continue;
+            }
+
+            $visible[$key] = [$label, $path];
+        }
+        if ($visible === []) {
+            return '';
+        }
+
         $html = '<nav class="platform-tabs" aria-label="Platform yönetimi">';
-        foreach ($items as $key => [$label, $path]) {
+        foreach ($visible as $key => [$label, $path]) {
             $html .= '<a class="platform-tab" href="' . self::escape($basePath->prepend($path)) . '"'
                 . ($active === $key ? ' aria-current="page"' : '') . '>'
                 . self::escape($label) . '</a>';

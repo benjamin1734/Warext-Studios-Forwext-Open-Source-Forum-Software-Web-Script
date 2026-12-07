@@ -22,6 +22,11 @@ final readonly class ReportWorkspaceSource implements ModerationWorkspaceSource
         return ModerationWorkspaceSection::Reports;
     }
 
+    public function isVisible(): bool
+    {
+        return true;
+    }
+
     public function count(): int
     {
         return (int) $this->database->fetchValue(new CompiledQuery(

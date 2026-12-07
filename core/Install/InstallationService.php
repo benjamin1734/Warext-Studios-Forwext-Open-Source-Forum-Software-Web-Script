@@ -50,6 +50,7 @@ final class InstallationService
 
     private ?HealthReport $lastHealthReport = null;
     private ?string $lastAdministratorUserId = null;
+    private bool $lastDatabaseReused = false;
 
     public function __construct(private readonly string $projectRoot)
     {
@@ -70,10 +71,19 @@ final class InstallationService
         return $this->lastAdministratorUserId;
     }
 
+    public function lastDatabaseReused(): bool
+    {
+        return $this->lastDatabaseReused;
+    }
+
     public function install(InstallationInput $input): MigrationRunReport
     {
+        $this->lastHealthReport = null;
+        $this->lastAdministratorUserId = null;
+        $this->lastDatabaseReused = false;
         $this->assertProjectLayout();
         (new InstallationPreflight($this->projectRoot))->assertReady();
+        $this->ensureRuntimeDirectories();
 
         $targetVersion = $this->projectVersion();
         $lockPath = $this->projectRoot . '/storage/install.lock';
@@ -94,15 +104,6 @@ final class InstallationService
             (new ApacheHtaccessManager($this->projectRoot . '/.htaccess'))->ensureRootRouting();
             (new ApacheHtaccessManager($this->projectRoot . '/public/.htaccess'))->ensurePublicRouting();
 
-            $secrets = $this->secretStore();
-            (new RuntimeSecretBootstrapper($secrets, $this->masterKey()))->ensure();
-            $secrets->set(self::DATABASE_PASSWORD_SECRET, $input->databasePassword);
-            if ($input->mailDriver === 'smtp' && $input->smtpPassword !== '') {
-                $secrets->set(self::SMTP_PASSWORD_SECRET, $input->smtpPassword);
-            } else {
-                $secrets->delete(self::SMTP_PASSWORD_SECRET);
-            }
-
             $database = (new PdoConnectionFactory())->create(new DatabaseConfig(
                 $input->databaseHost,
                 $input->databasePort,
@@ -113,9 +114,26 @@ final class InstallationService
             if ((int) $database->fetchValue(new CompiledQuery('SELECT 1')) !== 1) {
                 throw new RuntimeException('Database connectivity check failed.');
             }
+            $serverVersion = $database->fetchValue(new CompiledQuery('SELECT VERSION()'));
+            if (!is_string($serverVersion) || $serverVersion === '') {
+                throw new RuntimeException('Database server version could not be read. No database schema changes were applied.');
+            }
+            DatabaseServerCompatibility::assertSupported($serverVersion);
 
-            $this->assertDatabaseIsFreshOrRecoverable($database, $input);
-            $this->writeGeneratedConfig($input);
+            $reuseExistingDatabase = $this->assertDatabaseIsFreshOrRecoverable($database, $input);
+            $this->lastDatabaseReused = $reuseExistingDatabase;
+
+            // Do not mutate credentials or generated site settings until the
+            // submitted database has been proven safe to install or recover.
+            $secrets = $this->secretStore();
+            (new RuntimeSecretBootstrapper($secrets, $this->masterKey()))->ensure();
+            $secrets->set(self::DATABASE_PASSWORD_SECRET, $input->databasePassword);
+            if ($input->mailDriver === 'smtp' && $input->smtpPassword !== '') {
+                $secrets->set(self::SMTP_PASSWORD_SECRET, $input->smtpPassword);
+            } elseif (!$reuseExistingDatabase) {
+                $secrets->delete(self::SMTP_PASSWORD_SECRET);
+            }
+            $this->writeGeneratedConfig($input, $reuseExistingDatabase);
 
             $versions = new FileInstalledVersionStore($this->installedVersionPath());
             if ($versions->current() !== null) {
@@ -129,8 +147,10 @@ final class InstallationService
 
             $administratorId = $this->bootstrapAdministrator($database, $input);
             $this->lastAdministratorUserId = $administratorId;
-            $this->configureModules($database, $input, $administratorId);
-            $this->seedInstallerTheme($database, $input, $administratorId);
+            if (!$reuseExistingDatabase) {
+                $this->configureModules($database, $input, $administratorId);
+                $this->seedInstallerTheme($database, $input, $administratorId);
+            }
 
             $health = $this->postInstallHealth($database);
             $this->lastHealthReport = $health;
@@ -166,27 +186,47 @@ final class InstallationService
     private function assertDatabaseIsFreshOrRecoverable(
         DatabaseConnection $database,
         InstallationInput $input,
-    ): void {
-        $usersTable = (int) $database->fetchValue(new CompiledQuery(
-            "SELECT COUNT(*) FROM information_schema.TABLES "
-            . "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='forwext_users'",
+    ): bool {
+        $existingTables = $database->fetchAll(new CompiledQuery(
+            "SELECT TABLE_NAME FROM information_schema.TABLES "
+            . "WHERE TABLE_SCHEMA=DATABASE() AND LEFT(TABLE_NAME,8)='forwext_'",
         ));
-        if ($usersTable === 0) {
-            return;
+        if ($existingTables === []) {
+            return false;
+        }
+
+        $usersTableExists = false;
+        foreach ($existingTables as $table) {
+            if (($table['TABLE_NAME'] ?? null) === 'forwext_users') {
+                $usersTableExists = true;
+                break;
+            }
+        }
+        if (!$usersTableExists) {
+            // A prior interrupted installation can leave application tables
+            // behind before the user domain is created. Treat that schema as
+            // reused so the installer does not overwrite saved module/theme
+            // choices with first-install defaults.
+            return true;
         }
 
         $count = (int) $database->fetchValue(new CompiledQuery(
             'SELECT COUNT(*) FROM forwext_users',
         ));
         if ($count === 0) {
-            return;
+            // Existing schema with no accounts is still not a clean database:
+            // migrations may have been interrupted after domain data/settings
+            // were written. Preserve those records and skip first-run seeding.
+            return true;
         }
 
         if (!$input->hasAdministratorBootstrap() || !$this->isRecoverableBootstrapAdministrator($database, $input)) {
             throw new RuntimeException(
-                'The selected database already contains Forwext users and is not a recoverable interrupted installer state.',
+                'The selected database contains Forwext accounts. Verify an active administrator with the current username, email and password, or choose a new database.',
             );
         }
+
+        return true;
     }
 
     private function isRecoverableBootstrapAdministrator(
@@ -204,15 +244,19 @@ final class InstallationService
         $username = Username::fromString($input->adminUsername);
         $email = EmailAddress::fromString($input->adminEmail);
         $row = $database->fetchOne(new CompiledQuery(
-            'SELECT u.user_id FROM forwext_users u '
+            'SELECT u.user_id,c.password_hash FROM forwext_users u '
             . 'INNER JOIN forwext_user_credentials c ON c.user_id=u.user_id '
             . "INNER JOIN forwext_permission_global_rules p ON p.subject_type='user' "
             . "AND p.subject_id=u.user_id AND p.permission_key='acp.access' AND p.effect='allow' "
-            . 'WHERE u.username_key=:username_key AND u.email_key=:email_key LIMIT 1',
+            . "WHERE u.username_key=:username_key AND u.email_key=:email_key AND u.status='active' LIMIT 1",
             ['username_key'=>$username->key(),'email_key'=>$email->key()],
         ));
 
-        return $row !== null && is_string($row['user_id'] ?? null);
+        $passwordHash = $row['password_hash'] ?? null;
+        return $row !== null
+            && is_string($row['user_id'] ?? null)
+            && is_string($passwordHash)
+            && (new NativePasswordHasher())->verify($input->adminPassword, $passwordHash);
     }
 
     private function bootstrapAdministrator(
@@ -229,14 +273,18 @@ final class InstallationService
         $timezone = UserTimezone::fromString($input->siteTimezone);
 
         $existing = $database->fetchOne(new CompiledQuery(
-            'SELECT user_id,status FROM forwext_users '
-            . 'WHERE username_key=:username_key AND email_key=:email_key LIMIT 1',
+            'SELECT u.user_id,u.status,c.password_hash FROM forwext_users u '
+            . 'INNER JOIN forwext_user_credentials c ON c.user_id=u.user_id '
+            . 'WHERE u.username_key=:username_key AND u.email_key=:email_key LIMIT 1',
             ['username_key'=>$username->key(),'email_key'=>$email->key()],
         ));
         if ($existing !== null) {
             $userId = (string) ($existing['user_id'] ?? '');
-            if ($userId === '' || (string) ($existing['status'] ?? '') !== UserStatus::Active->value) {
-                throw new RuntimeException('Interrupted installer administrator record is invalid.');
+            $passwordHash = $existing['password_hash'] ?? null;
+            if ($userId === '' || (string) ($existing['status'] ?? '') !== UserStatus::Active->value
+                || !is_string($passwordHash)
+                || !(new NativePasswordHasher())->verify($input->adminPassword, $passwordHash)) {
+                throw new RuntimeException('Existing administrator credentials could not be verified.');
             }
             $allowed = (int) $database->fetchValue(new CompiledQuery(
                 "SELECT COUNT(*) FROM forwext_permission_global_rules "
@@ -247,6 +295,8 @@ final class InstallationService
             if ($allowed !== 1) {
                 throw new RuntimeException('Existing installer administrator does not have the expected bootstrap authorization.');
             }
+
+            $this->ensureBootstrapPermissionDefaults($database, $userId);
 
             return $userId;
         }
@@ -320,6 +370,12 @@ final class InstallationService
                 throw new RuntimeException('Unable to resolve installer primary group.');
             }
             $database->execute(new CompiledQuery(
+                'INSERT IGNORE INTO forwext_permission_global_rules '
+                . '(subject_type,subject_id,permission_key,effect,numeric_limit,updated_at_utc) '
+                . "VALUES ('group',:group_id,'group.view','allow',NULL,UTC_TIMESTAMP(6))",
+                ['group_id'=>$storedGroupId],
+            ));
+            $database->execute(new CompiledQuery(
                 'INSERT INTO forwext_user_primary_groups (user_id,group_id,assigned_at_utc) '
                 . 'VALUES (:user_id,:group_id,:assigned_at)',
                 ['user_id'=>$userId,'group_id'=>$storedGroupId,'assigned_at'=>$time],
@@ -329,7 +385,7 @@ final class InstallationService
             $database->execute(new CompiledQuery(
                 'INSERT INTO forwext_roles '
                 . '(role_id,role_key,name,kind,is_protected,priority,created_at_utc,updated_at_utc) '
-                . "VALUES (:role_id,'administrator','Administrator','staff',1,1000,:created_at,:updated_at) "
+                . "VALUES (:role_id,'administrator','Site Sahibi','staff',1,1000,:created_at,:updated_at) "
                 . 'ON DUPLICATE KEY UPDATE role_key=VALUES(role_key)',
                 ['role_id'=>$roleId,'created_at'=>$time,'updated_at'=>$time],
             ));
@@ -339,6 +395,13 @@ final class InstallationService
             if (!is_string($storedRoleId) || $storedRoleId === '') {
                 throw new RuntimeException('Unable to resolve installer administrator role.');
             }
+            $database->execute(new CompiledQuery(
+                'INSERT IGNORE INTO forwext_permission_global_rules '
+                . '(subject_type,subject_id,permission_key,effect,numeric_limit,updated_at_utc) '
+                . "SELECT 'role',:role_id,permission_key,effect,numeric_limit,UTC_TIMESTAMP(6) "
+                . "FROM forwext_permission_template_rules WHERE template_key='administrator'",
+                ['role_id'=>$storedRoleId],
+            ));
             $database->execute(new CompiledQuery(
                 'INSERT INTO forwext_user_role_assignments (user_id,role_id,assigned_at_utc) '
                 . 'VALUES (:user_id,:role_id,:assigned_at)',
@@ -361,6 +424,8 @@ final class InstallationService
                 ['user_id'=>$userId,'updated_at'=>$time],
             ));
 
+            $this->ensureBootstrapPermissionDefaults($database, $userId);
+
             $this->recordInstallAudit(
                 $database,
                 $userId,
@@ -373,6 +438,109 @@ final class InstallationService
         });
 
         return $userId;
+    }
+
+    private function ensureBootstrapPermissionDefaults(DatabaseConnection $database, string $userId): void
+    {
+        $registeredGroupId = $database->fetchValue(new CompiledQuery(
+            "SELECT group_id FROM forwext_user_groups WHERE group_key='registered' LIMIT 1",
+        ));
+        if (!is_string($registeredGroupId) || $registeredGroupId === '') {
+            $registeredGroupId = bin2hex(random_bytes(16));
+            $now = self::format(new DateTimeImmutable('now', new DateTimeZone('UTC')));
+            $database->execute(new CompiledQuery(
+                'INSERT INTO forwext_user_groups '
+                . '(group_id,group_key,name,is_system,sort_order,created_at_utc,updated_at_utc) '
+                . "VALUES (:group_id,'registered','Registered',1,20,:created_at,:updated_at) "
+                . 'ON DUPLICATE KEY UPDATE group_key=VALUES(group_key)',
+                ['group_id'=>$registeredGroupId,'created_at'=>$now,'updated_at'=>$now],
+            ));
+            $registeredGroupId = $database->fetchValue(new CompiledQuery(
+                "SELECT group_id FROM forwext_user_groups WHERE group_key='registered' LIMIT 1",
+            ));
+        }
+        if (!is_string($registeredGroupId) || $registeredGroupId === '') {
+            throw new RuntimeException('Unable to resolve installer primary group.');
+        }
+        $database->execute(new CompiledQuery(
+            'INSERT IGNORE INTO forwext_user_primary_groups (user_id,group_id,assigned_at_utc) '
+            . 'VALUES (:user_id,:group_id,UTC_TIMESTAMP(6))',
+            ['user_id'=>$userId,'group_id'=>$registeredGroupId],
+        ));
+        $database->execute(new CompiledQuery(
+            'INSERT INTO forwext_permission_global_rules '
+            . '(subject_type,subject_id,permission_key,effect,numeric_limit,updated_at_utc) '
+            . "VALUES ('group',:group_id,'group.view','allow',NULL,UTC_TIMESTAMP(6)) "
+            . 'ON DUPLICATE KEY UPDATE effect=VALUES(effect),numeric_limit=NULL,updated_at_utc=VALUES(updated_at_utc)',
+            ['group_id'=>$registeredGroupId],
+        ));
+
+        $roleId = $database->fetchValue(new CompiledQuery(
+            "SELECT role_id FROM forwext_roles WHERE role_key='administrator' LIMIT 1",
+        ));
+        if (!is_string($roleId) || $roleId === '') {
+            $roleId = bin2hex(random_bytes(16));
+            $now = self::format(new DateTimeImmutable('now', new DateTimeZone('UTC')));
+            $database->execute(new CompiledQuery(
+                'INSERT INTO forwext_roles '
+                . '(role_id,role_key,name,kind,is_protected,priority,created_at_utc,updated_at_utc) '
+                . "VALUES (:role_id,'administrator','Site Sahibi','staff',1,1000,:created_at,:updated_at) "
+                . 'ON DUPLICATE KEY UPDATE role_key=VALUES(role_key)',
+                ['role_id'=>$roleId,'created_at'=>$now,'updated_at'=>$now],
+            ));
+            $roleId = $database->fetchValue(new CompiledQuery(
+                "SELECT role_id FROM forwext_roles WHERE role_key='administrator' LIMIT 1",
+            ));
+        }
+        if (!is_string($roleId) || $roleId === '') {
+            throw new RuntimeException('Unable to resolve the protected Site Owner role.');
+        }
+        $database->execute(new CompiledQuery(
+            "UPDATE forwext_roles SET name='Site Sahibi',kind='staff',is_protected=1,priority=1000,updated_at_utc=UTC_TIMESTAMP(6) "
+            . "WHERE role_key='administrator'",
+        ));
+        $database->execute(new CompiledQuery(
+            'INSERT IGNORE INTO forwext_user_role_assignments (user_id,role_id,assigned_at_utc) '
+            . 'VALUES (:user_id,:role_id,UTC_TIMESTAMP(6))',
+            ['user_id'=>$userId,'role_id'=>$roleId],
+        ));
+        $database->execute(new CompiledQuery(
+            'INSERT INTO forwext_permission_global_rules '
+            . '(subject_type,subject_id,permission_key,effect,numeric_limit,updated_at_utc) '
+            . "SELECT 'role',:role_id,p.permission_key,'allow',CASE WHEN p.value_type='numeric' THEN 2147483647 ELSE NULL END,UTC_TIMESTAMP(6) "
+            . 'FROM forwext_permissions p '
+            . 'ON DUPLICATE KEY UPDATE effect=VALUES(effect),numeric_limit=VALUES(numeric_limit),updated_at_utc=VALUES(updated_at_utc)',
+            ['role_id'=>$roleId],
+        ));
+        // Direct grants make the installer-created owner independent of older
+        // template snapshots. Numeric permissions need a real upper bound.
+        $database->execute(new CompiledQuery(
+            'INSERT INTO forwext_permission_global_rules '
+            . '(subject_type,subject_id,permission_key,effect,numeric_limit,updated_at_utc) '
+            . "SELECT 'user',:user_id,p.permission_key,'allow',CASE WHEN p.value_type='numeric' THEN 2147483647 ELSE NULL END,UTC_TIMESTAMP(6) "
+            . 'FROM forwext_permissions p '
+            . 'ON DUPLICATE KEY UPDATE effect=VALUES(effect),numeric_limit=VALUES(numeric_limit),updated_at_utc=VALUES(updated_at_utc)',
+            ['user_id'=>$userId],
+        ));
+
+        $primaryGroupCount = (int) $database->fetchValue(new CompiledQuery(
+            'SELECT COUNT(*) FROM forwext_user_primary_groups WHERE user_id=:user_id',
+            ['user_id'=>$userId],
+        ));
+        $ownerRoleCount = (int) $database->fetchValue(new CompiledQuery(
+            'SELECT COUNT(*) FROM forwext_user_role_assignments WHERE user_id=:user_id AND role_id=:role_id',
+            ['user_id'=>$userId,'role_id'=>$roleId],
+        ));
+        if ($primaryGroupCount !== 1 || $ownerRoleCount !== 1) {
+            throw new RuntimeException('Installer account could not be verified as Site Owner.');
+        }
+
+        $database->execute(new CompiledQuery(
+            'INSERT IGNORE INTO forwext_user_profile_tabs '
+            . '(user_id,tab_key,enabled,visibility,sort_order) '
+            . "VALUES (:user_id,'portfolio',1,'public',20)",
+            ['user_id'=>$userId],
+        ));
     }
 
     private function configureModules(
@@ -554,7 +722,7 @@ final class InstallationService
         ));
     }
 
-    private function writeGeneratedConfig(InstallationInput $input): void
+    private function writeGeneratedConfig(InstallationInput $input, bool $preserveExisting = false): void
     {
         $path = $this->projectRoot . '/config/generated.php';
         if (is_link($path)) {
@@ -621,6 +789,27 @@ final class InstallationService
             ],
         ];
 
+        if ($preserveExisting && is_file($path)) {
+            $existingConfiguration = require $path;
+            if (!is_array($existingConfiguration)) {
+                throw new RuntimeException('Existing generated configuration is invalid; it was preserved.');
+            }
+            $existingDatabase = $existingConfiguration['database'] ?? null;
+            if (!is_array($existingDatabase)) {
+                throw new RuntimeException('Existing database configuration is invalid; it was preserved.');
+            }
+
+            $configuration = $existingConfiguration;
+            $configuration['database'] = array_replace($existingDatabase, [
+                'driver' => 'mysql',
+                'host' => $input->databaseHost,
+                'port' => $input->databasePort,
+                'name' => $input->databaseName,
+                'username' => $input->databaseUsername,
+                'password_secret' => self::DATABASE_PASSWORD_SECRET,
+            ]);
+        }
+
         $payload = "<?php\n\ndeclare(strict_types=1);\n\nreturn "
             . var_export($configuration, true)
             . ";\n";
@@ -671,6 +860,17 @@ final class InstallationService
     {
         if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new RuntimeException('Unable to create the installation state directory.');
+        }
+    }
+
+    private function ensureRuntimeDirectories(): void
+    {
+        foreach (['install', 'files', 'logs', 'backups'] as $name) {
+            $directory = $this->projectRoot . '/storage/' . $name;
+            if (is_link($directory)) {
+                throw new RuntimeException('Installation storage directories may not be symbolic links.');
+            }
+            $this->ensureDirectory($directory);
         }
     }
 

@@ -10,6 +10,7 @@ use Forwext\App\Web\Audit\HttpAuditRequestId;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Analytics\Report\AnalyticsReportDataset;
 use Forwext\Core\Analytics\Report\AnalyticsReportService;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
@@ -26,6 +27,7 @@ final readonly class AnalyticsReportBuilderHandler implements RequestHandlerInte
         private AnalyticsReportService $reports,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private PermissionAuthorizer $authorizer,
     ) {
     }
 
@@ -76,6 +78,7 @@ final readonly class AnalyticsReportBuilderHandler implements RequestHandlerInte
                 ($request->query()['saved'] ?? null) === '1',
                 ($request->query()['deleted'] ?? null) === '1',
                 $this->basePath,
+                $this->authorizer,
             ))
                 ->withHeader('Cache-Control', 'private, no-store')
                 ->withHeader('X-Robots-Tag', 'noindex,nofollow');

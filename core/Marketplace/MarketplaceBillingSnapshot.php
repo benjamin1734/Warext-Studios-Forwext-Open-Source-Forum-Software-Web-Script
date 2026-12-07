@@ -13,11 +13,18 @@ final readonly class MarketplaceBillingSnapshot
     public string $countryCode;
     public ?string $taxId;
     public ?string $addressLine;
+    public ?string $phone;
+    public ?string $city;
+    public ?string $zipCode;
 
-    public function __construct(string $name,string $email,string $countryCode,?string $taxId=null,?string $addressLine=null)
+    public function __construct(
+        string $name,string $email,string $countryCode,?string $taxId=null,?string $addressLine=null,
+        ?string $phone=null,?string $city=null,?string $zipCode=null,
+    )
     {
         $name=trim($name);$email=strtolower(trim($email));$countryCode=strtoupper(trim($countryCode));
         $taxId=self::optional($taxId,64);$addressLine=self::optional($addressLine,1000);
+        $phone=self::optional($phone,32);$city=self::optional($city,100);$zipCode=self::optional($zipCode,24);
         if(strlen($name)<2||strlen($name)>160||preg_match('//u',$name)!==1||preg_match('/[\x00-\x1F\x7F]/u',$name)===1){
             throw new InvalidArgumentException('Marketplace billing name is invalid.');
         }
@@ -29,14 +36,16 @@ final readonly class MarketplaceBillingSnapshot
         }
         $this->name=$name;$this->email=$email;$this->countryCode=$countryCode;
         $this->taxId=$taxId;$this->addressLine=$addressLine;
+        $this->phone=$phone;$this->city=$city;$this->zipCode=$zipCode;
     }
 
-    /** @return array{name:string,email:string,country_code:string,tax_id:?string,address_line:?string} */
+    /** @return array{name:string,email:string,country_code:string,tax_id:?string,address_line:?string,phone:?string,city:?string,zip_code:?string} */
     public function toArray():array
     {
         return [
             'name'=>$this->name,'email'=>$this->email,'country_code'=>$this->countryCode,
-            'tax_id'=>$this->taxId,'address_line'=>$this->addressLine,
+            'tax_id'=>$this->taxId,'address_line'=>$this->addressLine,'phone'=>$this->phone,
+            'city'=>$this->city,'zip_code'=>$this->zipCode,
         ];
     }
 
@@ -49,6 +58,9 @@ final readonly class MarketplaceBillingSnapshot
             self::requiredString($data,'country_code'),
             self::nullableString($data,'tax_id'),
             self::nullableString($data,'address_line'),
+            self::nullableString($data,'phone'),
+            self::nullableString($data,'city'),
+            self::nullableString($data,'zip_code'),
         );
     }
 

@@ -7,11 +7,13 @@ namespace Forwext\App\Web\Admin;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Admin\Navigation\PublicNavigationService;
 use Forwext\Core\Config\ConfigException;
 use Forwext\Core\Domain\Access\Permission\PermissionDeniedException;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
@@ -31,6 +33,7 @@ final readonly class PublicNavigationHandler implements RequestHandlerInterface
         private PublicNavigationService $navigation,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private PermissionAuthorizer $authorizer,
     ) {
     }
 
@@ -38,7 +41,13 @@ final readonly class PublicNavigationHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return Response::html(AuthenticationRequiredHtml::page(
+                'Public Navigation',
+                'Genel navigasyonu düzenlemek için giriş yapmalısın.',
+                $this->basePath,
+            ), 401)
+                ->withHeader('Cache-Control', 'no-store')
+                ->withHeader('X-Robots-Tag', 'noindex,nofollow');
         }
 
         try {
@@ -73,15 +82,22 @@ final readonly class PublicNavigationHandler implements RequestHandlerInterface
                 $search,
                 $state,
                 $placement,
+                $actor,
+                $this->authorizer,
             );
 
             return Response::html(ProfileHtml::page(
-                'Navigasyon Yönetimi',
+                'Gezinme menüsü yönetimi',
                 $content,
                 $this->basePath,
-                breadcrumbs: new BreadcrumbTrail([]),
+                breadcrumbs: new BreadcrumbTrail([
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Yönetim paneli', '/admin'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Platform'),
+                    new \Forwext\Core\Ui\Breadcrumb\BreadcrumbItem('Gezinme menüsü yönetimi'),
+                ]),
                 authenticated: true,
                 viewerId: $actor->value(),
+                staffAuthorizer: $this->authorizer,
                 headAssets: AdminAssetsHtml::headAssets($this->basePath),
             ))
                 ->withHeader('Cache-Control', 'private, no-store')

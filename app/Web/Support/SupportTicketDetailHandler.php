@@ -52,6 +52,7 @@ final readonly class SupportTicketDetailHandler implements RequestHandlerInterfa
         private SupportTicketNotifier $notifier,
         private BasePath $basePath,
         private AuditRecorder $audit,
+        private bool $adminSurface = false,
     ) {
     }
 
@@ -59,16 +60,38 @@ final readonly class SupportTicketDetailHandler implements RequestHandlerInterfa
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::authenticationRequired(
+                $this->basePath,
+                'Destek talebi',
+                'Destek talebini görüntülemek için giriş yapmalısın.',
+            );
         }
 
         $parameters = $request->attribute(Router::ATTRIBUTE_ROUTE_PARAMETERS, []);
         $ticketValue = is_array($parameters) ? ($parameters['ticketId'] ?? null) : null;
         if (!is_string($ticketValue)) {
-            return Response::text('Not Found', 404)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                404,
+                'Talep bulunamadı',
+                'Açmak istediğin destek talebi adresi geçersiz.',
+                $this->adminSurface ? '/admin/support/tickets' : '/support/tickets',
+                'Destek taleplerine dön',
+            );
         }
 
         try {
+            if ($this->adminSurface && !$this->authorizer->allows($actor, PermissionKey::fromString('acp.access'))) {
+                throw new PermissionDeniedException($this->authorizer->resolve($actor, PermissionKey::fromString('acp.access')));
+            }
+            if ($this->adminSurface
+                && !$this->authorizer->allows($actor, PermissionKey::fromString('support.ticket.management_team'))
+            ) {
+                throw new PermissionDeniedException($this->authorizer->resolve(
+                    $actor,
+                    PermissionKey::fromString('support.ticket.management_team'),
+                ));
+            }
             $ticketId = EntityId::fromString($ticketValue);
             $gate = new PermissionGate($this->authorizer, $actor);
             $ticketService = new SupportTicketService(
@@ -89,20 +112,60 @@ final readonly class SupportTicketDetailHandler implements RequestHandlerInterfa
                 AuditRequestId::generate(),
             );
 
+            $ticket = $ticketService->ticket($ticketId);
+            if (!$ticket->isRequester($actor)) {
+                if ($this->adminSurface && !$this->authorizer->allows($actor, PermissionKey::fromString('acp.access'))) {
+                    throw new PermissionDeniedException($this->authorizer->resolve($actor, PermissionKey::fromString('acp.access')));
+                }
+                if (!$this->authorizer->allows($actor, PermissionKey::fromString('support.ticket.management_team'))) {
+                    throw new PermissionDeniedException($this->authorizer->resolve(
+                        $actor,
+                        PermissionKey::fromString('support.ticket.management_team'),
+                    ));
+                }
+            }
+
             if ($request->method() === HttpMethod::Post) {
-                $ticket = $ticketService->ticket($ticketId);
                 return $this->mutate($request, $actor, $ticket, $service);
             }
 
             return $this->view($request, $ticketId, $service, $gate);
         } catch (PermissionDeniedException) {
-            return Response::text('Forbidden', 403)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                403,
+                'Yetkiniz yok',
+                'Bu destek talebini görüntülemek veya üzerinde işlem yapmak için gerekli izniniz bulunmuyor.',
+                $this->adminSurface ? '/admin/support/tickets' : '/support/tickets',
+                'Destek taleplerine dön',
+            );
         } catch (SupportTicketNotFoundException) {
-            return Response::text('Not Found', 404)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                404,
+                'Talep bulunamadı',
+                'Bu destek talebi silinmiş veya artık erişilebilir olmayabilir.',
+                $this->adminSurface ? '/admin/support/tickets' : '/support/tickets',
+                'Destek taleplerine dön',
+            );
         } catch (SupportConversationOperationException|SupportTicketOperationException) {
-            return Response::text('Conflict', 409)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                409,
+                'İşlem tamamlanamadı',
+                'Talep güncel durumu nedeniyle bu işlemi kabul etmedi. Sayfayı yenileyip tekrar deneyebilirsin.',
+                ($this->adminSurface ? '/admin/support/tickets/' : '/support/tickets/') . rawurlencode($ticketValue),
+                'Talebe dön',
+            );
         } catch (InvalidArgumentException|ValueError) {
-            return Response::text('Bad Request', 400)->withHeader('Cache-Control', 'no-store');
+            return SupportFlowStatusHtml::response(
+                $this->basePath,
+                400,
+                'İstek geçersiz',
+                'Gönderilen işlem bilgileri geçersiz. Talep sayfasına dönüp alanları yeniden kontrol et.',
+                ($this->adminSurface ? '/admin/support/tickets/' : '/support/tickets/') . rawurlencode($ticketValue),
+                'Talebe dön',
+            );
         }
     }
 
@@ -162,6 +225,8 @@ final readonly class SupportTicketDetailHandler implements RequestHandlerInterfa
             $assigneeName,
             ($request->query()['updated'] ?? null) === '1',
             $faqRecommendations,
+            $this->adminSurface ? '/admin/support/tickets' : '/support/tickets',
+            $this->adminSurface,
         );
 
         return Response::html($html)->withHeader('Cache-Control', 'private, no-store');
@@ -245,7 +310,7 @@ final readonly class SupportTicketDetailHandler implements RequestHandlerInterfa
         return Response::text('', 303)
             ->withHeader(
                 'Location',
-                $this->basePath->prepend('/support/tickets/' . rawurlencode($ticketId->value()) . '?updated=1'),
+                $this->basePath->prepend(($this->adminSurface ? '/admin/support/tickets' : '/support/tickets') . '/' . rawurlencode($ticketId->value()) . '?updated=1'),
             )
             ->withHeader('Cache-Control', 'no-store');
     }

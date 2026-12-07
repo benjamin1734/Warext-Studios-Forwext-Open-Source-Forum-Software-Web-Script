@@ -49,6 +49,13 @@ final readonly class DisciplineService
         );
     }
 
+    /** @return list<WarningDefinition> */
+    public function warningDefinitionsForIssue(): array
+    {
+        $this->gate->require(PermissionKey::fromString(self::WARNING_ISSUE_PERMISSION));
+        return $this->discipline->warningDefinitions();
+    }
+
     /** @return list<DisciplineAction> */
     public function forUser(EntityId $userId, int $limit = 100): array
     {
@@ -97,7 +104,6 @@ final readonly class DisciplineService
         ModerationRequestId $requestId,
         ?DateTimeImmutable $at = null,
     ): DisciplineAction {
-        $this->requireBase();
         $this->gate->require(PermissionKey::fromString(self::WARNING_ISSUE_PERMISSION));
         $definition = $this->discipline->warningDefinition(strtolower(trim($definitionKey)));
         if ($definition === null || !$definition->active) {

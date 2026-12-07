@@ -82,10 +82,30 @@ final readonly class SystemIntegrationCatalog
             $add("integration.oauth.$provider.redirect_uris", IntegrationSection::OAuth, "oauth.providers.$provider.redirect_uris", "$label redirect URIs", "HTTPS redirect allowlist, one URI per line.", IntegrationSettingType::HttpsUrlList, false, [], null, null, 2048);
         }
 
+        $add('integration.discord.enabled', IntegrationSection::Discord, 'discord.enabled', 'Discord sunucu eşlemesi etkin', 'Bot ile sunucu üyeliğini doğrula ve grup rollerini eşitle.', IntegrationSettingType::Flag);
+        $add('integration.discord.notifications_enabled', IntegrationSection::Discord, 'discord.notifications_enabled', 'Forum bildirimlerini Discord’a gönder', 'Yalnız yayına alınan yeni konular için Discord kanalına bildirim gönder.', IntegrationSettingType::Flag);
+        $add('integration.discord.guild_id', IntegrationSection::Discord, 'discord.guild_id', 'Discord sunucu kimliği', 'Botun eklendiği Discord sunucusunun sayısal kimliği.', IntegrationSettingType::String, true, [], null, null, 24);
+        $add('integration.discord.role_mappings', IntegrationSection::Discord, 'discord.role_mappings', 'Forwext grup/rol → Discord rol eşlemeleri', 'Her satıra group:grup_anahtarı=DiscordRolKimliği veya role:rol_anahtarı=DiscordRolKimliği yaz. Yalnız bu listedeki roller yönetilir.', IntegrationSettingType::StringList, false, [], null, null, 16000);
+
+        $add('integration.mfa.duo.enabled', IntegrationSection::Mfa, 'mfa.duo.enabled', 'Duo MFA enabled', 'Offer Duo Universal Prompt as a second factor when all Duo credentials are configured.', IntegrationSettingType::Flag);
+        $add('integration.mfa.duo.client_id', IntegrationSection::Mfa, 'mfa.duo.client_id', 'Duo client ID', 'Duo Web SDK integration client ID.', IntegrationSettingType::String, true, [], null, null, 255);
+        $add('integration.mfa.duo.api_host', IntegrationSection::Mfa, 'mfa.duo.api_host', 'Duo API host', 'Duo API hostname from the Web SDK application.', IntegrationSettingType::String, true, [], null, null, 253);
+
         $add('integration.turnstile.required', IntegrationSection::Turnstile, 'registration.captcha.required', 'CAPTCHA required', 'Require CAPTCHA during registration.', IntegrationSettingType::Flag);
         $add('integration.turnstile.site_key', IntegrationSection::Turnstile, 'registration.captcha.site_key', 'Site key', 'Public Cloudflare Turnstile site key.', IntegrationSettingType::String, true, [], null, null, 255);
         $add('integration.turnstile.hostname', IntegrationSection::Turnstile, 'registration.captcha.expected_hostname', 'Expected hostname', 'Optional hostname binding validated on Turnstile responses.', IntegrationSettingType::String, true, [], null, null, 253);
         $add('integration.turnstile.action', IntegrationSection::Turnstile, 'registration.captcha.expected_action', 'Expected action', 'Expected Turnstile action claim.', IntegrationSettingType::String, false, [], null, null, 64);
+
+        foreach (['stripe','paypal','iyzico','paytr'] as $provider) {
+            $label = strtoupper($provider);
+            $add("integration.payments.$provider.enabled", IntegrationSection::Payments, "payments.$provider.enabled", "$label enabled", "Enable $label checkout after credentials and provider dashboard configuration are verified.", IntegrationSettingType::Flag);
+            $testMode=$provider!=='stripe';
+            $add("integration.payments.$provider.test_mode", IntegrationSection::Payments, "payments.$provider.test_mode", "$label test mode", "Use the provider sandbox instead of live processing.", IntegrationSettingType::Flag, false, [], null, null, 500, $testMode, $testMode?null:'Stripe test/live environment is selected by the API key.');
+        }
+
+        $add('integration.seo.site_name', IntegrationSection::Seo, 'seo.site_name', 'Site adı', 'Sayfa başlıklarında ve yapılandırılmış veride kullanılan marka adı.', IntegrationSettingType::String, false, [], null, null, 120);
+        $add('integration.seo.site_description', IntegrationSection::Seo, 'seo.site_description', 'Arama sonucu açıklaması', 'Ana sayfa ve site genelindeki arama açıklaması. Kısa, özgün ve forumun amacını anlatan bir metin kullanın.', IntegrationSettingType::String, false, [], null, null, 320);
+        $add('integration.seo.keywords', IntegrationSection::Seo, 'seo.keywords', 'Uyumluluk anahtar kelimeleri', 'Her satıra bir kelime veya kısa ifade yazın. En fazla 50 ifade saklanır. Google Search bu meta alanını sıralama için kullanmaz; konu etiketleri gerçek, içerik sayfalarında gösterilir.', IntegrationSettingType::StringList, false, [], null, null, 200);
 
         $add('integration.ai.provider', IntegrationSection::Ai, 'ai.moderation.provider', 'Provider', 'AI moderation provider selector.', IntegrationSettingType::Enum, false, ['disabled','openai','gemini','anthropic','openrouter','custom']);
         $add('integration.ai.model', IntegrationSection::Ai, 'ai.moderation.model', 'Model', 'Provider model identifier.', IntegrationSettingType::String, true, [], null, null, 120);
@@ -126,7 +146,20 @@ final readonly class SystemIntegrationCatalog
             new IntegrationSecretDefinition('integration.mail.smtp_password', IntegrationSection::Mail, 'mail.smtp.password', 'SMTP password', 'Encrypted SMTP credential.'),
             new IntegrationSecretDefinition('integration.oauth.google.client_secret', IntegrationSection::OAuth, 'oauth.google.client_secret', 'Google client secret', 'Encrypted Google OAuth client secret.'),
             new IntegrationSecretDefinition('integration.oauth.discord.client_secret', IntegrationSection::OAuth, 'oauth.discord.client_secret', 'Discord client secret', 'Encrypted Discord OAuth client secret.'),
+            new IntegrationSecretDefinition('integration.discord.bot_token', IntegrationSection::Discord, 'discord.bot_token', 'Discord bot token', 'Bot token; encrypted and never shown again.'),
+            new IntegrationSecretDefinition('integration.discord.webhook_url', IntegrationSection::Discord, 'discord.webhook_url', 'Discord kanal webhook URL', 'Incoming webhook URL; encrypted and never shown again.', 2048),
+            new IntegrationSecretDefinition('integration.mfa.duo.client_secret', IntegrationSection::Mfa, 'mfa.duo.client_secret', 'Duo client secret', 'Encrypted Duo Web SDK client secret.'),
             new IntegrationSecretDefinition('integration.turnstile.secret', IntegrationSection::Turnstile, 'turnstile.secret', 'Turnstile secret', 'Encrypted Cloudflare Turnstile server secret.'),
+            new IntegrationSecretDefinition('integration.payments.stripe_secret_key', IntegrationSection::Payments, 'payments.stripe.secret_key', 'Stripe secret key', 'Encrypted Stripe API secret key.'),
+            new IntegrationSecretDefinition('integration.payments.stripe_webhook_secret', IntegrationSection::Payments, 'payments.stripe.webhook_secret', 'Stripe webhook signing secret', 'Encrypted Stripe webhook signing secret.'),
+            new IntegrationSecretDefinition('integration.payments.paypal_client_id', IntegrationSection::Payments, 'payments.paypal.client_id', 'PayPal client ID', 'Encrypted PayPal REST client ID.'),
+            new IntegrationSecretDefinition('integration.payments.paypal_client_secret', IntegrationSection::Payments, 'payments.paypal.client_secret', 'PayPal client secret', 'Encrypted PayPal REST client secret.'),
+            new IntegrationSecretDefinition('integration.payments.paypal_webhook_id', IntegrationSection::Payments, 'payments.paypal.webhook_id', 'PayPal webhook ID', 'Encrypted PayPal webhook identifier used for signature verification.'),
+            new IntegrationSecretDefinition('integration.payments.iyzico_api_key', IntegrationSection::Payments, 'payments.iyzico.api_key', 'iyzico API key', 'Encrypted iyzico merchant API key.'),
+            new IntegrationSecretDefinition('integration.payments.iyzico_secret_key', IntegrationSection::Payments, 'payments.iyzico.secret_key', 'iyzico secret key', 'Encrypted iyzico HMAC signing secret.'),
+            new IntegrationSecretDefinition('integration.payments.paytr_merchant_id', IntegrationSection::Payments, 'payments.paytr.merchant_id', 'PayTR merchant ID', 'Encrypted PayTR merchant identifier.'),
+            new IntegrationSecretDefinition('integration.payments.paytr_merchant_key', IntegrationSection::Payments, 'payments.paytr.merchant_key', 'PayTR merchant key', 'Encrypted PayTR request and callback HMAC key.'),
+            new IntegrationSecretDefinition('integration.payments.paytr_merchant_salt', IntegrationSection::Payments, 'payments.paytr.merchant_salt', 'PayTR merchant salt', 'Encrypted PayTR callback/request salt.'),
             new IntegrationSecretDefinition('integration.ai.openai', IntegrationSection::Ai, 'ai.openai.api_key', 'OpenAI API key', 'Encrypted OpenAI credential.'),
             new IntegrationSecretDefinition('integration.ai.gemini', IntegrationSection::Ai, 'ai.gemini.api_key', 'Gemini API key', 'Encrypted Gemini credential.'),
             new IntegrationSecretDefinition('integration.ai.anthropic', IntegrationSection::Ai, 'ai.anthropic.api_key', 'Anthropic API key', 'Encrypted Anthropic credential.'),

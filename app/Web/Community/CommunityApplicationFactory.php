@@ -45,6 +45,7 @@ use Forwext\Core\Session\DatabaseSessionStore;
 use Forwext\Core\Session\FileSessionStore;
 use Forwext\Core\Session\SessionStore;
 use RuntimeException;
+use Throwable;
 
 final class CommunityApplicationFactory
 {
@@ -106,6 +107,10 @@ final class CommunityApplicationFactory
             if (!in_array($request->method(), [HttpMethod::Get, HttpMethod::Post], true)) {
                 return Response::text('Method Not Allowed', 405)->withHeader('Allow', 'GET, POST');
             }
+            if ($request->method() === HttpMethod::Get) {
+                return Response::redirect($this->basePath->prepend('/account/preferences'), 303)
+                    ->withHeader('Cache-Control', 'private, no-store');
+            }
             return (new PresencePreferenceHandler(
                 $this->viewerResolver(),
                 $this->presence(),
@@ -117,10 +122,24 @@ final class CommunityApplicationFactory
             if ($request->method() !== HttpMethod::Get) {
                 return Response::text('Method Not Allowed', 405)->withHeader('Allow', 'GET');
             }
+            try {
+                $database = $this->database();
+                $presence = $this->presence();
+                $viewers = $this->viewerResolver();
+                $profiles = new \Forwext\Core\Profile\ProfileDirectoryReader($database);
+            } catch (Throwable $failure) {
+                // A database outage must not replace the online directory with
+                // the generic 500 page before its graceful-degradation UI runs.
+                error_log('Forwext online page dependencies unavailable (' . $failure::class . ').');
+                $presence = null;
+                $viewers = null;
+                $profiles = null;
+            }
             return (new OnlineUsersHandler(
-                $this->presence(),
-                $this->viewerResolver(),
+                $presence,
+                $viewers,
                 $this->basePath,
+                $profiles,
             ))->handle($request);
         }
 

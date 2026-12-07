@@ -6,6 +6,7 @@ namespace Forwext\App\Web\Account;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\AuthenticationRequiredHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Auth\Session\AuthSessionIndex;
 use Forwext\Core\Http\HttpMethod;
@@ -34,12 +35,12 @@ final readonly class AccountSessionsHandler implements RequestHandlerInterface
     {
         $actor = $this->viewers->resolve($request);
         if ($actor === null) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return $this->authenticationRequired();
         }
 
         $sessionId = $request->cookie($this->cookieName);
         if (!is_string($sessionId) || preg_match('/^s_[A-Za-z0-9_-]{43}$/D', $sessionId) !== 1) {
-            return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
+            return $this->authenticationRequired();
         }
         $currentHash = hash('sha256', $sessionId);
         $now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
@@ -76,6 +77,16 @@ final readonly class AccountSessionsHandler implements RequestHandlerInterface
             $this->timezone,
             ($request->query()['updated'] ?? null) === '1',
         ))->withHeader('Cache-Control', 'private, no-store')
+            ->withHeader('X-Robots-Tag', 'noindex,nofollow');
+    }
+
+    private function authenticationRequired(): Response
+    {
+        return Response::html(AuthenticationRequiredHtml::page(
+            'Oturumlar',
+            'Aktif oturumlarını yönetmek için geçerli bir giriş yapmalısın.',
+            $this->basePath,
+        ), 401)->withHeader('Cache-Control', 'private, no-store')
             ->withHeader('X-Robots-Tag', 'noindex,nofollow');
     }
 }

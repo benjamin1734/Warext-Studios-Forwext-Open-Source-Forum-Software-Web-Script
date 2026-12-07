@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\ContentManager;
 
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Content\Manager\ContentManagerAccessDeniedException;
 use Forwext\Core\Content\Manager\ContentManagerOperationException;
@@ -19,6 +21,7 @@ use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Http\Security\Csrf\CsrfMiddleware;
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Routing\Router;
 use InvalidArgumentException;
 
 final readonly class ContentManagerOperationHandler implements RequestHandlerInterface
@@ -38,7 +41,8 @@ final readonly class ContentManagerOperationHandler implements RequestHandlerInt
             return Response::text('Authentication required.', 401)->withHeader('Cache-Control', 'no-store');
         }
         try {
-            $raw = $request->attribute('operationId');
+            $parameters = $request->attribute(Router::ATTRIBUTE_ROUTE_PARAMETERS, []);
+            $raw = is_array($parameters) ? ($parameters['operationId'] ?? null) : null;
             if (!is_string($raw)) {
                 throw new InvalidArgumentException('Operation id is unavailable.');
             }
@@ -98,10 +102,10 @@ final readonly class ContentManagerOperationHandler implements RequestHandlerInt
             }
             $body .= '</div></section></section>';
 
-            return Response::html(ProfileHtml::page('İçerik yöneticisi işlemi', $body, $this->basePath, authenticated:true))
+            return Response::html(ProfileHtml::page('İçerik yöneticisi işlemi', $body, $this->basePath, authenticated:true, breadcrumbs:AdminAssetsHtml::staffWorkflowBreadcrumbTrail('İçerik yönetimi','/content-manager','Operasyon ayrıntısı'), headAssets:AdminAssetsHtml::headAssets($this->basePath)))
                 ->withHeader('Cache-Control', 'private, no-store');
         } catch (ContentManagerAccessDeniedException) {
-            return Response::text('Permission denied.', 403)->withHeader('Cache-Control', 'no-store');
+            return StaffAccessDeniedResponse::create($this->basePath, false);
         } catch (ContentManagerOperationException|InvalidArgumentException) {
             return Response::text('Content manager operation is unavailable.', 404)->withHeader('Cache-Control', 'no-store');
         }

@@ -1,0 +1,21 @@
+{
+  "name": "Forwext Community Forum",
+  "short_name": "Forwext",
+  "description": "Açık kaynak, modern topluluk forum altyapısı.",
+  "lang": "tr-TR",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#10251a",
+  "background_color": "#f3f7f4",
+  "icons": [
+    {
+      "src": "/assets/forwext-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

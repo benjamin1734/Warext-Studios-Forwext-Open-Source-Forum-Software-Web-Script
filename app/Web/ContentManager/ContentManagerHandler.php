@@ -6,8 +6,10 @@ namespace Forwext\App\Web\ContentManager;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Forwext\App\Web\Auth\StaffAccessDeniedResponse;
 use Forwext\App\Web\Audit\HttpAuditRequestId;
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Content\Manager\ContentManagerAccessDeniedException;
 use Forwext\Core\Content\Manager\ContentManagerAction;
@@ -54,7 +56,7 @@ final readonly class ContentManagerHandler implements RequestHandlerInterface
             }
             return $this->get($request, $actor);
         } catch (ContentManagerAccessDeniedException) {
-            return Response::text('Permission denied.', 403)->withHeader('Cache-Control', 'no-store');
+            return StaffAccessDeniedResponse::create($this->basePath, false);
         } catch (ContentManagerOperationException|InvalidArgumentException|ValueError) {
             return $this->page($request, $actor, null, null, 'İçerik yöneticisi isteği geçersiz veya uygulanamıyor.');
         }
@@ -278,6 +280,8 @@ final readonly class ContentManagerHandler implements RequestHandlerInterface
             $body,
             $this->basePath,
             authenticated:true,
+            breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Kullanıcı içerik yöneticisi', 'Forumlar ve İçerik'),
+            headAssets: AdminAssetsHtml::headAssets($this->basePath),
         ))->withHeader('Cache-Control', 'private, no-store');
     }
 
@@ -302,8 +306,8 @@ final readonly class ContentManagerHandler implements RequestHandlerInterface
     {
         $html = '';
         foreach ($items as $value=>$label) {
-            $html .= '<option value="' . ProfileHtml::escape($value) . '"'
-                . ($value === $selected ? ' selected' : '') . '>' . ProfileHtml::escape($label) . '</option>';
+            $html .= '<option value="' . ProfileHtml::escape((string) $value) . '"'
+                . ((string) $value === (string) $selected ? ' selected' : '') . '>' . ProfileHtml::escape((string) $label) . '</option>';
         }
         return $html;
     }

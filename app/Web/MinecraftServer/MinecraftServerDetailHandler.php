@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use Forwext\App\Web\Profile\ProfileViewerResolver;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -22,6 +23,7 @@ final readonly class MinecraftServerDetailHandler implements RequestHandlerInter
         private MinecraftServerService $servers,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
+        private ?PermissionAuthorizer $staffAuthorizer = null,
     ) {
     }
 
@@ -58,6 +60,8 @@ final readonly class MinecraftServerDetailHandler implements RequestHandlerInter
             $canVote,
             $canVote && is_string($csrf) ? $csrf : null,
             $voteStatus,
+            $actor?->value(),
+            $this->staffAuthorizer,
         ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=60' : 'private, no-store');
     }
 

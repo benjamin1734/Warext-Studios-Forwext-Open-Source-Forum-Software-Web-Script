@@ -32,13 +32,18 @@ final readonly class ModerationWorkspaceService
 
         $counts = [];
         $items = [];
+        $visibleSections = [];
         foreach (ModerationWorkspaceSection::cases() as $section) {
             $counts[$section->value] = 0;
             $items[$section->value] = [];
         }
 
         foreach ($this->sources as $source) {
+            if (!$source->isVisible()) {
+                continue;
+            }
             $section = $source->section();
+            $visibleSections[$section->value] = $section;
             $count = $source->count();
             if ($count < 0) {
                 throw new InvalidArgumentException('Moderation workspace source returned a negative count.');
@@ -60,6 +65,6 @@ final readonly class ModerationWorkspaceService
             $items[$section->value] = array_slice($items[$section->value], 0, $limitPerSection);
         }
 
-        return new ModerationWorkspaceSnapshot($counts, $items);
+        return new ModerationWorkspaceSnapshot($counts, $items, array_values($visibleSections));
     }
 }

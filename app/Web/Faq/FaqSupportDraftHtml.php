@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Forwext\App\Web\Faq;
 
+use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Faq\FaqCategory;
 use Forwext\Core\Faq\SupportBridge\FaqSupportDraftSuggestion;
 use Forwext\Core\Routing\BasePath;
@@ -21,6 +23,8 @@ final class FaqSupportDraftHtml
         BasePath $basePath,
         string $csrfToken,
         bool $updated=false,
+        ?string $viewerId = null,
+        ?PermissionAuthorizer $staffAuthorizer = null,
     ):string {
         $action=self::e($basePath->prepend('/faq/manage/support-drafts'));
         $body='<section class="module-manage-page discovery-page"><header class="surface-head module-manage-head"><div>'
@@ -32,7 +36,7 @@ final class FaqSupportDraftHtml
         if($drafts===[]){
             $body.='<section class="surface-panel"><div class="surface-empty"><strong>Bekleyen SSS taslağı yok.</strong>'
                 .'<span>Destek cevaplarından önerilen yeni taslaklar burada görünecek.</span></div></section></section>';
-            return ProfileHtml::page('SSS taslakları',$body,$basePath,authenticated:true);
+            return ProfileHtml::page('SSS taslakları',$body,$basePath,authenticated:true,viewerId:$viewerId,staffAuthorizer:$staffAuthorizer,breadcrumbs:AdminAssetsHtml::staffWorkflowBreadcrumbTrail('SSS Yönetimi','/faq/manage','Destek taslakları'),headAssets:AdminAssetsHtml::headAssets($basePath));
         }
 
         $body.='<section class="surface-panel faq-draft-panel"><header><h2>Bekleyen öneriler</h2><span>'
@@ -65,7 +69,7 @@ final class FaqSupportDraftHtml
         }
 
         $body.='</div></section></section>';
-        return ProfileHtml::page('SSS taslakları',$body,$basePath,authenticated:true);
+        return ProfileHtml::page('SSS taslakları',$body,$basePath,authenticated:true,viewerId:$viewerId,staffAuthorizer:$staffAuthorizer,breadcrumbs:AdminAssetsHtml::staffWorkflowBreadcrumbTrail('SSS Yönetimi','/faq/manage','Destek taslakları'),headAssets:AdminAssetsHtml::headAssets($basePath));
     }
 
     private static function csrf(string $token):string

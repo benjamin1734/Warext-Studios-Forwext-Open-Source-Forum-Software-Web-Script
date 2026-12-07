@@ -13,6 +13,7 @@ use Forwext\Core\Domain\User\UserId;
 use Forwext\Core\Forum\Node\ForumNodeId;
 use Forwext\Core\Forum\Thread\ThreadId;
 use InvalidArgumentException;
+use JsonException;
 use RuntimeException;
 
 final readonly class DatabaseDiscussionStateRepository implements DiscussionStateRepository
@@ -25,7 +26,7 @@ final readonly class DatabaseDiscussionStateRepository implements DiscussionStat
     {
         self::assertTarget($userId, $targetType, $targetId);
         $row = $this->database->fetchOne(new CompiledQuery(
-            'SELECT `title_source`, `body_source`, `revision`, `updated_at_utc` '
+            'SELECT `title_source`, `body_source`, `metadata_json`, `revision`, `updated_at_utc` '
             . 'FROM `forwext_content_drafts` WHERE `user_id` = :user_id '
             . 'AND `target_type` = :target_type AND `target_id` = :target_id LIMIT 1',
             ['user_id' => $userId->value(), 'target_type' => $targetType->value, 'target_id' => $targetId->value()],
@@ -41,6 +42,7 @@ final readonly class DatabaseDiscussionStateRepository implements DiscussionStat
             (string) $row['body_source'],
             (int) $row['revision'],
             self::parse((string) $row['updated_at_utc']),
+            self::decodeMetadata($row['metadata_json'] ?? null),
         );
     }
 
@@ -52,6 +54,7 @@ final readonly class DatabaseDiscussionStateRepository implements DiscussionStat
         string $bodySource,
         int $expectedRevision,
         DateTimeImmutable $at,
+        array $metadata = [],
     ): ContentDraft {
         self::assertTarget($userId, $targetType, $targetId);
         if ($expectedRevision < 0) {
@@ -67,6 +70,7 @@ final readonly class DatabaseDiscussionStateRepository implements DiscussionStat
             $bodySource,
             $expectedRevision,
             $at,
+            $metadata,
         ): ContentDraft {
             $current = $database->fetchOne(new CompiledQuery(
                 'SELECT `revision` FROM `forwext_content_drafts` WHERE `user_id` = :user_id '
@@ -80,27 +84,30 @@ final readonly class DatabaseDiscussionStateRepository implements DiscussionStat
             }
 
             $nextRevision = $storedRevision + 1;
-            $draft = new ContentDraft($userId, $targetType, $targetId, $titleSource, $bodySource, $nextRevision, $at);
+            $draft = new ContentDraft($userId, $targetType, $targetId, $titleSource, $bodySource, $nextRevision, $at, $metadata);
+            $metadataJson = $metadata === [] ? null : json_encode($draft->metadata(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($current === null) {
                 $affected = $database->execute(new CompiledQuery(
                     'INSERT INTO `forwext_content_drafts` '
-                    . '(`user_id`, `target_type`, `target_id`, `title_source`, `body_source`, `revision`, `updated_at_utc`) '
-                    . 'VALUES (:user_id, :target_type, :target_id, :title_source, :body_source, :revision, :updated_at)',
+                    . '(`user_id`, `target_type`, `target_id`, `title_source`, `body_source`, `metadata_json`, `revision`, `updated_at_utc`) '
+                    . 'VALUES (:user_id, :target_type, :target_id, :title_source, :body_source, :metadata_json, :revision, :updated_at)',
                     [
                         'user_id' => $userId->value(), 'target_type' => $targetType->value,
                         'target_id' => $targetId->value(), 'title_source' => $draft->titleSource(),
                         'body_source' => $draft->bodySource(), 'revision' => $nextRevision,
+                        'metadata_json' => $metadataJson,
                         'updated_at' => self::format($at),
                     ],
                 ));
             } else {
                 $affected = $database->execute(new CompiledQuery(
                     'UPDATE `forwext_content_drafts` SET `title_source` = :title_source, '
-                    . '`body_source` = :body_source, `revision` = :next_revision, `updated_at_utc` = :updated_at '
+                    . '`body_source` = :body_source, `metadata_json` = :metadata_json, `revision` = :next_revision, `updated_at_utc` = :updated_at '
                     . 'WHERE `user_id` = :user_id AND `target_type` = :target_type '
                     . 'AND `target_id` = :target_id AND `revision` = :expected_revision',
                     [
                         'title_source' => $draft->titleSource(), 'body_source' => $draft->bodySource(),
+                        'metadata_json' => $metadataJson,
                         'next_revision' => $nextRevision, 'updated_at' => self::format($at),
                         'user_id' => $userId->value(), 'target_type' => $targetType->value,
                         'target_id' => $targetId->value(), 'expected_revision' => $expectedRevision,
@@ -419,6 +426,26 @@ final readonly class DatabaseDiscussionStateRepository implements DiscussionStat
         if ($limit < 1 || $limit > 100 || $offset < 0 || $offset > 1_000_000) {
             throw new InvalidArgumentException('Watch list pagination is invalid.');
         }
+    }
+
+    /** @return array<string, mixed> */
+    private static function decodeMetadata(mixed $value): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+        if (!is_string($value)) {
+            throw new RuntimeException('Stored draft metadata has an invalid database type.');
+        }
+        try {
+            $decoded = json_decode($value, true, 16, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new RuntimeException('Stored draft metadata is invalid JSON.', 0, $exception);
+        }
+        if (!is_array($decoded) || array_is_list($decoded)) {
+            throw new RuntimeException('Stored draft metadata must be an object.');
+        }
+        return $decoded;
     }
 
     private static function assertTarget(EntityId $userId, DraftTargetType $targetType, EntityId $targetId): void

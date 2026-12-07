@@ -13,6 +13,7 @@ use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Http\Security\Csrf\CsrfMiddleware;
 use Forwext\Core\Portfolio\PortfolioService;
+use Forwext\Core\Domain\User\UserRepository;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Routing\Router;
 use InvalidArgumentException;
@@ -21,6 +22,7 @@ final readonly class PortfolioProjectHandler implements RequestHandlerInterface
 {
     public function __construct(
         private PortfolioService $portfolio,
+        private UserRepository $users,
         private ProfileViewerResolver $viewers,
         private BasePath $basePath,
     ) {
@@ -60,11 +62,18 @@ final readonly class PortfolioProjectHandler implements RequestHandlerInterface
                     ->withHeader('Cache-Control', 'no-store');
             }
 
-            $project = $this->portfolio->project($projectId, $actor);
+            $project = $this->portfolio->projectForView($projectId, $actor);
             $token = $request->attribute(CsrfMiddleware::ATTRIBUTE_TOKEN);
             $csrf = is_string($token) && $token !== '' ? $token : null;
+            $owner = $this->users->find($project->ownerUserId);
+            $related = array_values(array_filter(
+                $this->portfolio->projects($actor, null, false, 8),
+                static fn ($item): bool => !$item->projectId->equals($project->projectId),
+            ));
             return Response::html(PortfolioHtml::project(
                 $project,
+                $owner?->username()->display() ?? 'Üye',
+                $related,
                 $this->portfolio->comments($projectId, $actor),
                 $this->portfolio->reactionSummary($projectId, $actor),
                 $this->basePath,

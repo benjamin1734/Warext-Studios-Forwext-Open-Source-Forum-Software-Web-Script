@@ -43,10 +43,10 @@
         const maxBytes = number(root, 'maxBytes', Number.MAX_SAFE_INTEGER);
         const minWords = number(root, 'minWords', 0);
         const maxWords = optionalNumber(root, 'maxWords');
-        if (current.characters < minCharacters) violations.push('characters.minimum');
+        if (current.characters > 0 && current.characters < minCharacters) violations.push('characters.minimum');
         if (current.characters > maxCharacters) violations.push('characters.maximum');
         if (current.bytes > maxBytes) violations.push('bytes.maximum');
-        if (current.words < minWords) violations.push('words.minimum');
+        if (current.characters > 0 && current.words < minWords) violations.push('words.minimum');
         if (maxWords !== null && current.words > maxWords) violations.push('words.maximum');
         return violations;
     };
@@ -68,13 +68,18 @@
         const wordNode = root.querySelector('[data-fx-editor-words]');
         const byteNode = root.querySelector('[data-fx-editor-bytes]');
         const status = root.querySelector('[data-fx-editor-status]');
-        if (characterNode) characterNode.textContent = `Karakter: ${current.characters}`;
-        if (wordNode) wordNode.textContent = `Kelime: ${current.words}`;
-        if (byteNode) byteNode.textContent = `Byte: ${current.bytes}`;
+        if (characterNode) characterNode.textContent = String(current.characters);
+        if (wordNode) wordNode.textContent = String(current.words);
+        if (byteNode) byteNode.textContent = String(current.bytes);
         source.setCustomValidity(validityMessage(violations));
         root.classList.toggle('fx-editor--invalid', violations.length > 0);
         if (status && status.dataset.previewState !== 'loading') {
-            status.textContent = violations.length === 0 ? 'Sınırlar uygun.' : validityMessage(violations);
+            if (current.characters === 0) {
+                status.textContent = '';
+                delete status.dataset.previewState;
+            } else {
+                status.textContent = violations.length === 0 ? 'Sınırlar uygun.' : validityMessage(violations);
+            }
         }
         return { current, violations };
     };
@@ -85,6 +90,60 @@
         source.setSelectionRange(cursor, cursor);
         source.dispatchEvent(new Event('input', { bubbles: true }));
         source.focus();
+    };
+
+    const recordHistory = (root, source, event) => {
+        const history = root._fxEditorHistory;
+        if (!history || history.lastValue === source.value) return;
+        const inputType = typeof InputEvent !== 'undefined' && event instanceof InputEvent ? event.inputType : '';
+        const now = Date.now();
+        const shouldGroupTyping = inputType === 'insertText' && now - history.lastChangeAt < 850;
+        if (!shouldGroupTyping) {
+            history.undo.push({ value: history.lastValue, start: history.lastSelectionStart, end: history.lastSelectionEnd });
+            if (history.undo.length > 120) history.undo.shift();
+        }
+        history.redo = [];
+        history.lastValue = source.value;
+        history.lastSelectionStart = source.selectionStart ?? source.value.length;
+        history.lastSelectionEnd = source.selectionEnd ?? history.lastSelectionStart;
+        history.lastChangeAt = now;
+    };
+
+    const moveHistory = (root, source, direction) => {
+        const history = root._fxEditorHistory;
+        if (!history) return false;
+        const from = direction === 'undo' ? history.undo : history.redo;
+        const to = direction === 'undo' ? history.redo : history.undo;
+        const previous = from.pop();
+        if (!previous) {
+            setStatus(root, direction === 'undo' ? 'Geri alınacak değişiklik yok.' : 'Yinelenecek değişiklik yok.');
+            return false;
+        }
+        to.push({ value: source.value, start: source.selectionStart ?? source.value.length, end: source.selectionEnd ?? source.value.length });
+        source.value = previous.value;
+        source.setSelectionRange(
+            Math.min(previous.start, source.value.length),
+            Math.min(previous.end, source.value.length),
+        );
+        history.lastValue = source.value;
+        history.lastSelectionStart = source.selectionStart ?? source.value.length;
+        history.lastSelectionEnd = source.selectionEnd ?? history.lastSelectionStart;
+        history.lastChangeAt = 0;
+        source.dispatchEvent(new Event('input', { bubbles: true }));
+        source.focus();
+        setStatus(root, direction === 'undo' ? 'Değişiklik geri alındı.' : 'Değişiklik yinelendi.');
+        return true;
+    };
+
+    const clearFormatting = (source) => {
+        const selectionStart = source.selectionStart ?? 0;
+        const selectionEnd = source.selectionEnd ?? selectionStart;
+        const hasSelection = selectionEnd > selectionStart;
+        const start = hasSelection ? selectionStart : 0;
+        const end = hasSelection ? selectionEnd : source.value.length;
+        const selected = source.value.slice(start, end);
+        const plain = selected.replace(/\[(?:\/?(?:b|i|u|s|color|size|font|align|left|center|right|justify|heading|quote|code|icode|spoiler|ispoiler|indent|list|url|email|img|media|embed|table|tr|th|td)(?:=[^\]\r\n]*)?|hr|\*)\]/gi, '');
+        replaceRange(source, start, end, plain);
     };
 
     const replaceSelection = (source, replacement, cursorOffset = replacement.length) => {
@@ -107,6 +166,15 @@
         }
         source.dispatchEvent(new Event('input', { bubbles: true }));
         source.focus();
+    };
+
+    const wrapListSelection = (source, numbered = false) => {
+        const start = source.selectionStart ?? 0;
+        const end = source.selectionEnd ?? start;
+        const selected = source.value.slice(start, end);
+        const lines = (selected || 'Liste öğesi').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+        const replacement = `${numbered ? '[list=1]' : '[list]'}\n${lines.map((line) => `[*]${line}`).join('\n')}\n[/list]`;
+        replaceRange(source, start, end, replacement);
     };
 
     const setStatus = (root, message, state = '') => {
@@ -192,28 +260,12 @@
         }, 150);
     };
 
-    const resolveMentionPrompt = async (root, source) => {
-        const username = window.prompt('Kullanıcı adı');
-        if (username === null || username.trim() === '') return;
-        setStatus(root, 'Kullanıcı aranıyor…', 'loading');
-        try {
-            const items = await fetchMentionItems(root, username.trim());
-            const lowered = username.trim().toLocaleLowerCase();
-            const item = items.find((candidate) => (candidate.username ?? '').toLocaleLowerCase() === lowered) ?? items[0];
-            if (!item) {
-                setStatus(root, 'Kullanıcı bulunamadı.');
-                return;
-            }
-            replaceSelection(source, `[mention=${item.id}]`);
-            setStatus(root, `${item.label} eklendi.`);
-        } catch (_error) {
-            setStatus(root, 'Kullanıcı araması başarısız oldu.');
-        }
-    };
-
     const requestQuote = async (root, source, postId) => {
         const endpoint = root.dataset.quoteUrl;
-        if (!endpoint || !/^[a-f0-9]{32}$/.test(postId)) return false;
+        if (!endpoint || !/^[a-f0-9]{32}$/.test(postId)) {
+            setStatus(root, 'Geçerli mesaj kimliği bulunamadı.');
+            return false;
+        }
         setStatus(root, 'Alıntı hazırlanıyor…', 'loading');
         try {
             const response = await fetch(`${endpoint}?post_id=${encodeURIComponent(postId)}`, {
@@ -470,39 +522,267 @@
         button.setAttribute('aria-expanded', palette.hidden ? 'false' : 'true');
     };
 
+    const toolbarPopoverDefinitions = {
+        color: { title: 'Metin rengi', fields: [{ name: 'value', label: 'Renk', type: 'color', value: '#64c98f' }] },
+        size: { title: 'Yazı boyutu', fields: [{ name: 'value', label: 'Boyut', type: 'select', value: '3', options: [['1','Çok küçük'],['2','Küçük'],['3','Normal'],['4','Orta'],['5','Büyük'],['6','Çok büyük'],['7','En büyük']] }] },
+        align: { title: 'Paragraf hizası', fields: [{ name: 'value', label: 'Hizalama', type: 'select', value: 'left', options: [['left','Sola'],['center','Ortala'],['right','Sağa'],['justify','İki yana']] }] },
+        font: { title: 'Yazı tipi', fields: [{ name: 'value', label: 'Yazı tipi', type: 'select', value: 'Arial', options: [['Arial','Arial'],['Georgia','Georgia'],['Tahoma','Tahoma'],['Verdana','Verdana'],['Courier New','Courier New'],['Trebuchet MS','Trebuchet MS']] }] },
+        heading: { title: 'Başlık ekle', fields: [{ name: 'value', label: 'Başlık düzeyi', type: 'select', value: '2', options: [['1','Büyük başlık'],['2','Orta başlık'],['3','Küçük başlık']] }] },
+        image: { title: 'Görsel ekle', fields: [{ name: 'value', label: 'HTTPS görsel adresi', type: 'url', placeholder: 'https://ornek.com/gorsel.png', required: true }] },
+        url: { title: 'Bağlantı ekle', fields: [{ name: 'value', label: 'HTTPS veya site içi adres', type: 'text', inputMode: 'url', placeholder: 'https://ornek.com veya /sayfa', required: true }] },
+        email: { title: 'E-posta bağlantısı', fields: [{ name: 'value', label: 'E-posta adresi', type: 'email', placeholder: 'ad@ornek.com', required: true }] },
+        embed: { title: 'Embed ekle', fields: [{ name: 'value', label: 'HTTPS embed adresi', type: 'url', placeholder: 'https://ornek.com/icerik', required: true }] },
+        'link-preview': { title: 'Bağlantı önizlemesi', fields: [{ name: 'value', label: 'HTTPS adresi', type: 'url', placeholder: 'https://ornek.com', required: true }] },
+        media: { title: 'Video veya medya ekle', fields: [
+            { name: 'provider', label: 'Kaynak', type: 'select', value: 'youtube', options: [['youtube','YouTube'],['vimeo','Vimeo']] },
+            { name: 'value', label: 'Video adresi veya kimliği', type: 'text', placeholder: 'Video bağlantısını veya kimliğini gir', required: true },
+        ] },
+        mention: { title: 'Kullanıcı etiketle', fields: [{ name: 'value', label: 'Kullanıcı adı', type: 'text', placeholder: 'Kullanıcı adını yaz', required: true }] },
+        'quote-post': { title: 'Mesajı alıntıla', fields: [{ name: 'value', label: 'Mesaj kimliği', type: 'text', placeholder: 'Alıntılanacak mesaj kimliği', required: true }] },
+    };
+
+    const closeToolbarPopover = (root, restoreFocus = false) => {
+        const popover = root.querySelector('[data-fx-editor-popover]');
+        if (popover instanceof HTMLElement) popover.hidden = true;
+        const trigger = root._fxEditorPopoverTrigger;
+        if (trigger instanceof HTMLElement) trigger.setAttribute('aria-expanded', 'false');
+        delete root._fxEditorPopoverTrigger;
+        delete root._fxEditorPopoverRange;
+        if (restoreFocus && trigger instanceof HTMLElement) trigger.focus();
+    };
+
+    const urlAllowed = (value, allowInternal = false) => {
+        if (value === '' || /[\s<>\[\]\\]/.test(value)) return false;
+        if (allowInternal && value.startsWith('/') && !value.startsWith('//')) return true;
+        try {
+            const url = new URL(value);
+            return url.protocol === 'https:' && url.username === '' && url.password === '';
+        } catch (_error) {
+            return false;
+        }
+    };
+
+    const insertAtSavedRange = (root, source, replacement, selectedOffset, selectedLength) => {
+        const range = root._fxEditorPopoverRange ?? { start: source.value.length, end: source.value.length };
+        source.setRangeText(replacement, range.start, range.end, 'end');
+        const selectionStart = Math.min(range.start + selectedOffset, source.value.length);
+        source.setSelectionRange(selectionStart, Math.min(selectionStart + selectedLength, source.value.length));
+        source.dispatchEvent(new Event('input', { bubbles: true }));
+        source.focus();
+    };
+
+    const applyToolbarPopover = async (root, source, command, values) => {
+        const value = (values.value ?? '').trim();
+        const range = root._fxEditorPopoverRange ?? { start: source.value.length, end: source.value.length };
+        const selected = source.value.slice(range.start, range.end);
+        const wrap = (open, close) => {
+            const replacement = `${open}${selected}${close}`;
+            insertAtSavedRange(root, source, replacement, open.length, selected.length);
+        };
+        if (command === 'color') return wrap(`[color=${value}]`, '[/color]');
+        if (command === 'size') return wrap(`[size=${value}]`, '[/size]');
+        if (command === 'align') return wrap(`[align=${value}]`, '[/align]');
+        if (command === 'font') return wrap(`[font=${value}]`, '[/font]');
+        if (command === 'heading') return wrap(`[heading=${value}]`, '[/heading]');
+        if (command === 'image') {
+            if (!urlAllowed(value)) { setStatus(root, 'Görsel adresi HTTPS kullanmalı.'); return false; }
+            insertAtSavedRange(root, source, `[img]${value}[/img]`, `[img]${value}[/img]`.length, 0);
+            return;
+        }
+        if (command === 'url') {
+            if (!urlAllowed(value, true)) { setStatus(root, 'HTTPS bağlantısı veya / ile başlayan site içi adres gir.'); return false; }
+            const label = selected || value;
+            const open = `[url=${value}]`;
+            insertAtSavedRange(root, source, `${open}${label}[/url]`, open.length, label.length);
+            return;
+        }
+        if (command === 'email') {
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) || /[\[\]]/.test(value)) { setStatus(root, 'Geçerli bir e-posta adresi gir.'); return false; }
+            const label = selected || value;
+            const open = `[email=${value}]`;
+            insertAtSavedRange(root, source, `${open}${label}[/email]`, open.length, label.length);
+            return;
+        }
+        if (command === 'embed') {
+            if (!urlAllowed(value)) { setStatus(root, 'HTTPS embed adresi gir.'); return false; }
+            const markup = `[embed]${value}[/embed]`;
+            insertAtSavedRange(root, source, markup, markup.length, 0);
+            return;
+        }
+        if (command === 'link-preview') {
+            if (!urlAllowed(value)) { setStatus(root, 'HTTPS bağlantısı gir.'); return false; }
+            await requestLinkPreview(root, value);
+            return;
+        }
+        if (command === 'media') {
+            const provider = values.provider === 'vimeo' ? 'vimeo' : 'youtube';
+            if (value === '' || /[\r\n\[\]]/.test(value)) { setStatus(root, 'Geçerli bir video adresi veya kimliği gir.'); return false; }
+            const markup = `[MEDIA=${provider}]${value}[/MEDIA]`;
+            insertAtSavedRange(root, source, markup, markup.length, 0);
+            return;
+        }
+        if (command === 'mention') {
+            if (value === '' || /[\r\n\[\]]/.test(value)) { setStatus(root, 'Geçerli bir kullanıcı adı gir.'); return false; }
+            setStatus(root, 'Kullanıcı aranıyor…', 'loading');
+            try {
+                const items = await fetchMentionItems(root, value);
+                const lowered = value.toLocaleLowerCase();
+                const item = items.find((candidate) => (candidate.username ?? '').toLocaleLowerCase() === lowered);
+                if (!item) { setStatus(root, 'Kullanıcı bulunamadı.'); return false; }
+                const markup = `[mention=${item.id}]`;
+                insertAtSavedRange(root, source, markup, markup.length, 0);
+                setStatus(root, `${item.label} eklendi.`);
+                return true;
+            } catch (_error) {
+                setStatus(root, 'Kullanıcı araması başarısız oldu.');
+                return false;
+            }
+        }
+        if (command === 'quote-post') return requestQuote(root, source, value);
+    };
+
+    const openToolbarPopover = (root, source, trigger, command) => {
+        const definition = toolbarPopoverDefinitions[command];
+        if (!definition) return false;
+        let popover = root.querySelector('[data-fx-editor-popover]');
+        if (!(popover instanceof HTMLElement)) {
+            popover = document.createElement('div');
+            popover.className = 'fx-editor__popover';
+            popover.dataset.fxEditorPopover = '';
+            popover.id = `${root.id}-popover`;
+            popover.setAttribute('role', 'dialog');
+            popover.hidden = true;
+            root.append(popover);
+        }
+        const start = source.selectionStart ?? source.value.length;
+        const end = source.selectionEnd ?? start;
+        root._fxEditorPopoverRange = { start, end };
+        root._fxEditorPopoverTrigger = trigger;
+        popover.replaceChildren();
+        const heading = document.createElement('h3');
+        heading.className = 'fx-editor__popover-title';
+        heading.id = `${root.id}-popover-title`;
+        heading.textContent = definition.title;
+        popover.setAttribute('aria-labelledby', heading.id);
+        const form = document.createElement('form');
+        form.className = 'fx-editor__popover-form';
+        const controls = {};
+        for (const field of definition.fields) {
+            const label = document.createElement('label');
+            label.className = 'fx-editor__popover-field';
+            const caption = document.createElement('span');
+            caption.textContent = field.label;
+            let control;
+            if (field.type === 'select') {
+                control = document.createElement('select');
+                for (const [optionValue, optionLabel] of field.options) {
+                    const option = document.createElement('option');
+                    option.value = optionValue;
+                    option.textContent = optionLabel;
+                    control.append(option);
+                }
+            } else {
+                control = document.createElement('input');
+                control.type = field.type;
+                if (field.inputMode) control.inputMode = field.inputMode;
+                if (field.placeholder) control.placeholder = field.placeholder;
+                if (field.required) control.required = true;
+            }
+            control.name = field.name;
+            if (field.value) control.value = field.value;
+            controls[field.name] = control;
+            label.append(caption, control);
+            form.append(label);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'fx-editor__popover-actions';
+        const cancel = document.createElement('button');
+        cancel.type = 'button';
+        cancel.className = 'fx-editor__popover-cancel';
+        cancel.textContent = 'İptal';
+        cancel.addEventListener('click', () => closeToolbarPopover(root, true));
+        const apply = document.createElement('button');
+        apply.type = 'submit';
+        apply.className = 'fx-editor__popover-apply';
+        apply.textContent = command === 'link-preview' ? 'Önizlemeyi aç' : command === 'quote-post' ? 'Alıntıyı ekle' : 'Uygula';
+        actions.append(cancel, apply);
+        form.append(actions);
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const values = Object.fromEntries(Object.entries(controls).map(([name, control]) => [name, control.value]));
+            const applied = await applyToolbarPopover(root, source, command, values);
+            if (applied === false) return;
+            closeToolbarPopover(root, false);
+            if (command !== 'link-preview' && command !== 'quote-post') setStatus(root, 'Biçimlendirme eklendi.');
+        });
+        form.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeToolbarPopover(root, true);
+            }
+        });
+        popover.append(heading, form);
+        const rootRect = root.getBoundingClientRect();
+        const triggerRect = trigger.getBoundingClientRect();
+        const left = Math.max(8, Math.min(root.clientWidth - 352, triggerRect.left - rootRect.left));
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', popover.id);
+        trigger.setAttribute('aria-expanded', 'true');
+        popover.style.left = `${left}px`;
+        const compactViewport = window.matchMedia('(max-width: 520px)').matches;
+        popover.style.top = `${compactViewport ? triggerRect.bottom + 7 : Math.max(8, triggerRect.bottom - rootRect.top + 7)}px`;
+        popover.hidden = false;
+        if (compactViewport) {
+            const maxTop = Math.max(12, window.innerHeight - popover.offsetHeight - 12);
+            popover.style.top = `${Math.min(Math.max(12, triggerRect.bottom + 7), maxTop)}px`;
+        }
+        (Object.values(controls)[0])?.focus();
+        return true;
+    };
+
     const handleToolbar = async (root, source, button) => {
         const command = button.dataset.fxEditorCommand;
+        if (toolbarPopoverDefinitions[command]) {
+            openToolbarPopover(root, source, button, command);
+            return;
+        }
+        if (command === 'undo' || command === 'redo') {
+            moveHistory(root, source, command);
+            return;
+        }
+        if (command === 'clear-formatting') {
+            clearFormatting(source);
+            setStatus(root, 'Biçimlendirme temizlendi.');
+            return;
+        }
         if (command === 'wrap') {
             wrapSelection(source, button.dataset.open ?? '', button.dataset.close ?? '');
             return;
         }
-        if (command === 'url') {
-            const url = window.prompt('HTTPS veya site içi bağlantı');
-            if (url === null || url.trim() === '') return;
-            wrapSelection(source, `[url=${url.trim()}]`, '[/url]');
+        if (command === 'list' || command === 'list-numbered') {
+            wrapListSelection(source, command === 'list-numbered');
             return;
         }
-        if (command === 'link-preview') {
-            const url = window.prompt('Önizlenecek HTTPS bağlantısı');
-            if (url !== null && url.trim() !== '') await requestLinkPreview(root, url.trim());
+        if (command === 'hr') {
+            replaceSelection(source, '[hr]');
             return;
         }
-        if (command === 'embed') {
-            const url = window.prompt('Embed bağlantısı');
-            if (url === null || url.trim() === '') return;
-            replaceSelection(source, `[embed]${url.trim()}[/embed]`);
+        if (command === 'ispoiler') {
+            wrapSelection(source, '[ispoiler]', '[/ispoiler]');
             return;
         }
-        if (command === 'mention') {
-            await resolveMentionPrompt(root, source);
+        if (command === 'table') {
+            const selected = source.value.slice(source.selectionStart ?? 0, source.selectionEnd ?? 0).trim();
+            const rows = (selected || 'Başlık 1\tBaşlık 2\nHücre 1\tHücre 2').split(/\r?\n/).map((row) => row.split('\t'));
+            const table = `[TABLE]\n${rows.map((row, index) => `[TR]${row.map((cell) => `[${index === 0 ? 'TH' : 'TD'}]${cell.trim()}[/${index === 0 ? 'TH' : 'TD'}]`).join('')}[/TR]`).join('\n')}\n[/TABLE]`;
+            replaceSelection(source, table);
             return;
         }
-        if (command === 'quote-post') {
-            const postId = window.prompt('Alıntılanacak mesaj kimliği');
-            if (postId !== null) await requestQuote(root, source, postId.trim());
+        if (command === 'spoiler') {
+            wrapSelection(source, '[spoiler]', '[/spoiler]');
             return;
         }
-        if (command === 'emoji') toggleEmoji(root, button);
+
     };
 
     let attachmentCsrfPromise = null;
@@ -679,18 +959,97 @@
         const source = root.querySelector('[data-fx-editor-source]');
         if (!(source instanceof HTMLTextAreaElement)) return;
         root.dataset.fxEditorReady = '1';
+        root.querySelectorAll('.fx-editor__toolbar button').forEach((button) => {
+            const label = (button.getAttribute('aria-label') || button.textContent || '').trim();
+            if (label) {
+                button.setAttribute('aria-label', label);
+                if (!button.hasAttribute('title')) button.title = label;
+            }
+        });
+        const moreMenus = [...root.querySelectorAll('[data-fx-editor-more-tools]')];
+        moreMenus.forEach((menu) => {
+            const summary = menu.querySelector('summary');
+            if (!(summary instanceof HTMLElement)) return;
+            summary.setAttribute('aria-expanded', menu.open ? 'true' : 'false');
+            menu.addEventListener('toggle', () => {
+                summary.setAttribute('aria-expanded', menu.open ? 'true' : 'false');
+                if (menu.open) {
+                    moreMenus.forEach((other) => {
+                        if (other !== menu && other instanceof HTMLDetailsElement) other.open = false;
+                    });
+                }
+            });
+        });
+        root.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape') return;
+            const openMenu = root.querySelector('[data-fx-editor-more-tools][open]');
+            if (!(openMenu instanceof HTMLDetailsElement)) return;
+            event.preventDefault();
+            const summary = openMenu.querySelector('summary');
+            openMenu.open = false;
+            if (summary instanceof HTMLElement) summary.focus();
+        });
+        document.addEventListener('pointerdown', (event) => {
+            if (!(event.target instanceof Element) || root.contains(event.target)) return;
+            root.querySelectorAll('[data-fx-editor-more-tools][open]').forEach((menu) => {
+                if (menu instanceof HTMLDetailsElement) menu.open = false;
+            });
+        });
+        root.classList.add('fx-editor--icon-toolbar');
 
-        source.addEventListener('input', () => {
+        root.addEventListener('pointerdown', (event) => {
+            const popover = root.querySelector('[data-fx-editor-popover]');
+            const target = event.target;
+            if (!(popover instanceof HTMLElement) || popover.hidden || !(target instanceof Element)) return;
+            if (!popover.contains(target) && !target.closest('[data-fx-editor-command]')) closeToolbarPopover(root);
+        });
+
+        root._fxEditorHistory = {
+            undo: [],
+            redo: [],
+            lastValue: source.value,
+            lastSelectionStart: source.selectionStart ?? source.value.length,
+            lastSelectionEnd: source.selectionEnd ?? source.value.length,
+            lastChangeAt: 0,
+        };
+        source.addEventListener('input', (event) => {
+            recordHistory(root, source, event);
             updateMetrics(root, source);
             scheduleMentionAutocomplete(root, source);
             hideSpellcheck(root);
         });
         source.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') hideMentionMenu(root);
+            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+            const key = event.key.toLowerCase();
+            if (!event.shiftKey && ['b', 'i', 'u'].includes(key)) {
+                event.preventDefault();
+                const tags = { b: ['[b]', '[/b]'], i: ['[i]', '[/i]'], u: ['[u]', '[/u]'] };
+                wrapSelection(source, ...tags[key]);
+            } else if (!event.shiftKey && key === 'k') {
+                const linkButton = root.querySelector('[data-fx-editor-command="url"]');
+                if (linkButton instanceof HTMLButtonElement) {
+                    event.preventDefault();
+                    linkButton.closest('.fx-editor__more-tools')?.setAttribute('open', '');
+                    void handleToolbar(root, source, linkButton);
+                }
+            } else if (key === 'z' && event.shiftKey) {
+                event.preventDefault();
+                moveHistory(root, source, 'redo');
+            } else if (key === 'z') {
+                event.preventDefault();
+                moveHistory(root, source, 'undo');
+            } else if (key === 'y') {
+                event.preventDefault();
+                moveHistory(root, source, 'redo');
+            }
         });
         source.addEventListener('blur', () => window.setTimeout(() => hideMentionMenu(root), 120));
         root.querySelectorAll('[data-fx-editor-command]').forEach((button) => {
-            button.addEventListener('click', () => void handleToolbar(root, source, button));
+            button.addEventListener('click', async () => {
+                await handleToolbar(root, source, button);
+                button.closest('.fx-editor__more-tools')?.removeAttribute('open');
+            });
         });
         root.querySelectorAll('[data-fx-editor-emoji]').forEach((button) => {
             button.addEventListener('click', () => {

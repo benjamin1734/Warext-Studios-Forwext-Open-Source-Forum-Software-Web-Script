@@ -230,7 +230,7 @@ final class ThemeManageHtml
             . '<aside class="theme-sidebar"><div class="theme-sidebar-head"><div><span>APPEARANCE</span><h1>Temalar</h1></div><strong>'
             . count($themes) . '</strong></div><nav class="theme-directory" aria-label="Tema dizini">' . $themeList . '</nav>'
             . '<div class="theme-sidebar-links"><a href="' . self::escape($basePath->prepend('/admin/appearance')) . '">Appearance guide</a>'
-            . '<a href="' . self::escape($basePath->prepend('/admin/appearance/layout')) . '">Layout Builder</a></div></aside>'
+            . '<a href="' . self::escape($basePath->prepend('/admin/appearance/layout')) . '">Sayfa düzeni tasarımcısı</a></div></aside>'
             . '<div class="theme-main">' . $notice . $overview
             . '<section class="theme-context">' . $context . '</section>'
             . '<div class="theme-workspace-grid">' . $editor . $historyPanel . '</div>'

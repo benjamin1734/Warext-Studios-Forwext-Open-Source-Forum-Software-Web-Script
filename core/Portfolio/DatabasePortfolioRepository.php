@@ -252,6 +252,99 @@ final readonly class DatabasePortfolioRepository implements PortfolioRepository
         return new PortfolioReactionSummary($total, $score, $counts);
     }
 
+    public function reactionSummaries(array $projectIds): array
+    {
+        $summaries = [];
+        $parameters = [];
+        $placeholders = [];
+        foreach ($projectIds as $index => $projectId) {
+            if (!$projectId instanceof EntityId) {
+                throw new InvalidArgumentException('Portfolio project ids are invalid.');
+            }
+            $key = $projectId->value();
+            $summaries[$key] = new PortfolioReactionSummary(0, 0, []);
+            $parameter = 'project_' . $index;
+            $placeholders[] = ':' . $parameter;
+            $parameters[$parameter] = $key;
+        }
+        if ($placeholders === []) {
+            return [];
+        }
+
+        $rows = $this->database->fetchAll(new CompiledQuery(
+            'SELECT r.project_id,r.reaction_key,COUNT(*) AS reaction_count,SUM(rt.score) AS reaction_score '
+            . 'FROM forwext_portfolio_reactions r INNER JOIN forwext_reaction_types rt ON rt.reaction_key=r.reaction_key '
+            . 'WHERE r.project_id IN (' . implode(',', $placeholders) . ') AND rt.enabled=1 '
+            . 'GROUP BY r.project_id,r.reaction_key ORDER BY r.project_id,rt.display_order,r.reaction_key',
+            $parameters,
+        ));
+
+        $countsByProject = [];
+        $totals = [];
+        $scores = [];
+        foreach ($rows as $row) {
+            $projectKey = (string) $row['project_id'];
+            if (!array_key_exists($projectKey, $summaries)) {
+                continue;
+            }
+            $count = (int) $row['reaction_count'];
+            $countsByProject[$projectKey][(string) $row['reaction_key']] = $count;
+            $totals[$projectKey] = ($totals[$projectKey] ?? 0) + $count;
+            $scores[$projectKey] = ($scores[$projectKey] ?? 0) + (int) $row['reaction_score'];
+        }
+        foreach ($summaries as $projectKey => $_summary) {
+            $summaries[$projectKey] = new PortfolioReactionSummary(
+                $totals[$projectKey] ?? 0,
+                $scores[$projectKey] ?? 0,
+                $countsByProject[$projectKey] ?? [],
+            );
+        }
+        return $summaries;
+    }
+
+    public function recordView(EntityId $projectId): void
+    {
+        $this->database->execute(new CompiledQuery(
+            'INSERT INTO forwext_portfolio_project_views (project_id,view_count,updated_at_utc) '
+            . 'VALUES (:project_id,1,UTC_TIMESTAMP(6)) '
+            . 'ON DUPLICATE KEY UPDATE view_count=view_count+1,updated_at_utc=VALUES(updated_at_utc)',
+            ['project_id' => $projectId->value()],
+        ));
+    }
+
+    public function viewCounts(array $projectIds): array
+    {
+        $counts = [];
+        $parameters = [];
+        $placeholders = [];
+        foreach ($projectIds as $index => $projectId) {
+            if (!$projectId instanceof EntityId) {
+                throw new InvalidArgumentException('Portfolio project ids are invalid.');
+            }
+            $key = $projectId->value();
+            $counts[$key] = 0;
+            $parameter = 'project_' . $index;
+            $placeholders[] = ':' . $parameter;
+            $parameters[$parameter] = $key;
+        }
+        if ($placeholders === []) {
+            return [];
+        }
+
+        $rows = $this->database->fetchAll(new CompiledQuery(
+            'SELECT project_id,view_count FROM forwext_portfolio_project_views '
+            . 'WHERE project_id IN (' . implode(',', $placeholders) . ')',
+            $parameters,
+        ));
+        foreach ($rows as $row) {
+            $key = (string) $row['project_id'];
+            if (array_key_exists($key, $counts)) {
+                $counts[$key] = (int) $row['view_count'];
+            }
+        }
+        return $counts;
+    }
+
     public function recordHistory(
         EntityId $projectId,
         EntityId $actorUserId,

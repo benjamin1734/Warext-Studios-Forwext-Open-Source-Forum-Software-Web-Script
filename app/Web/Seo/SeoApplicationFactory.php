@@ -20,10 +20,13 @@ use Forwext\Core\Security\Secret\EnvironmentOrFileSecretKeyProvider;
 use Forwext\Core\Security\Secret\SecretCipher;
 use Forwext\Core\Security\Secret\SecretKey;
 use Forwext\Core\Seo\Discovery\DatabasePublicProfileDiscoverySource;
+use Forwext\Core\Seo\Discovery\DatabasePublicTagDiscoverySource;
 use Forwext\Core\Seo\Discovery\DatabasePublicProfileSeoReader;
+use Forwext\Core\Seo\Discovery\DatabaseForumContentSeoReader;
 use Forwext\Core\Seo\Discovery\PublicDiscoveryService;
 use Forwext\Core\Seo\Discovery\StaticPublicDiscoverySource;
 use Forwext\Core\Seo\SeoContext;
+use Forwext\Core\Forum\Metadata\DatabaseTagSeoContentRepository;
 use Forwext\Core\Routing\RuntimeCanonicalUrlResolver;
 use RuntimeException;
 
@@ -52,13 +55,14 @@ final class SeoApplicationFactory
         $siteName = $this->config->get('seo.site_name', 'Forwext');
         $siteDescription = $this->config->get(
             'seo.site_description',
-            'Forwext — Open Source Forum Platform',
+            'Forwext — Source-Available Forum Platform',
         );
-        if (!is_string($siteName) || !is_string($siteDescription)) {
+        $keywords = $this->config->get('seo.keywords', []);
+        if (!is_string($siteName) || !is_string($siteDescription) || !is_array($keywords)) {
             throw new RuntimeException('SEO site metadata configuration is invalid.');
         }
 
-        $this->context = new SeoContext($canonical, $siteName, $siteDescription);
+        $this->context = new SeoContext($canonical, $siteName, $siteDescription, $keywords);
     }
 
     public function handle(Request $request): ?Response
@@ -79,6 +83,7 @@ final class SeoApplicationFactory
         return match ($routePath) {
             '/robots.txt' => (new RobotsHandler($this->context))->handle($request),
             '/sitemap.xml' => (new SitemapHandler($this->discovery(), $this->context))->handle($request),
+            '/feed' => (new FeedPageHandler($this->discovery(), $this->context))->handle($request),
             '/feed.rss' => (new FeedHandler(
                 $this->discovery(),
                 $this->context,
@@ -106,11 +111,17 @@ final class SeoApplicationFactory
             );
         $needsFaqLookup = is_string($routePath)
             && preg_match('#^/faq/[^/]+/[^/]+$#D', $routePath) === 1;
+        $needsForumContentLookup = is_string($routePath)
+            && (preg_match('#^/forums/[^/]+$#D', $routePath) === 1
+                || preg_match('#^/threads/[a-f0-9]{32}$#D', $routePath) === 1);
+        $needsTagLookup = is_string($routePath) && preg_match('#^/tags/[^/]+$#D', $routePath) === 1;
 
         return (new SeoResponseDecorator(
             $this->context,
             $needsProfileLookup ? $this->profiles() : null,
             $needsFaqLookup ? $this->faq() : null,
+            $needsForumContentLookup ? new DatabaseForumContentSeoReader($this->database()) : null,
+            $needsTagLookup ? new DatabaseTagSeoContentRepository($this->database()) : null,
         ))->decorate($request, $response);
     }
 
@@ -121,6 +132,7 @@ final class SeoApplicationFactory
                 new StaticPublicDiscoverySource(),
                 new DatabasePublicProfileDiscoverySource($this->profiles()),
                 new DatabaseFaqPublicDiscoverySource($this->database()),
+                new DatabasePublicTagDiscoverySource($this->database()),
             ]);
         }
 

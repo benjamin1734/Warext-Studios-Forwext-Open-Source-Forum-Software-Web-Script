@@ -34,6 +34,7 @@ final readonly class DiscussionStateService
         string $bodySource,
         int $expectedRevision,
         DateTimeImmutable $at,
+        array $metadata = [],
     ): ContentDraft {
         [$forum, $hierarchy] = $this->forumContext($forumNodeId);
         (new ForumNodeAuthorization($this->gate))->requireView($hierarchy, $forumNodeId);
@@ -49,6 +50,7 @@ final readonly class DiscussionStateService
             $bodySource,
             $expectedRevision,
             $at,
+            $metadata,
         );
     }
 

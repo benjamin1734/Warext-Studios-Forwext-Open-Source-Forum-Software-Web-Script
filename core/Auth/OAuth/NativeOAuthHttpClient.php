@@ -76,7 +76,7 @@ final readonly class NativeOAuthHttpClient implements OAuthHttpClient
             }
             return $response;
         } finally {
-            curl_close($handle);
+            unset($handle);
         }
     }
 
@@ -96,7 +96,9 @@ final readonly class NativeOAuthHttpClient implements OAuthHttpClient
             'max_redirects' => 0,
         ]]);
         $response = @file_get_contents($url, false, $context, 0, $this->maximumResponseBytes + 1);
-        $responseHeaders = $http_response_header ?? [];
+        $responseHeaders = function_exists('http_get_last_response_headers')
+            ? http_get_last_response_headers()
+            : ($http_response_header ?? []);
         $status = 0;
         if (isset($responseHeaders[0]) && preg_match('/\s(\d{3})\s/', $responseHeaders[0], $matches) === 1) {
             $status = (int) $matches[1];

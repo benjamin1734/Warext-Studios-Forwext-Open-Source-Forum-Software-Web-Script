@@ -8,6 +8,8 @@ interface ModerationWorkspaceSource
 {
     public function section(): ModerationWorkspaceSection;
 
+    public function isVisible(): bool;
+
     public function count(): int;
 
     /** @return list<ModerationWorkspaceItem> */

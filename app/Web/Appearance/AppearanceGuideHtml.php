@@ -29,12 +29,24 @@ final class AppearanceGuideHtml
         $previewStyle = self::previewStyle($snapshot->selectedPreset);
         $themeUrl = self::escape($basePath->prepend('/admin/appearance/themes'));
         $layoutUrl = self::escape($basePath->prepend('/admin/appearance/layout'));
+        $backgroundUrl = self::escape($basePath->prepend('/admin/appearance/background'));
+        $themeStep = $snapshot->themeManagementAllowed
+            ? '<li><strong>2. Tema staging revision’ını hazırla.</strong><span>Şablon ve dil değişikliklerini canlıya almadan kaydet.</span><div class="ag-actions"><a class="ag-link" href="' . $themeUrl . '">Tema yönetimine git</a></div></li>'
+            : '';
+        $layoutStepNumber = $snapshot->themeManagementAllowed ? '3' : '2';
+        $advancedStepNumber = $snapshot->themeManagementAllowed ? '4' : '3';
         $advancedStep = $snapshot->advancedAllowed
-            ? '<li><strong>4. Yayınla veya geri al.</strong><span>Preview ve diff sonucunu doğruladıktan sonra gelişmiş yetkiyle publish/rollback kullan.</span></li>'
-            : '<li><strong>4. Yayın yetkisini doğrula.</strong><span>Bu hesapta appearance.advanced yok. Staging hazırlayabilirsin; publish/rollback için yetkili bir yönetici gerekir.</span></li>';
+            ? '<li><strong>' . $advancedStepNumber . '. Yayınla veya geri al.</strong><span>Preview ve diff sonucunu doğruladıktan sonra gelişmiş yetkiyle yayınla veya geri al.</span></li>'
+            : '<li><strong>' . $advancedStepNumber . '. Yayın yetkisini doğrula.</strong><span>Gelişmiş yayınlama izni bu hesapta kapalı; taslağı yetkili bir yönetici yayınlayabilir.</span></li>';
+        $presetHelp = $snapshot->themeManagementAllowed
+            ? 'Kalıcı değişiklikler revision tabanlı tema ve layout ekranlarında ayrıca kaydedilir.'
+            : 'Kalıcı layout değişiklikleri taslak ve yayınlama adımlarıyla ayrıca kaydedilir.';
+        $recoveryHelp = $snapshot->themeManagementAllowed
+            ? 'Geri dönüş: tema revision geçmişindeki rollback ve layout draft/published ayrımı canlı durumu korur.'
+            : 'Geri dönüş: layout draft/published ayrımı canlı durumu korur.';
 
         return '<section class="appearance-guide">'
-            . '<header class="ag-hero"><h1>Appearance Studio</h1>'
+            . '<header class="ag-hero"><h1>Görünüm stüdyosu</h1>'
             . '<p class="ag-muted">Basit görünüm güvenli ve sık kullanılan ayarları öne çıkarır. Gelişmiş görünüm ayrıntılı revision, koşul ve yayınlama araçlarını ekler; görünüm değiştirmek hiçbir değeri sessizce değiştirmez.</p>'
             . '<div class="ag-toolbar">' . $modeLinks
             . '<form class="ag-search" method="get" action="' . self::escape($root) . '">'
@@ -42,25 +54,26 @@ final class AppearanceGuideHtml
             . '<input type="hidden" name="preset" value="' . self::escape($snapshot->selectedPreset->key) . '">'
             . '<input type="hidden" name="device" value="' . self::escape($snapshot->device->value) . '">'
             . '<label class="sr-only" for="appearance-search">Appearance ayarlarında ara</label>'
-            . '<input id="appearance-search" name="q" maxlength="80" value="' . self::escape($snapshot->search) . '" placeholder="Tema, layout, CSS, mobil…">'
+            . '<input id="appearance-search" name="q" maxlength="80" value="' . self::escape($snapshot->search) . '" placeholder="Görünüm, layout, mobil…">'
             . '<button type="submit">Ara</button></form>'
             . '<a class="ag-reset" href="' . self::escape($reset) . '">Varsayılana dön</a></div></header>'
+            . '<section class="ag-section"><h2>Site markası ve arka planı</h2><p class="ag-muted">Ortak logoyu, arka plan görselini, belirginliğini ve düşük hızlı hareketini tek ekrandan düzenle.</p><div class="ag-actions"><a class="ag-link" href="' . $backgroundUrl . '">Logo ve arka planı düzenle</a></div></section>'
             . '<section class="ag-section"><h2>Güvenli presetler</h2>'
-            . '<p class="ag-muted">Preset seçimi canlı siteyi değiştirmez. Tam ve geçerli bir başlangıç profili üretir; aşağıdaki preview ve setup assistant bu profile göre ilerler. Kalıcı değişiklikler revision tabanlı tema/layout ekranlarında ayrıca kaydedilir.</p>'
+            . '<p class="ag-muted">Preset seçimi canlı siteyi değiştirmez. Tam ve geçerli bir başlangıç profili üretir; aşağıdaki preview ve kurulum asistanı bu profile göre ilerler. ' . self::escape($presetHelp) . '</p>'
             . '<div class="ag-grid">' . $presetCards . '</div></section>'
             . '<section class="ag-preview"><div class="ag-toolbar"><div><h2>Canlı preview</h2><p class="ag-muted">Preview izoledir; içerik yayınlamaz, izin değiştirmez ve bildirim göndermez.</p></div>'
             . $deviceLinks . '</div>'
             . '<div class="ag-preview-frame" data-device="' . self::escape($snapshot->device->value) . '" style="' . self::escape($previewStyle) . '">'
-            . '<div class="ag-preview-canvas"><main class="ag-preview-main"><article class="ag-preview-card"><h3>Forum başlığı</h3><div class="ag-preview-lines"><i></i><i></i><i></i></div></article><article class="ag-preview-card"><h3>Konu kartı</h3><div class="ag-preview-lines"><i></i><i></i><i></i></div></article></main><aside class="ag-preview-side"><article class="ag-preview-card"><h3>Sidebar</h3><div class="ag-preview-lines"><i></i><i></i></div></article></aside></div></div></section>'
+            . '<div class="ag-preview-canvas"><div class="ag-preview-main"><article class="ag-preview-card"><h3>Forum başlığı</h3><div class="ag-preview-lines"><i></i><i></i><i></i></div></article><article class="ag-preview-card"><h3>Konu kartı</h3><div class="ag-preview-lines"><i></i><i></i><i></i></div></article></div><aside class="ag-preview-side"><article class="ag-preview-card"><h3>Sidebar</h3><div class="ag-preview-lines"><i></i><i></i></div></article></aside></div></div></section>'
             . '<section class="ag-section"><h2>Ayarları bul</h2>'
-            . '<p class="ag-muted">Arama yalnız sabit ayar metadatasında çalışır; korumalı tema/layout değerlerini arama sonucuna sızdırmaz.</p>'
+            . '<p class="ag-muted">Arama yalnızca bu hesaba açık ayarları gösterir.</p>'
             . '<div class="ag-results">' . $results . '</div></section>'
             . '<section class="ag-assistant"><h2>Kurulum asistanı</h2><ol>'
             . '<li><strong>1. Başlangıç profilini seç.</strong><span>Şu an ' . self::escape($snapshot->selectedPreset->label) . ' presetini önizliyorsun. Preset ilgisiz ayarları ezmez.</span></li>'
-            . '<li><strong>2. Tema staging revision’ını hazırla.</strong><span>Şablon, dil ve görünüm değişikliklerini canlıya almadan kaydet.</span><div class="ag-actions"><a class="ag-link" href="' . $themeUrl . '">Tema yönetimine git</a></div></li>'
-            . '<li><strong>3. Layout taslağını düzenle.</strong><span>Widget slotlarını, cihaz ve audience koşullarını ayrı taslakta kontrol et.</span><div class="ag-actions"><a class="ag-link" href="' . $layoutUrl . '">Layout Builder’a git</a></div></li>'
+            . $themeStep
+            . '<li><strong>' . $layoutStepNumber . '. Sayfa düzeni taslağını düzenle.</strong><span>Bileşen alanlarını, cihaz ve hedef kitle koşullarını ayrı taslakta kontrol et.</span><div class="ag-actions"><a class="ag-link" href="' . $layoutUrl . '">Sayfa düzeni tasarımcısına git</a></div></li>'
             . $advancedStep
-            . '</ol><p class="ag-muted">Geri dönüş: tema revision geçmişindeki rollback ve layout draft/published ayrımı canlı durumu korur. Bu rehberin kendi görünümünü sıfırlamak için “Varsayılana dön” bağlantısını kullan.</p></section>'
+            . '</ol><p class="ag-muted">' . self::escape($recoveryHelp) . ' Bu rehberin kendi görünümünü sıfırlamak için “Varsayılana dön” bağlantısını kullan.</p></section>'
             . '</section>';
     }
 
