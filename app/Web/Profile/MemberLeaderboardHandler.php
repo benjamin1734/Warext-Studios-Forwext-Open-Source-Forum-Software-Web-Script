@@ -152,7 +152,8 @@ final readonly class MemberLeaderboardHandler implements RequestHandlerInterface
         $html = '<ol class="member-ranking-rows">';
         foreach (array_slice($rows, 0, $limit) as $index => $row) {
             $profile = $this->basePath->prepend('/members/' . rawurlencode($row['username']));
-            $initial = mb_strtoupper(mb_substr($row['username'], 0, 1, 'UTF-8'), 'UTF-8');
+            // Keep the directory usable on shared hosts where mbstring is not enabled.
+            $initial = ProfileHtml::initial($row['username']);
             $value = match ($key) {
                 'active' => self::activityDuration((int) ($row['active_seconds'] ?? 0), $language),
                 'messages' => number_format($row['post_count'], 0, ',', '.'),
@@ -170,7 +171,7 @@ final readonly class MemberLeaderboardHandler implements RequestHandlerInterface
             $valueClass = $key === 'active' ? ' member-ranking-value--activity' : '';
             $html .= '<li><span class="member-ranking-position">' . ($index + 1) . '</span><a class="member-ranking-avatar" href="'
                 . ProfileHtml::escape($profile) . '" aria-hidden="true"><img src="' . ProfileHtml::escape($profile . '/avatar')
-                . '" alt="" loading="lazy" decoding="async"><span>' . ProfileHtml::escape($initial) . '</span></a>'
+                . '" alt="" loading="lazy" decoding="async"><span>' . $initial . '</span></a>'
                 . '<a class="member-ranking-name" href="' . ProfileHtml::escape($profile) . '">' . ProfileHtml::escape($row['username']) . '</a>'
                 . '<span class="member-ranking-value' . $valueClass . '">' . $valueHtml . '</span></li>';
         }

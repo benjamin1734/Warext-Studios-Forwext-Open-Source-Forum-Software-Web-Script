@@ -45,6 +45,7 @@ use Forwext\Database\Migrations\Core\CreateTagSeoContent;
 use Forwext\Database\Migrations\Core\CreateForumNodeTables;
 use Forwext\Database\Migrations\Core\CreateIndependentModerationOversight;
 use Forwext\Database\Migrations\Core\CreateCommunityStaffRoleMatrix;
+use Forwext\Database\Migrations\Core\RepairProtectedAdministratorRole;
 use Forwext\Database\Migrations\Core\CreateCommunityStaffOperations;
 use Forwext\Database\Migrations\Core\ScopeSupportTeamForumPermissions;
 use Forwext\Database\Migrations\Core\RestrictModerationAppealReview;
@@ -311,6 +312,7 @@ final class CoreMigrationRegistry
             new ApplyMinecraftServerManagementDefaults(),
             new RestrictModeratorSupportTicketAccess(),
             new CreateTagSeoContent(),
+            new RepairProtectedAdministratorRole(),
             new CreateCommunityStaffRoleMatrix(),
             new CreateCommunityStaffOperations(),
             new ScopeSupportTeamForumPermissions(),

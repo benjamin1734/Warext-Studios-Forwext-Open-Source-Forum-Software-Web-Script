@@ -53,6 +53,9 @@ final readonly class ApiV1Handler implements RequestHandlerInterface
                 ApiV1Operation::ConversationIndex => $this->privateReads->conversations($principal->userId, ...$this->pagination($request)),
                 ApiV1Operation::NotificationIndex => $this->privateReads->notifications($principal->userId, ...$this->pagination($request)),
                 ApiV1Operation::SupportTicketIndex => $this->privateReads->supportTickets($principal->userId, ...$this->pagination($request)),
+                ApiV1Operation::PostReactionSet, ApiV1Operation::PostReactionRemove => throw new \LogicException(
+                    'API v1 write operations must use their dedicated command handler.',
+                ),
             };
         } catch (InvalidArgumentException $exception) {
             return ApiV1ErrorResponder::error('invalid_request', $exception->getMessage(), 400);

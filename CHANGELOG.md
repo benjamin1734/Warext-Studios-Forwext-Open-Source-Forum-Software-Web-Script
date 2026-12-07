@@ -4,6 +4,15 @@ All notable Forwext development changes are recorded here.
 
 Forwext follows the binding project roadmap during pre-release development. Semantic version release entries become authoritative once releasable packaging begins.
 
+## 1.0.897 — Kurulum yetkisi, bakım modu ve hesap/API işleri
+
+- Onarım migration’ı, eski veya kısmen kurulmuş veritabanlarında `administrator` rolünü doğrulamadan önce korumalı Site Sahibi rolünü tutarlı hale getirir. Kurulumdaki yinelenen rol upsert’i de koruma, tür ve öncelik alanlarını yeniden yazar.
+- Giriş yapmış kullanıcılar Hesap Merkezi’nden sınırlandırılmış JSON hesap verisi dışa aktarımı indirebilir; parola, kimlik doğrulama sırrı, oturum belirteci ve ikili dosya alanları dışarı alınmaz.
+- API v1’e izin kapsamı ve mevcut içerik yetkisi kontrolleriyle mesaj tepkisi ekleme/kaldırma uçları eklendi (`PUT` / `DELETE /api/v1/posts/{postId}/reaction`).
+- Bakım modu artık site genelinde ziyaretçi isteklerini iki dilli, responsive 503 ekranına yönlendirir; bakım izni olan yetkili hesaplar ile giriş ve webhook gibi operasyonel uçlar erişilebilir kalır.
+- Üye sıralamasındaki profil baş harfi üretimi `mbstring` olmayan cPanel kurulumlarında da çalışacak ortak fallback’i kullanır.
+- Hesap silme, Web Push, içe aktarıcılar ve e-posta digest/yanıt akışları bu sürümde tamamlanmamıştır.
+
 ## 1.0.896 — Interface consistency and accessibility
 
 - Set the public UI's native browser controls to the light color scheme used by the current public design, fixing dark scrollbars and select menus on light pages.

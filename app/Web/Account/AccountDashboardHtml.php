@@ -119,6 +119,7 @@ final class AccountDashboardHtml
             . self::navLink($link('/account/preferences'), 'Gizlilik', '▣')
             . self::navLink($link('/account/notification-settings'), 'Bildirim Sesi', '⚙')
             . self::navLink($link('/account/sessions'), 'Aktif Oturumlar', '▤')
+            . self::navLink($link('/account/data-export'), 'Verilerimi indir', '↓')
             . '</nav></aside><div class="account-dashboard-main">'
             . '<section class="account-dashboard-card surface-panel"><header><div><h2>Son Hesap Etkinlikleri</h2>'
             . '<p>Toplulukta gerçekleştirdiğin son hareketler.</p></div><a href="' . $link('/activity') . '">Tümünü gör <span aria-hidden="true">→</span></a></header>'

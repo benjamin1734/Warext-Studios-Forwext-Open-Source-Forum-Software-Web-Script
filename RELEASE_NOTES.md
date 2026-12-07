@@ -1,3 +1,17 @@
+# Forwext 1.0.897
+
+## Kurulum güvenilirliği ve ortak sistemler
+- Kurulumdan önce korumalı Site Sahibi rolünü düzelten yeni idempotent migration eklendi; tekrar kurulum/upsert sırasında rolün yetki türü, korunması ve önceliği kaybolmuyor.
+- Giriş yapan kullanıcılar Hesap Merkezi'nden sınırlandırılmış JSON hesap verisi dışa aktarımı indirebilir. Kimlik doğrulama sırları ve ikili dosyalar hariç tutulur.
+- API v1 için mesaj tepkisi ekleme ve kaldırma uçları eklendi. `posts.write` API kapsamı ve içerik izinleri uygulanır.
+- Bakım modu, yetkisiz ziyaretçileri Türkçe/İngilizce bakım ekranına yönlendirir; bakım yetkisi olan yönetici ve gerekli operasyonel uçlar çalışmaya devam eder.
+- Üye sıralaması, `mbstring` uzantısı bulunmayan paylaşımlı hosting ortamlarında da profil baş harfini üretebilir.
+
+## Açık kalan büyük işler
+- Hesap silme akışı, Web Push, forum içe aktarıcıları ve e-posta digest/yanıt akışları bu sürümün kapsamına dahil değildir.
+
+---
+
 # Forwext 1.0.896
 
 ## Arayüz tutarlılığı ve erişilebilirlik
