@@ -2,6 +2,10 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.901
+
+- Collapsed forum categories no longer paint their child rows in responsive layouts.
+
 ## 1.0.900 — Kurulum kurtarma ve nitelendirme düzeltmeleri
 
 - Migration’ları uygulanmış fakat tema tohumu eksik kalmış kurulumlar artık seçilen ilk temayı güvenli biçimde oluşturur; yayımlanmış temalar korunur.

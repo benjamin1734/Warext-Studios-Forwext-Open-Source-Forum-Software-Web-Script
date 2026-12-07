@@ -1,3 +1,9 @@
+# Forwext 1.0.901
+
+## Fixes
+
+- Collapsed forum categories now explicitly hide their rows, keeping the disclosure state consistent in mobile browsers.
+
 # Forwext 1.0.900
 
 ## Kurulum kurtarma ve nitelendirme düzeltmeleri
