@@ -6,6 +6,7 @@ use Forwext\Core\Database\DatabaseConfig;
 use Forwext\Core\Database\PdoConnectionFactory;
 use Forwext\Core\Install\CoreMigrationRegistry;
 use Forwext\Core\Migration\MigrationEngine;
+use Forwext\Core\Migration\MigrationContext;
 use Forwext\Core\Migration\MySqlMigrationHistoryStore;
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -40,11 +41,25 @@ if (count($first->applied) !== count($migrations)) {
     ));
 }
 
+$context = new MigrationContext($database);
+$failedContracts = [];
+foreach ($migrations as $migration) {
+    $verification = $migration->verify($context);
+    if (!$verification->isPassed()) {
+        $failedContracts[] = sprintf(
+            '%s: %s',
+            $migration->owner()->key() . ':' . $migration->id()->value(),
+            implode(' ', $verification->failures()),
+        );
+    }
+}
+
 $second = $engine->migrate($migrations);
 if ($second->applied !== [] || count($second->skipped) !== count($migrations)) {
     throw new RuntimeException(sprintf(
-        'Second migration pass was not fully idempotent. Reapplied: %s. Skipped %d of %d.',
+        'Second migration pass was not fully idempotent. Reapplied: %s. Pre-pass contract failures: %s. Skipped %d of %d.',
         $second->applied === [] ? '(none)' : implode(', ', $second->applied),
+        $failedContracts === [] ? '(none)' : implode(' | ', $failedContracts),
         count($second->skipped),
         count($migrations),
     ));
