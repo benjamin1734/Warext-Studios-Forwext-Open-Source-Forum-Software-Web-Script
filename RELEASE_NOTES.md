@@ -1,3 +1,12 @@
+# Forwext 1.0.902
+
+## Fixes
+
+- Browser regression checks now wait for the page loader to finish after reload before interacting with forum categories.
+- Collapsed forum categories keep their child rows hidden across responsive layouts.
+
+---
+
 # Forwext 1.0.901
 
 ## Fixes

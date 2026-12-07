@@ -80,6 +80,10 @@ try {
     if (!response || !response.ok()) {
       fail(`${testCase.name}: fixture failed to load`);
     }
+    await page.waitForFunction(() => {
+      const loader = document.querySelector("[data-page-loader]");
+      return !loader || loader.getAttribute("aria-hidden") !== "false";
+    });
 
     const requiredStylesheets = [
       "/public/assets/site-base.css",
@@ -257,6 +261,10 @@ try {
       if (!hidden) fail(`${testCase.name}: closed category still paints forum rows`);
 
       await page.reload({ waitUntil: "networkidle" });
+      await page.waitForFunction(() => {
+        const loader = document.querySelector("[data-page-loader]");
+        return !loader || loader.getAttribute("aria-hidden") !== "false";
+      });
       const restored = page.locator("details.forum-category").first();
       await page.waitForFunction(() => {
         const element = document.querySelector("details.forum-category");

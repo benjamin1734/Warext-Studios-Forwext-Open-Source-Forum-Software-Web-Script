@@ -2,6 +2,11 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.902
+
+- Tarayıcı regresyon akışı, yenileme sonrası sayfa yükleyicisinin kapanmasını bekleyerek kategori etkileşimini kararlı biçimde doğrular.
+- Kapalı forum kategorilerindeki satırlar mobil ve masaüstü görünümünde gizlenir.
+
 ## 1.0.901
 
 - Collapsed forum categories no longer paint their child rows in responsive layouts.
