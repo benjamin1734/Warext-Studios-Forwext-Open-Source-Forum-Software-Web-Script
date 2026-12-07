@@ -47,6 +47,7 @@ use Forwext\Database\Migrations\Core\CreateIndependentModerationOversight;
 use Forwext\Database\Migrations\Core\CreateCommunityStaffRoleMatrix;
 use Forwext\Database\Migrations\Core\RepairProtectedAdministratorRole;
 use Forwext\Database\Migrations\Core\CreateCommunityStaffOperations;
+use Forwext\Database\Migrations\Core\FinalizeCommunityStaffPermissionBoundaries;
 use Forwext\Database\Migrations\Core\ScopeSupportTeamForumPermissions;
 use Forwext\Database\Migrations\Core\RestrictModerationAppealReview;
 use Forwext\Database\Migrations\Core\CreateSupportTicketDomain;
@@ -320,6 +321,7 @@ final class CoreMigrationRegistry
             new CreateMarketplacePayoutRequests(),
             new RepairInstallerOwnerAccess(),
             new VerifyInstallerOwnerAccount(),
+            new FinalizeCommunityStaffPermissionBoundaries(),
         ];
 
         usort(

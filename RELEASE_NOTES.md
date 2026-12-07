@@ -10,6 +10,7 @@
 ## Migration verification and release fixes
 - The MariaDB/MySQL migration smoke check reports migration IDs reapplied on its second pass, exposing the exact source of idempotency failures.
 - Failed pre-pass migration contracts are included with their verification diagnostics.
+- Added a forward-only migration that restores moderator, support-ticket and appeal-review permission boundaries after installer-owner grants.
 - Updated reaction migration contracts to verify all seven positive, neutral and negative reactions, and aligned forum metadata query expectations with the current schema.
 - Added the missing `browser:thread-share` command used by browser qualification.
 - Carries forward Marketplace listing placement and mobile account menu improvements from 1.0.898.
