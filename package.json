@@ -10,7 +10,8 @@
     "build": "npm run build --workspace @forwext/sdk && npm run build --workspace @forwext/react-ui",
     "test": "npm run test:sdk && npm run test:react-ui",
     "test:sdk": "npm run test --workspace @forwext/sdk",
-    "test:react-ui": "npm run test --workspace @forwext/react-ui"
+    "test:react-ui": "npm run test --workspace @forwext/react-ui",
+    "browser:thread-share": "node tools/browser/thread-post-share-contract.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

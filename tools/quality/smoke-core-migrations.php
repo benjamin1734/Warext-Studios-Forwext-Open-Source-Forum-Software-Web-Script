@@ -42,7 +42,12 @@ if (count($first->applied) !== count($migrations)) {
 
 $second = $engine->migrate($migrations);
 if ($second->applied !== [] || count($second->skipped) !== count($migrations)) {
-    throw new RuntimeException('Second migration pass was not fully idempotent.');
+    throw new RuntimeException(sprintf(
+        'Second migration pass was not fully idempotent. Reapplied: %s. Skipped %d of %d.',
+        $second->applied === [] ? '(none)' : implode(', ', $second->applied),
+        count($second->skipped),
+        count($migrations),
+    ));
 }
 
 printf("Clean MySQL migration smoke test passed: %d migrations.\n", count($migrations));

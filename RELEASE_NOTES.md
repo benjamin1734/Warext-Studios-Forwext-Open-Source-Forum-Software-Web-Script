@@ -1,3 +1,21 @@
+# Forwext 1.0.899
+
+## Kurulum doğrulaması ve release düzeltmeleri
+- MariaDB/MySQL migration smoke denetimi artık ikinci geçişte yeniden uygulanan migration kimliklerini hata çıktısında gösterir; idempotency hatasını kök migration’a kadar izlemek mümkün.
+- Reaksiyon migration sözleşmesi yedi türü (olumlu, nötr ve olumsuz) doğrular; forum metadata sorgu beklentisi güncel şemayla eşleşir.
+- Browser nitelendirme akışının eksik `browser:thread-share` komutu eklendi.
+- Marketplace ilan verme yerleşimi ve mobil hesap menüsü iyileştirmeleri 1.0.898’den devralındı.
+- Update paketi 1.0.898 sürümünden yükseltir.
+
+## Migration verification and release fixes
+- The MariaDB/MySQL migration smoke check reports migration IDs reapplied on its second pass, exposing the exact source of idempotency failures.
+- Updated reaction migration contracts to verify all seven positive, neutral and negative reactions, and aligned forum metadata query expectations with the current schema.
+- Added the missing `browser:thread-share` command used by browser qualification.
+- Carries forward Marketplace listing placement and mobile account menu improvements from 1.0.898.
+- The update package upgrades from 1.0.898.
+
+---
+
 # Forwext 1.0.898
 
 ## Kurulum güvenilirliği ve arayüz düzeltmeleri

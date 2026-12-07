@@ -34,7 +34,7 @@ final class SocialInteractionMigrationTest extends TestCase
             $database->executedQueries,
             static fn (CompiledQuery $query): bool => isset($query->parameters['reaction_key']),
         );
-        self::assertCount(6, $reactionSeeds);
+        self::assertCount(7, $reactionSeeds);
 
         $permissionRules = array_filter(
             $database->executedQueries,
@@ -46,7 +46,7 @@ final class SocialInteractionMigrationTest extends TestCase
     public function testVerificationRequiresAllFiveTablesReactionTypesPermissionsAndRules(): void
     {
         $database = new SocialInteractionMigrationRecordingDatabase();
-        $database->fetchValues = [5, 6, 4, 20];
+        $database->fetchValues = [5, 7, 4, 20];
 
         $result = (new CreateSocialInteractionTables())->verify(new MigrationContext($database));
 
@@ -57,7 +57,7 @@ final class SocialInteractionMigrationTest extends TestCase
     public function testVerificationFailsClosedWhenStarterRulesAreIncomplete(): void
     {
         $database = new SocialInteractionMigrationRecordingDatabase();
-        $database->fetchValues = [5, 6, 4, 19];
+        $database->fetchValues = [5, 7, 4, 19];
 
         self::assertFalse((new CreateSocialInteractionTables())->verify(new MigrationContext($database))->isPassed());
     }

@@ -21,7 +21,7 @@ final class ForumMetadataMigrationTest extends TestCase
         $migration->up(new MigrationContext($database));
 
         self::assertSame('20260915235957_forum_metadata', $migration->id()->value());
-        self::assertCount(23, $database->executedQueries);
+        self::assertCount(24, $database->executedQueries);
         $sql = implode("\n", array_map(
             static fn (CompiledQuery $query): string => $query->sql,
             $database->executedQueries,

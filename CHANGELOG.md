@@ -2,6 +2,14 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.899 — Migration doğrulama ve yayın denetimi
+
+- Kurulum migration’larının ikinci geçişte yeniden uygulanmasına yol açan migration kimlikleri artık smoke çıktısında listeleniyor; bu, veritabanına göre değişen idempotency hatasının kesin kaynağını gösterir.
+- Topluluk etkileşim migration sözleşmesi yedi tepki türünü kapsıyor; metadata sorgu sayısı güncel migration ile eşitlendi.
+- Chromium nitelendirme akışındaki eksik `browser:thread-share` komutu eklendi.
+- Marketplace ilan verme yerleşimi ve mobil hesap menüsü düzeltmeleri 1.0.898’den devralındı.
+- UPDATE paketi doğrudan 1.0.898 kurulumlarından yükseltir.
+
 ## 1.0.898 — Marketplace ve mobil hesap menüsü
 
 - Kurulum migration’ları, tarih tabanlı migration kimliklerine göre çalıştırılıyor. Bu, yeni şema ve rol onarımlarının ön koşullarından önce uygulanmasını engeller; özellikle kurulumdaki sosyal etkileşim ve Site Sahibi rolü doğrulamalarını etkiler.
