@@ -2,6 +2,11 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.898 — Marketplace ve mobil hesap menüsü
+
+- Marketplace’teki “İlan ver” eylemi arama araçları paneline taşındı ve arama alanının üstünde gösteriliyor.
+- Mobil navbar hesap menüsündeki bağlantı ve ekip kısayolları sıkıştırıldı; iç kaydırma gereksinimini azaltmak için alan kullanımı iyileştirildi.
+
 Forwext follows the binding project roadmap during pre-release development. Semantic version release entries become authoritative once releasable packaging begins.
 
 ## 1.0.897 — Kurulum yetkisi, bakım modu ve hesap/API işleri

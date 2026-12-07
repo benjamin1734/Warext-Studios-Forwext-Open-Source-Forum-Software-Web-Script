@@ -135,3 +135,15 @@ The review items for template overrides, write-capable API, Web Push, forum impo
 - Removed the secondary link row from all public pages. Account and community links remain available in their existing user menus.
 - No secondary link bar is rendered below the navbar; mobile navigation and the admin panel behavior are preserved.
 
+# Forwext 1.0.898
+
+## Marketplace ve mobil hesap menüsü
+- Marketplace’teki “İlan ver” eylemi arama araçları panelinin üstüne alındı; arama alanı ve açıklama kartlarıyla aynı yüzey içinde düzenlendi.
+- Mobil hesap menüsünün bağlantı ve yetkili kısayolları daha kompakt hale getirildi; kullanılabilir ekran alanı artırıldı.
+
+## Marketplace and mobile account menu
+- Moved the Marketplace listing action above the search field inside the shared search tools panel.
+- Made account links and staff shortcuts more compact on mobile to reduce inner scrolling.
+
+**Packages:** FULL for a fresh installation; UPDATE for 1.0.897 installations.
+
