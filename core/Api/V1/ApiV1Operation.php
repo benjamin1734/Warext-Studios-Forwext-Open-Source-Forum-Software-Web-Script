@@ -21,4 +21,6 @@ enum ApiV1Operation: string
     case MarketplaceShow = 'marketplace_show';
     case SupportCategoryIndex = 'support_category_index';
     case SupportTicketIndex = 'support_ticket_index';
+    case PostReactionSet = 'post_reaction_set';
+    case PostReactionRemove = 'post_reaction_remove';
 }

@@ -2,7 +2,74 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.906 — Koyu görünüm renk uyumu
+
+- Koyu görünüm, açık yüzeyleri siyaha yakın nötr tonlara çevirir.
+- Mevcut Forwext yeşil vurguları ve genel tasarım dili korunur.
+
+## 1.0.905 — Koyu görünüm
+
+- Açık görünüm varsayılan kalır; ziyaretçi ve üyeler üst gezinmedeki düğmeyle koyu görünüme geçebilir.
+- Tercih birinci taraf çereziyle saklanır ve sayfalar arasında korunur.
+- Koyu görünüm açık yüzeyleri, metinleri ve form kontrollerini koyu palete geçirirken Forwext yeşil kimliğini ve mevcut koyu hero alanlarını korur.
+
+## 1.0.904 — Üst şerit ve yetkili bağlantıları
+
+- Geniş masaüstü ekranlarında üst şeride yeterli genişlik verildi; yetkili bağlantılarının tek başına alt satıra düşmesi engellendi.
+- Orta ekranlarda bağlantılar tutarlı bir ikinci satıra geçer; küçük ekranlardaki mevcut sarılma davranışı korunur.
+
+## 1.0.903 — Hesap ve gezinme düzeltmeleri
+
+- Hesap merkezinden kullanıcı kendi bildirimlerine, raporlarına, uyarılarına ve hata bildirimlerine doğrudan ulaşabilir.
+- Profil adresi, profil etkinliği, mesajlar, kaydedilenler, davetler, üyelik yükseltmeleri ve yazım sözlüğü hesap merkezinde tek yerde toplandı.
+- Özel gezinme yapılandırması kullanıldığında varsayılan üye sıralaması bağlantısı zorla eklenmez; varsayılan genel gezinmede sıralama erişimi korunur.
+- Mobil tarayıcı fixture'ı ortak sayfa yükleyici betiğini de çalıştırır; yüklenme durumu testi uygulamanın gerçek davranışını izler.
+
+## 1.0.902
+
+- Tarayıcı regresyon akışı, yenileme sonrası sayfa yükleyicisinin kapanmasını bekleyerek kategori etkileşimini kararlı biçimde doğrular.
+- Kapalı forum kategorilerindeki satırlar mobil ve masaüstü görünümünde gizlenir.
+
+## 1.0.901
+
+- Collapsed forum categories no longer paint their child rows in responsive layouts.
+
+## 1.0.900 — Kurulum kurtarma ve nitelendirme düzeltmeleri
+
+- Migration’ları uygulanmış fakat tema tohumu eksik kalmış kurulumlar artık seçilen ilk temayı güvenli biçimde oluşturur; yayımlanmış temalar korunur.
+- Destek talebi XSS testi, kullanıcıya açık sayfalardaki ortak topluluk hero tasarımını doğrular.
+- Kurulum smoke kontrolü, ana sayfanın güncel ortak slider başlığını doğrular.
+- Upgrade smoke kontrolü, yayın migration’ının uygulanmasını ve onarılabilir eski migration’ların ardından ikinci geçişin idempotent kalmasını doğrular.
+- Chromium smoke kontrolü, mobil menü betiğini sabit `/public` yolu yerine uygulamanın temel yolundan doğrular.
+- 1.0.899 migration idempotency düzeltmeleri ve 1.0.898 marketplace/navbar iyileştirmeleri dahildir.
+- UPDATE paketi 1.0.898 kurulumlarından yükseltir.
+
+## 1.0.899 — Migration doğrulama ve yayın denetimi
+
+- Kurulum migration’larının ikinci geçişte yeniden uygulanmasına yol açan migration kimlikleri artık smoke çıktısında listeleniyor; bu, veritabanına göre değişen idempotency hatasının kesin kaynağını gösterir.
+- Smoke çıktısı, ikinci geçiş öncesinde başarısız olan migration sözleşmelerinin doğrulama açıklamalarını da içerir.
+- Yeni ileri migration, kurulum sahibine geniş izinler verildikten sonra moderatör, destek ve itiraz inceleme sınırlarını tekrar uygular; var olan kurulum kayıtlarını değiştirmez.
+- Topluluk etkileşim migration sözleşmesi yedi tepki türünü kapsıyor; metadata sorgu sayısı güncel migration ile eşitlendi.
+- Chromium nitelendirme akışındaki eksik `browser:thread-share` komutu eklendi.
+- Marketplace ilan verme yerleşimi ve mobil hesap menüsü düzeltmeleri 1.0.898’den devralındı.
+- UPDATE paketi doğrudan 1.0.898 kurulumlarından yükseltir.
+
+## 1.0.898 — Marketplace ve mobil hesap menüsü
+
+- Kurulum migration’ları, tarih tabanlı migration kimliklerine göre çalıştırılıyor. Bu, yeni şema ve rol onarımlarının ön koşullarından önce uygulanmasını engeller; özellikle kurulumdaki sosyal etkileşim ve Site Sahibi rolü doğrulamalarını etkiler.
+- Marketplace’teki “İlan ver” eylemi arama araçları paneline taşındı ve arama alanının üstünde gösteriliyor.
+- Mobil navbar hesap menüsündeki bağlantı ve ekip kısayolları sıkıştırıldı; iç kaydırma gereksinimini azaltmak için alan kullanımı iyileştirildi.
+
 Forwext follows the binding project roadmap during pre-release development. Semantic version release entries become authoritative once releasable packaging begins.
+
+## 1.0.897 — Kurulum yetkisi, bakım modu ve hesap/API işleri
+
+- Onarım migration’ı, eski veya kısmen kurulmuş veritabanlarında `administrator` rolünü doğrulamadan önce korumalı Site Sahibi rolünü tutarlı hale getirir. Kurulumdaki yinelenen rol upsert’i de koruma, tür ve öncelik alanlarını yeniden yazar.
+- Giriş yapmış kullanıcılar Hesap Merkezi’nden sınırlandırılmış JSON hesap verisi dışa aktarımı indirebilir; parola, kimlik doğrulama sırrı, oturum belirteci ve ikili dosya alanları dışarı alınmaz.
+- API v1’e izin kapsamı ve mevcut içerik yetkisi kontrolleriyle mesaj tepkisi ekleme/kaldırma uçları eklendi (`PUT` / `DELETE /api/v1/posts/{postId}/reaction`).
+- Bakım modu artık site genelinde ziyaretçi isteklerini iki dilli, responsive 503 ekranına yönlendirir; bakım izni olan yetkili hesaplar ile giriş ve webhook gibi operasyonel uçlar erişilebilir kalır.
+- Üye sıralamasındaki profil baş harfi üretimi `mbstring` olmayan cPanel kurulumlarında da çalışacak ortak fallback’i kullanır.
+- Hesap silme, Web Push, içe aktarıcılar ve e-posta digest/yanıt akışları bu sürümde tamamlanmamıştır.
 
 ## 1.0.896 — Interface consistency and accessibility
 

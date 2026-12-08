@@ -19,14 +19,25 @@ final class AccountDashboardWebSurfaceTest extends TestCase
         self::assertStringContainsString("'account.index'", $factory);
         self::assertStringContainsString("new PathTemplate('/account')", $factory);
         self::assertStringContainsString('new AccountDashboardHandler(', $factory);
-        self::assertStringContainsString('resolve($request) === null', $handler);
+        self::assertStringContainsString('$actor = $this->viewers->resolve($request);', $handler);
+        self::assertStringContainsString('if ($actor === null)', $handler);
         self::assertStringContainsString('private, no-store', $handler);
         self::assertStringContainsString('X-Robots-Tag', $handler);
     }
 
     public function testAccountCenterLinksExistingNativeAccountSurfaces(): void
     {
-        $html = AccountDashboardHtml::page(new BasePath('/community'));
+        $html = AccountDashboardHtml::page(
+            new BasePath('/community'),
+            'test-member',
+            false,
+            [],
+            [],
+            null,
+            null,
+            [],
+            ['post_count'=>0,'thread_count'=>0,'follower_count'=>0,'following_count'=>0,'reaction_count'=>0],
+        );
 
         foreach ([
             '/community/account/conversations',
@@ -46,11 +57,10 @@ final class AccountDashboardWebSurfaceTest extends TestCase
         ] as $path) {
             self::assertStringContainsString($path, $html);
         }
-        self::assertStringContainsString('Hesabım', $html);
-        self::assertStringContainsString('account-center-layout', $html);
-        self::assertStringContainsString('account-center-nav', $html);
-        self::assertStringContainsString('account-settings-group', $html);
-        self::assertStringContainsString('account-setting-row', $html);
+        self::assertStringContainsString('Hesap Özeti', $html);
+        self::assertStringContainsString('account-dashboard-grid', $html);
+        self::assertStringContainsString('account-dashboard-nav', $html);
+        self::assertStringContainsString('account-dashboard-nav-link', $html);
     }
 
     public function testMemberNavigationExposesAccountCenterWithoutChangingAnonymousNavigation(): void

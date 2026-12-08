@@ -43,6 +43,7 @@ final class ProfileHtml
         ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $language = SiteLanguage::currentFromGlobals();
+        $themePreference = ($_COOKIE['forwext_theme'] ?? 'light') === 'dark' ? 'dark' : 'light';
         if (trim($title) === '') {
             $isAdminPage = str_contains($headAssets, '/assets/admin.css')
                 || ($breadcrumbs !== null
@@ -53,6 +54,7 @@ final class ProfileHtml
         $title = SiteLanguage::title($title, $language);
         $safeTitle = self::escape($title);
         $home = self::escape($basePath->prepend('/'));
+        $usesDefaultNavigation = $navigation === null;
         $navigation ??= NavigationRuntime::registry();
         $visibleItems = $navigation->visible($authenticated);
         $visibleNavigation = [];
@@ -110,7 +112,7 @@ final class ProfileHtml
                 $moreNav .= $navItem($item->key, $item->label, $item->path);
             }
         }
-        if (!isset($visibleNavigation['members.leaderboard'])) {
+        if ($usesDefaultNavigation && !isset($visibleNavigation['members.leaderboard'])) {
             $moreNav .= $navItem('members.leaderboard', 'Üye sıralamaları', '/members/leaderboard');
         }
         if ($moreNav !== '') {
@@ -280,6 +282,16 @@ final class ProfileHtml
             . '<a class="nav-popover-cta" data-nav-key="quick.search" href="' . $navHref('/search') . '">' . ($language === 'en' ? 'Advanced search' : 'Gelişmiş arama') . '</a>'
             . '</div></details>';
 
+        $themeToggleLabel = $themePreference === 'dark'
+            ? ($language === 'en' ? 'Switch to light mode' : 'Açık moda geç')
+            : ($language === 'en' ? 'Switch to dark mode' : 'Koyu moda geç');
+        $themeControl = '<button class="nav-icon-link nav-icon-link--theme" type="button" data-forwext-theme-toggle'
+            . ' data-light-label="' . ($language === 'en' ? 'Switch to light mode' : 'Açık moda geç') . '"'
+            . ' data-dark-label="' . ($language === 'en' ? 'Switch to dark mode' : 'Koyu moda geç') . '"'
+            . ' aria-label="' . $themeToggleLabel . '" aria-pressed="' . ($themePreference === 'dark' ? 'true' : 'false') . '" title="' . $themeToggleLabel . '">'
+            . '<span class="nav-theme-icon" aria-hidden="true">' . ($themePreference === 'dark' ? '☼' : '☾') . '</span>'
+            . '<span class="sr-only">' . $themeToggleLabel . '</span></button>';
+
         if ($authenticated) {
             $userTools = '<div class="nav-user-tools nav-user-tools--member">'
                 . '<details class="nav-account-menu"><summary aria-label="' . ($language === 'en' ? 'User menu' : 'Kullanıcı menüsü') . '">'
@@ -296,12 +308,12 @@ final class ProfileHtml
                 . '<span><small>' . ($language === 'en' ? 'Balance' : 'Bakiye') . '</small><strong data-wallet-balance>…</strong></span></a>'
                 . '<a class="nav-icon-link nav-icon-link--cart" href="' . $navHref('/marketplace/cart') . '" aria-label="' . ($language === 'en' ? 'Cart' : 'Sepet') . '" title="' . ($language === 'en' ? 'Cart' : 'Sepet') . '">'
                 . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 .01 4A2 2 0 0 0 17 18ZM6.2 6l.5 2h12.1l-1.5 6H8.1L5.3 3H2V1h4.8l.5 2H22l-2.5 10.1A2 2 0 0 1 17.6 15H8.1a2 2 0 0 1-1.9-1.5L3.8 4H6l.2 2Z"/></svg>'
-                . '<span class="sr-only">' . ($language === 'en' ? 'Cart' : 'Sepet') . '</span></a>' . $conversationNav . $notificationNav . $searchIcon . '</div>';
+                . '<span class="sr-only">' . ($language === 'en' ? 'Cart' : 'Sepet') . '</span></a>' . $conversationNav . $notificationNav . $searchIcon . $themeControl . '</div>';
         } else {
             $userTools = '<div class="nav-user-tools nav-user-tools--guest">'
                 . '<a class="nav-auth-link" data-nav-key="auth.login" href="' . $navHref('/login') . '">' . ($language === 'en' ? 'Log in' : 'Giriş yap') . '</a>'
                 . '<a class="nav-auth-link nav-auth-link--primary" data-nav-key="auth.register" href="'
-                . $navHref('/register') . '">' . ($language === 'en' ? 'Register' : 'Kayıt ol') . '</a>' . $searchIcon . '</div>';
+                . $navHref('/register') . '">' . ($language === 'en' ? 'Register' : 'Kayıt ol') . '</a>' . $searchIcon . $themeControl . '</div>';
         }
 
         $widgetRenderer ??= new WidgetRenderService(WidgetRegistry::withCoreDefaults());
@@ -420,6 +432,8 @@ final class ProfileHtml
         $siteComponentsStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-components.css'));
         $sitePagesStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-pages.css'));
         $siteThemeStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-modern.css'));
+        $siteDarkStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-dark.css'));
+        $siteThemeScript = self::escape(AssetUrl::versioned($basePath, 'assets/site-theme.js'));
         $pageLoaderStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/page-loader.css'));
         $pageLoaderScript = self::escape(AssetUrl::versioned($basePath, 'assets/page-loader.js'));
         $pwaScript = self::escape(AssetUrl::versioned($basePath, 'assets/pwa-register.js'));
@@ -552,7 +566,7 @@ final class ProfileHtml
             : '';
 
         $authPageAttribute = str_contains($content, 'class="auth-entry"') ? ' data-page-type="auth"' : '';
-        $html = '<!doctype html><html lang="' . $language . '" dir="ltr" class="fx-loader-active"><head><meta charset="utf-8">'
+        $html = '<!doctype html><html lang="' . $language . '" dir="ltr" class="fx-loader-active" data-forwext-theme="' . $themePreference . '"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="theme-color" content="#10251a">'
             . '<meta name="mobile-web-app-capable" content="yes">'
@@ -567,6 +581,7 @@ final class ProfileHtml
             . '<link rel="stylesheet" href="' . $siteComponentsStylesheet . '">'
             . '<link rel="stylesheet" href="' . $sitePagesStylesheet . '">'
             . '<link rel="stylesheet" href="' . $siteThemeStylesheet . '">'
+            . '<link rel="stylesheet" href="' . $siteDarkStylesheet . '">'
             . '<link rel="stylesheet" href="' . $pageLoaderStylesheet . '">'
             . '<link rel="stylesheet" href="' . $siteBackgroundStylesheet . '">'
             . $headAssets
@@ -591,6 +606,7 @@ final class ProfileHtml
             . '<nav class="nav-primary" aria-label="Ana navigasyon">' . $primaryNav . '</nav>' . $userTools . '</div></div></div>'
             . $headerAfter . '</header>' . $sharedPublicCarousel . $mainHtml . $footerHtml . $pageAfterHtml . $bugReportLink
             . $languageRuntime
+            . '<script src="' . $siteThemeScript . '" defer></script>'
             . '<script src="' . $musicScript . '" defer></script>'
             . $notificationScripts
             . '<script src="' . $threadInteractionsScript . '" defer></script>'

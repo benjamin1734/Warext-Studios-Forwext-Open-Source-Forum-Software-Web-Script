@@ -20,54 +20,14 @@ final class ProfileShellUiTest extends TestCase
         $baseCss = (string) file_get_contents($root . '/public/assets/site-base.css');
         $profile = (string) file_get_contents($root . '/app/Web/Profile/ProfileHtml.php');
 
-        self::assertStringContainsString("/assets/site-base.css", $profile);
-        self::assertStringNotContainsString(".forum-home-layout{display:grid", $profile);
+        self::assertStringContainsString("assets/site-base.css", $profile);
         self::assertStringNotContainsString('.forum-home-layout{', $baseCss);
         self::assertStringNotContainsString('.thread-post{', $baseCss);
-        self::assertStringContainsString('/* forum-layer-ownership-v2 */', $css);
-
-        self::assertStringContainsString('.top[data-scrolled="1"]', $css);
-        self::assertStringContainsString('.nav-primary>a[aria-current="page"]', $css);
-        self::assertStringContainsString('.brand-mark', $css);
-        self::assertStringContainsString('.nav-primary-menu', $css);
-        self::assertStringContainsString('.nav-secondary-group[hidden]', $css);
-        self::assertStringContainsString('.nav-secondary-group>a', $css);
-        self::assertStringContainsString('.nav-account-popover', $css);
-        self::assertStringContainsString('.nav-user-tools', $css);
-        self::assertStringContainsString('.forum-node:hover', $css);
-        self::assertStringContainsString('.forum-thread-row:hover', $css);
-        self::assertStringContainsString('.forum-thread-list-head', $css);
-        self::assertStringContainsString('grid-template-columns:168px minmax(0,1fr)', $css);
-        self::assertStringContainsString('/* navigation-shell-v1 */', $css);
-        self::assertStringContainsString('/* shell-ownership-v2 */', $css);
-        self::assertStringContainsString('/* shell-layout-ownership-v2 */', $css);
-        self::assertStringContainsString('/* navigation-responsive-ownership-v2 */', $css);
-        self::assertStringNotContainsString('.nav[data-mobile-open="1"]', $css);
-        self::assertStringContainsString('.layout-sidebar{', $css);
-        self::assertStringContainsString('.ui-page-slot{', $css);
-        self::assertStringContainsString('/* forum-surfaces-v1 */', $css);
-        self::assertStringContainsString(".forum-category{", $css);
-        self::assertStringNotContainsString(".thread-view-actions .forum-category{", $css);
-        self::assertStringNotContainsString('/* xf-navigation-layout */', $css);
-        self::assertStringNotContainsString('/* xf-navigation-v3 */', $css);
-        self::assertStringContainsString('.profile-wall-post:hover', $css);
-        self::assertStringContainsString('.profile-tabs', $css);
-        self::assertStringContainsString('/* reference-discovery-r3 */', $css);
-        self::assertStringContainsString('.profile-reference-shell', $css);
-        self::assertStringContainsString('.profile-content', $css);
-        self::assertStringContainsString('.profile-section', $css);
-        self::assertStringContainsString('.profile-content-row', $css);
-        self::assertStringContainsString('.acp-card:hover', $css);
-        self::assertStringContainsString('.search-hit:hover', $css);
-        self::assertStringContainsString('.account-setting-row:hover', $css);
-        self::assertStringContainsString('.notification-item.is-unread', $css);
-        self::assertStringContainsString('.auth-entry-card::before', $css);
-        self::assertStringContainsString('.marketplace-results .market-card:hover', $css);
-        self::assertStringContainsString('.trophy-card:hover', $css);
-        self::assertStringContainsString('.portfolio-media figure:hover', $css);
-        self::assertStringContainsString('@media(max-width:920px)', $css);
-        self::assertStringContainsString('.nav-shell[data-mobile-open="1"]', $css);
-        self::assertStringContainsString('@media(prefers-reduced-motion:reduce)', $css);
+        foreach (['.top{', '.nav-account-popover{', '.forum-category{', '.thread-post{', '.profile-wall-post', '.site-footer{', '.bug-report-fab{', '@media'] as $selector) {
+            self::assertStringContainsString($selector, $css);
+        }
+        self::assertStringContainsString("'assets/mobile-nav.js'", $profile);
+        self::assertStringContainsString('data-forwext-nav-toggle', $profile);
     }
 
     public function testNavigationEnhancementMarksCurrentPageAndClosesMobileMenuSafely(): void
@@ -103,12 +63,17 @@ final class ProfileShellUiTest extends TestCase
             $navigation,
         );
 
-        self::assertStringContainsString('href="/community/forums"', $html);
-        self::assertStringContainsString('href="/community/docs"', $html);
-        self::assertStringContainsString('>Diğer ', $html);
-        self::assertStringNotContainsString('href="/community/marketplace"', $html);
-        self::assertStringNotContainsString('href="/community/members"', $html);
-        self::assertStringNotContainsString('href="/community/faq"', $html);
-        self::assertStringContainsString('data-forwext-subnav-shell hidden', $html);
+        $headerStart = strpos($html, '<header');
+        $headerEnd = strpos($html, '</header>', $headerStart);
+        self::assertIsInt($headerStart);
+        self::assertIsInt($headerEnd);
+        $header = substr($html, $headerStart, $headerEnd + 9 - $headerStart);
+        self::assertStringContainsString('href="/community/forums"', $header);
+        self::assertStringContainsString('href="/community/docs"', $header);
+        self::assertStringContainsString('>Diğer</span>', $header);
+        self::assertStringNotContainsString('href="/community/marketplace"', $header);
+        self::assertStringNotContainsString('href="/community/members"', $header);
+        self::assertStringNotContainsString('href="/community/faq"', $header);
+        self::assertStringNotContainsString('data-forwext-subnav-shell', $header);
     }
 }

@@ -159,7 +159,7 @@ return [
         'Katıldıklarım' => 'Participated', 'Son hareketli konular' => 'Recently active threads',
         'İçerik ara' => 'Search content', 'Sunucu dizini' => 'Server directory', 'Karşılaştır' => 'Compare',
         'Sezonlar' => 'Seasons', 'Kayıtlı üyeler' => 'Registered members', 'Toplulukta ara' => 'Search the community',
-        'Tercihler ve gizlilik' => 'Preferences and privacy', 'Oturumlar' => 'Sessions',
+        'Tercihler ve gizlilik' => 'Preferences and privacy', 'Oturumlar' => 'Sessions', 'Verilerimi indir' => 'Download my data',
         'Takip ve engelleme' => 'Following and blocking', 'Takip ettiklerim' => 'Following',
         'Davetlerim' => 'My invitations', 'Yükseltmeler' => 'Upgrades', 'Hesabın' => 'Your account',
         'Forum listesi' => 'Forums', 'Sunucu Karşılaştırma' => 'Server comparison',

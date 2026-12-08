@@ -136,10 +136,9 @@ final class MarketplaceHtml
         );
         $body='<section class="marketplace-page discovery-page">'.$hero
             .'<nav class="forum-discovery-breadcrumbs" aria-label="İçerik yolu"><a href="'.self::e($basePath->prepend('/')).'">Ana Sayfa</a><span aria-hidden="true">›</span><span aria-current="page">Marketplace</span></nav>'
-            .'<div class="marketplace-page-actions" aria-label="Marketplace işlemleri">'
+            .'<section class="surface-panel marketplace-browse-tools"><div class="marketplace-page-actions" aria-label="Marketplace işlemleri">'
             .($authenticated?($canCreateListing?'<a class="fx-btn fx-btn--primary" href="'.self::e($basePath->prepend('/marketplace/manage?new=1#seller-new-listing')).'">İlan ver</a>':''):'<a class="fx-btn fx-btn--primary" href="'.self::e($basePath->prepend('/login')).'">Topluluğa katıl</a>')
-            .'</div>'
-            .'<section class="surface-panel marketplace-browse-tools">'.$quickSearch.$trust.'</section>'
+            .'</div>'.$quickSearch.$trust.'</section>'
             .'<div class="marketplace-catalog-layout"><aside class="marketplace-catalog-sidebar">'.$categoryStrip.'<details class="marketplace-advanced-filters"'.($filtersActive?' open':'').'>'
             .'<summary>Gelişmiş filtreler</summary><section class="surface-panel marketplace-filter"><form method="get" action="'.$action.'" class="search-form marketplace-filter-form">'
             .'<input type="hidden" name="q" value="'.self::e($query->text??'').'">'

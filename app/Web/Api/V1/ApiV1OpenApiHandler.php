@@ -61,6 +61,24 @@ final readonly class ApiV1OpenApiHandler implements RequestHandlerInterface
             if ($parameters !== []) {
                 $operation['parameters'] = $parameters;
             }
+            if ($endpoint->operation === ApiV1Operation::PostReactionSet) {
+                $operation['requestBody'] = [
+                    'required' => true,
+                    'content' => ['application/json' => ['schema' => [
+                        'type' => 'object',
+                        'required' => ['reaction_key'],
+                        'properties' => ['reaction_key' => ['type' => 'string', 'pattern' => '^[a-z][a-z0-9_-]{0,31}$']],
+                        'additionalProperties' => false,
+                    ]]],
+                ];
+                $operation['responses']['400'] = ['description' => 'Invalid request body or reaction key'];
+                $operation['responses']['404'] = ['description' => 'Post is unavailable'];
+                $operation['responses']['422'] = ['description' => 'Reaction is not permitted for this content'];
+            } elseif ($endpoint->operation === ApiV1Operation::PostReactionRemove) {
+                $operation['responses']['400'] = ['description' => 'Invalid post identifier'];
+                $operation['responses']['404'] = ['description' => 'Post is unavailable'];
+                $operation['responses']['422'] = ['description' => 'Reaction is not permitted for this content'];
+            }
 
             foreach ($endpoint->methods as $method) {
                 $paths[$path][strtolower($method->value)] = $operation;
@@ -139,6 +157,8 @@ final readonly class ApiV1OpenApiHandler implements RequestHandlerInterface
             ApiV1Operation::MarketplaceShow => 'Show a marketplace listing',
             ApiV1Operation::SupportCategoryIndex => 'List support categories',
             ApiV1Operation::SupportTicketIndex => 'List the authenticated user support tickets',
+            ApiV1Operation::PostReactionSet => 'Set the authenticated user reaction on a visible post',
+            ApiV1Operation::PostReactionRemove => 'Remove the authenticated user reaction from a visible post',
             ApiV1Operation::ServiceDocument => 'Show the API service document',
         };
     }

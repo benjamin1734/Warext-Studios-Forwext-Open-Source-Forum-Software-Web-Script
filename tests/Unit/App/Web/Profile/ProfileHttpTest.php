@@ -126,6 +126,7 @@ final class ProfileHttpTest extends TestCase
         $profile = new UserProfile(
             $user->id(),
             '',
+            '',
             $path,
             null,
             ProfileVisibility::Public,
@@ -193,6 +194,7 @@ final class ProfileHttpTest extends TestCase
         return new UserProfile(
             $owner,
             $about,
+            '',
             null,
             null,
             $visibility,
@@ -285,6 +287,7 @@ final class HttpMemoryProfileStore implements ProfileStore
         $this->profile = new UserProfile(
             $current->userId,
             $current->about,
+            $current->signature,
             $kind === ProfileMediaKind::Avatar ? $path : $current->avatarPath,
             $kind === ProfileMediaKind::Banner ? $path : $current->bannerPath,
             $current->profileVisibility,

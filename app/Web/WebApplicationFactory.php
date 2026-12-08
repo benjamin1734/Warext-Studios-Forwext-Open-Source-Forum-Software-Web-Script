@@ -10,6 +10,7 @@ use Forwext\App\Web\Advertising\AdvertisingManageHandler;
 use Forwext\App\Web\Advertising\AdvertisingMiddleware;
 use Forwext\App\Web\Advertising\AdvertisingRenderer;
 use Forwext\App\Web\Account\AccountDashboardHandler;
+use Forwext\App\Web\Account\AccountDataExportHandler;
 use Forwext\App\Web\Account\AccountPreferencesHandler;
 use Forwext\App\Web\Account\AccountSessionsHandler;
 use Forwext\App\Web\Admin\AdminCommunityHandler;
@@ -1761,6 +1762,12 @@ final readonly class WebApplicationFactory
 
         $routes = new RouteCollection();
         $routes->add(new Route(
+            'account.data-export',
+            [HttpMethod::Get],
+            new PathTemplate('/account/data-export'),
+            new AccountDataExportHandler($viewerResolver, $database, $basePath),
+        ));
+        $routes->add(new Route(
             'system.health',
             [HttpMethod::Get],
             new PathTemplate('/health'),
@@ -1780,6 +1787,7 @@ final readonly class WebApplicationFactory
             new PermissionEngineApiV1AccountPermissionChecker($authorizer),
             $runtime->rateLimitStore(),
             new CoreAuditRecorder($database, new DatabaseAuditEventStore($database)),
+            $socialInteractions,
         );
         $routes->add(new Route(
             'auth.login',
@@ -3453,6 +3461,7 @@ final readonly class WebApplicationFactory
             $routes,
             $basePath,
             [
+                new MaintenanceModeMiddleware($config, $viewerResolver, $authorizer, $basePath),
                 new StaffShortcutsMiddleware($viewerResolver, $authorizer, $basePath),
                 new AdminAccessMiddleware(
                     $viewerResolver,

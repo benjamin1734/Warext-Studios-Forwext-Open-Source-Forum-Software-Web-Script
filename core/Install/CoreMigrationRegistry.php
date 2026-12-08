@@ -45,7 +45,9 @@ use Forwext\Database\Migrations\Core\CreateTagSeoContent;
 use Forwext\Database\Migrations\Core\CreateForumNodeTables;
 use Forwext\Database\Migrations\Core\CreateIndependentModerationOversight;
 use Forwext\Database\Migrations\Core\CreateCommunityStaffRoleMatrix;
+use Forwext\Database\Migrations\Core\RepairProtectedAdministratorRole;
 use Forwext\Database\Migrations\Core\CreateCommunityStaffOperations;
+use Forwext\Database\Migrations\Core\FinalizeCommunityStaffPermissionBoundaries;
 use Forwext\Database\Migrations\Core\ScopeSupportTeamForumPermissions;
 use Forwext\Database\Migrations\Core\RestrictModerationAppealReview;
 use Forwext\Database\Migrations\Core\CreateSupportTicketDomain;
@@ -164,7 +166,7 @@ final class CoreMigrationRegistry
     /** @return list<Migration> */
     public static function all(): array
     {
-        return [
+        $migrations = [
             new CreateInfrastructureDriverTables(),
             new CreateQueueSchedulerRealtimeTables(),
             new CreateSearchIndexTables(),
@@ -311,6 +313,7 @@ final class CoreMigrationRegistry
             new ApplyMinecraftServerManagementDefaults(),
             new RestrictModeratorSupportTicketAccess(),
             new CreateTagSeoContent(),
+            new RepairProtectedAdministratorRole(),
             new CreateCommunityStaffRoleMatrix(),
             new CreateCommunityStaffOperations(),
             new ScopeSupportTeamForumPermissions(),
@@ -318,7 +321,18 @@ final class CoreMigrationRegistry
             new CreateMarketplacePayoutRequests(),
             new RepairInstallerOwnerAccess(),
             new VerifyInstallerOwnerAccount(),
+            new FinalizeCommunityStaffPermissionBoundaries(),
         ];
+
+        usort(
+            $migrations,
+            static fn (Migration $left, Migration $right): int => strcmp(
+                $left->id()->value(),
+                $right->id()->value(),
+            ),
+        );
+
+        return $migrations;
     }
 }
 

@@ -210,7 +210,9 @@ if ($rootResponse->status() !== 200) {
         $rootResponse->status(),
     ));
 }
-if (!str_contains($rootResponse->body(), '<h1>Forumlar</h1>')) {
+if (!str_contains($rootResponse->body(), 'data-home-hero-carousel')
+    || !str_contains($rootResponse->body(), '<h1 id="forum-home-title-1">')
+) {
     throw new RuntimeException('Post-install home response did not render the native forum index surface.');
 }
 if ($rootResponse->headers()->first('Content-Security-Policy') === null) {
@@ -221,7 +223,7 @@ if (!str_contains($rootResponse->body(), 'Genel Sohbet')) {
 }
 $starterForumResponse = $handle('/forums/genel-sohbet');
 if ($starterForumResponse->status() !== 200
-    || !str_contains($starterForumResponse->body(), '<h1>Genel Sohbet</h1>')
+    || !str_contains($starterForumResponse->body(), '<h1 class="forum-community-hero-title">Genel Sohbet</h1>')
 ) {
     throw new RuntimeException('Post-install starter forum route is not usable.');
 }

@@ -1,3 +1,90 @@
+# Forwext 1.0.902
+
+## Fixes
+
+- Browser regression checks now wait for the page loader to finish after reload before interacting with forum categories.
+- Collapsed forum categories keep their child rows hidden across responsive layouts.
+
+---
+
+# Forwext 1.0.901
+
+## Fixes
+
+- Collapsed forum categories now explicitly hide their rows, keeping the disclosure state consistent in mobile browsers.
+
+# Forwext 1.0.900
+
+## Kurulum kurtarma ve nitelendirme düzeltmeleri
+- Migration’ları tamamlanmış fakat ilk tema tohumu eksik kalmış kurulumlar, seçilen temayı kurulum kurtarmasında da güvenli biçimde oluşturur.
+- Destek talebi XSS regresyon testi, güncel ortak topluluk hero tasarımını doğrular.
+- Kurulum smoke kontrolü, ana sayfanın ortak slider yapısını doğrular.
+- Upgrade smoke kontrolü, yayın migration’ını ve doğrulama drift’i onarımını ikinci geçişteki idempotency ile birlikte sınar.
+- Chromium smoke kontrolü, kurulumun gerçek temel yolunda mobil menü betiğini doğrular.
+- Önceki 1.0.899 izin matrisi/migration düzeltmeleri ve 1.0.898 arayüz çalışmaları dahildir.
+- Update paketi 1.0.898 sürümünden yükseltir.
+
+## Installation recovery and qualification fixes
+- Recovery now safely seeds the selected initial theme when migrations are already present but no published theme exists, while preserving published themes.
+- The support ticket XSS regression test now checks the shared public community hero.
+- The install smoke check now validates the homepage's shared carousel markup.
+- The upgrade smoke check validates the release migration and idempotent recovery of schema drift across the first and second passes.
+- Chromium smoke validates the mobile navigation script under the application's configured base path.
+- Includes the permission-matrix and migration fixes from 1.0.899 and interface improvements from 1.0.898.
+- The update package upgrades from 1.0.898.
+
+---
+
+# Forwext 1.0.899
+
+## Kurulum doğrulaması ve release düzeltmeleri
+- MariaDB/MySQL migration smoke denetimi artık ikinci geçişte yeniden uygulanan migration kimliklerini hata çıktısında gösterir; idempotency hatasını kök migration’a kadar izlemek mümkün.
+- Reaksiyon migration sözleşmesi yedi türü (olumlu, nötr ve olumsuz) doğrular; forum metadata sorgu beklentisi güncel şemayla eşleşir.
+- Browser nitelendirme akışının eksik `browser:thread-share` komutu eklendi.
+- Marketplace ilan verme yerleşimi ve mobil hesap menüsü iyileştirmeleri 1.0.898’den devralındı.
+- Update paketi 1.0.898 sürümünden yükseltir.
+
+## Migration verification and release fixes
+- The MariaDB/MySQL migration smoke check reports migration IDs reapplied on its second pass, exposing the exact source of idempotency failures.
+- Failed pre-pass migration contracts are included with their verification diagnostics.
+- Added a forward-only migration that restores moderator, support-ticket and appeal-review permission boundaries after installer-owner grants.
+- Updated reaction migration contracts to verify all seven positive, neutral and negative reactions, and aligned forum metadata query expectations with the current schema.
+- Added the missing `browser:thread-share` command used by browser qualification.
+- Carries forward Marketplace listing placement and mobile account menu improvements from 1.0.898.
+- The update package upgrades from 1.0.898.
+
+---
+
+# Forwext 1.0.898
+
+## Kurulum güvenilirliği ve arayüz düzeltmeleri
+- Kurulum migration’ları tarih tabanlı kimliğe göre sıralanır; sosyal etkileşim ve Site Sahibi rol onarımları gibi bağımlı adımların yanlış sırada çalışması önlenir.
+- Marketplace’teki “İlan ver” eylemi arama panelinin üstüne taşındı.
+- Mobil hesap menüsündeki alan kullanımı iyileştirildi ve gereksiz iç kaydırma azaltıldı.
+- Update paketi doğrudan 1.0.897 kurulumlarından yükseltir.
+
+## Kurulum reliability and interface fixes
+- Installation migrations now run in timestamp order, preventing prerequisite-dependent steps such as social interactions and Site Owner role repairs from running out of order.
+- Moved the Marketplace “Create listing” action above the search panel.
+- Improved mobile account menu spacing and reduced unnecessary inner scrolling.
+- The update package upgrades directly from 1.0.897.
+
+---
+
+# Forwext 1.0.897
+
+## Kurulum güvenilirliği ve ortak sistemler
+- Kurulumdan önce korumalı Site Sahibi rolünü düzelten yeni idempotent migration eklendi; tekrar kurulum/upsert sırasında rolün yetki türü, korunması ve önceliği kaybolmuyor.
+- Giriş yapan kullanıcılar Hesap Merkezi'nden sınırlandırılmış JSON hesap verisi dışa aktarımı indirebilir. Kimlik doğrulama sırları ve ikili dosyalar hariç tutulur.
+- API v1 için mesaj tepkisi ekleme ve kaldırma uçları eklendi. `posts.write` API kapsamı ve içerik izinleri uygulanır.
+- Bakım modu, yetkisiz ziyaretçileri Türkçe/İngilizce bakım ekranına yönlendirir; bakım yetkisi olan yönetici ve gerekli operasyonel uçlar çalışmaya devam eder.
+- Üye sıralaması, `mbstring` uzantısı bulunmayan paylaşımlı hosting ortamlarında da profil baş harfini üretebilir.
+
+## Açık kalan büyük işler
+- Hesap silme akışı, Web Push, forum içe aktarıcıları ve e-posta digest/yanıt akışları bu sürümün kapsamına dahil değildir.
+
+---
+
 # Forwext 1.0.896
 
 ## Arayüz tutarlılığı ve erişilebilirlik
@@ -120,4 +207,16 @@ The review items for template overrides, write-capable API, Web Push, forum impo
 ## Removed secondary navigation row
 - Removed the secondary link row from all public pages. Account and community links remain available in their existing user menus.
 - No secondary link bar is rendered below the navbar; mobile navigation and the admin panel behavior are preserved.
+
+# Forwext 1.0.898
+
+## Marketplace ve mobil hesap menüsü
+- Marketplace’teki “İlan ver” eylemi arama araçları panelinin üstüne alındı; arama alanı ve açıklama kartlarıyla aynı yüzey içinde düzenlendi.
+- Mobil hesap menüsünün bağlantı ve yetkili kısayolları daha kompakt hale getirildi; kullanılabilir ekran alanı artırıldı.
+
+## Marketplace and mobile account menu
+- Moved the Marketplace listing action above the search field inside the shared search tools panel.
+- Made account links and staff shortcuts more compact on mobile to reduce inner scrolling.
+
+**Packages:** FULL for a fresh installation; UPDATE for 1.0.897 installations.
 

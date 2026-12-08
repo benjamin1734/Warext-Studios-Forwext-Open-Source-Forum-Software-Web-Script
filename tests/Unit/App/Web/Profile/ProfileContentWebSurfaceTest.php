@@ -36,6 +36,12 @@ final class ProfileContentWebSurfaceTest extends TestCase
             false,
             new BasePath('/community'),
             new DateTimeZone('Europe/Istanbul'),
+            new DateTimeImmutable('2026-10-04T10:00:00+00:00'),
+            ['post_count'=>1,'thread_count'=>0,'follower_count'=>0],
+            null,
+            null,
+            null,
+            false,
         );
 
         self::assertStringContainsString('href="/community/members/ci-admin/content/threads"', $html);
