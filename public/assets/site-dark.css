@@ -1,0 +1,153 @@
+/* Optional dark appearance. Brand greens and the existing dark hero surfaces stay intact. */
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]){
+  --fx-ink:#e6eee8;
+  --fx-muted:#a4b3a8;
+  --fx-line:#304238;
+  --fx-paper:#15221a;
+  --fx-canvas:#0d1711;
+  --fx-wash:#1b2a20;
+  --fx-green:#45bd7d;
+  --fx-green-deep:#10251b;
+  --fx-green-soft:#20382a;
+  --forwext-semantic-page-background:#0d1711;
+  --forwext-semantic-surface-primary:#15221a;
+  --forwext-semantic-surface-secondary:#1b2a20;
+  --forwext-semantic-text-primary:#e6eee8;
+  --forwext-semantic-text-muted:#a4b3a8;
+  --forwext-semantic-border-default:#304238;
+  --forwext-semantic-accent-primary:#45bd7d;
+  --bg:#0d1711;
+  --panel:#15221a;
+  --panel2:#1b2a20;
+  --line:#304238;
+  --text:#e6eee8;
+  --muted:#a4b3a8;
+  --accent:#45bd7d;
+  color-scheme:dark;
+  background:var(--fx-canvas);
+  color:var(--fx-ink);
+}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .card,.surface-panel,.surface-head,.profile-card,.forum-category,.forum-thread-list,
+  .forum-thread-row,.thread-post,.forum-side-card,.forum-side-panel,.discovery-panel,
+  .group-card,.portfolio-card,.marketplace-card,.server-card,.forum-compose-side-card,
+  .thread-discovery-side-card,.member-directory-card,.marketplace-results .market-card,
+  .community-group-page .group-card,.forum-node-list,.forum-node,.server-directory-card,
+  .minecraft-server-detail-hero,.profile-reference-shell,.account-settings-group,
+  .account-home-shortcuts a,.profile-settings-form,.profile-media-settings,
+  .notification-card,.conversation-card,.leaderboard-card,.member-ranking-card,
+  .giveaway-card,.faq-card,.bug-report-card,[class$="-side-card"],[class$="-panel"]
+){
+  border-color:var(--fx-line);
+  background-color:var(--fx-paper);
+  color:var(--fx-ink);
+  box-shadow:0 5px 20px rgba(0,0,0,.16);
+}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .top,.top-main,.top-sub,.utility-language-menu,.nav-account-popover,
+  .nav-search-popover,.nav-tool-popover,.nav-primary-popover,.nav-mobile-panel,
+  .nav-dropdown,.dropdown-menu,.popover,.modal-content,.dialog-content
+){
+  border-color:var(--fx-line);
+  background-color:var(--fx-paper);
+  color:var(--fx-ink);
+}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .top-main,.top-sub,.nav-primary>a,.nav-primary-menu>summary,
+  .nav-account-menu>summary,.nav-icon-link,.nav-toggle,.nav-auth-link
+){color:var(--fx-ink)}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .nav-primary>a:hover,.nav-primary>a[aria-current="page"],
+  .nav-primary-menu[open]>summary,.nav-primary-popover a:hover,
+  .nav-account-grid a:hover,.nav-tool-actions a:hover
+){background-color:var(--fx-green-soft);color:#c8f3d8}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  input:not([type="checkbox"]):not([type="radio"]),select,textarea,
+  .auth-entry-form input:not([type="checkbox"]),.auth-entry-form select,
+  .auth-entry-form textarea,.nav-search-form input,.marketplace-quick-search input,
+  .member-directory-filter input,.member-directory-filter select,
+  .forum-compose-form .thread-create-category select
+){
+  border-color:var(--fx-line);
+  background-color:#101b14;
+  color:var(--fx-ink);
+  color-scheme:dark;
+}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  input,textarea,select,button,a
+):focus-visible{outline-color:#75dca0}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .forum-compose-form,.account-center-nav,.portfolio-index-panel,
+  .marketplace-results,.minecraft-server-directory,.marketplace-category-strip,
+  .server-directory-controls,.server-directory-side-card,.server-directory-submit,
+  .market-detail-tabs,.marketplace-empty,.thread-discovery-stats>div,
+  .thread-discovery-rank,.member-directory-status,.account-dashboard-profile-link,
+  .account-home-hero,.account-home-shortcuts a,.account-dashboard-nav-link:hover
+){border-color:var(--fx-line);background-color:var(--fx-wash);color:var(--fx-ink)}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  h1,h2,h3,h4,h5,h6,p,label,legend,dt,dd,figcaption,.muted,.text-muted,
+  .meta,.subtle,.nav-tool-label,.nav-popover-title span,.nav-account-grid a,
+  .forum-category-description,.forum-thread-meta,.profile-meta
+):not(.forum-home-hero *){color:var(--fx-ink)}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .muted,.text-muted,.meta,.subtle,.nav-popover-title span,
+  .forum-category-description,.forum-thread-meta,.profile-meta
+):not(.forum-home-hero *){color:var(--fx-muted)}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) hr,
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .forum-category-head,.surface-head,.forum-side-card>header,
+  .forum-thread-row,.thread-post,.account-settings-group,.nav-popover-cta
+){border-color:var(--fx-line)}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .fx-btn:not(.fx-btn--primary),.nav-auth-link:not(.nav-auth-link--primary),
+  .nav-account-profile-link,.nav-tool-actions a,.nav-popover-cta
+){border-color:var(--fx-line);background-color:var(--fx-wash);color:var(--fx-ink)}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) a{color:inherit}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
+  .forum-home-hero,.community-utility,.site-footer,.footer-bottom,
+  .forum-home-hero *, .community-utility *, .site-footer *, .footer-bottom *
+){color:inherit}
+
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .nav-icon-link--theme{
+  width:38px;
+  min-width:38px;
+  min-height:38px;
+  padding:0;
+  border:1px solid var(--fx-line);
+  border-radius:9px;
+  background:var(--fx-wash);
+  color:var(--fx-ink);
+  cursor:pointer;
+}
+
+body:not([data-forwext-surface="admin"]) .nav-icon-link--theme{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:38px;
+  min-width:38px;
+  min-height:38px;
+  padding:0;
+  border:1px solid var(--fx-line);
+  border-radius:9px;
+  background:var(--fx-wash);
+  color:var(--fx-ink);
+  cursor:pointer;
+  font:inherit;
+}
+
+body:not([data-forwext-surface="admin"]) .nav-theme-icon{font-size:20px;line-height:1}
+body:not([data-forwext-surface="admin"]) .nav-icon-link--theme:hover{border-color:#75dca0;background:var(--fx-green-soft)}
+@media(prefers-reduced-motion:no-preference){html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]){transition:background-color .18s ease,color .18s ease}}

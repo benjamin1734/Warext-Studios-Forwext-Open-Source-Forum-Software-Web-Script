@@ -2,6 +2,12 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.905 — Koyu görünüm
+
+- Açık görünüm varsayılan kalır; ziyaretçi ve üyeler üst gezinmedeki düğmeyle koyu görünüme geçebilir.
+- Tercih birinci taraf çereziyle saklanır ve sayfalar arasında korunur.
+- Koyu görünüm açık yüzeyleri, metinleri ve form kontrollerini koyu palete geçirirken Forwext yeşil kimliğini ve mevcut koyu hero alanlarını korur.
+
 ## 1.0.904 — Üst şerit ve yetkili bağlantıları
 
 - Geniş masaüstü ekranlarında üst şeride yeterli genişlik verildi; yetkili bağlantılarının tek başına alt satıra düşmesi engellendi.
