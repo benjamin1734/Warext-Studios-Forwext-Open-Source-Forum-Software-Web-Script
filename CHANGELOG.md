@@ -2,6 +2,11 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.906 — Koyu görünüm renk uyumu
+
+- Koyu görünüm, açık yüzeyleri siyaha yakın nötr tonlara çevirir.
+- Mevcut Forwext yeşil vurguları ve genel tasarım dili korunur.
+
 ## 1.0.905 — Koyu görünüm
 
 - Açık görünüm varsayılan kalır; ziyaretçi ve üyeler üst gezinmedeki düğmeyle koyu görünüme geçebilir.

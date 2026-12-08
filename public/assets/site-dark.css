@@ -1,28 +1,25 @@
 /* Optional dark appearance. Brand greens and the existing dark hero surfaces stay intact. */
 html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]){
-  --fx-ink:#e6eee8;
-  --fx-muted:#a4b3a8;
-  --fx-line:#304238;
-  --fx-paper:#15221a;
-  --fx-canvas:#0d1711;
-  --fx-wash:#1b2a20;
-  --fx-green:#45bd7d;
-  --fx-green-deep:#10251b;
-  --fx-green-soft:#20382a;
-  --forwext-semantic-page-background:#0d1711;
-  --forwext-semantic-surface-primary:#15221a;
-  --forwext-semantic-surface-secondary:#1b2a20;
-  --forwext-semantic-text-primary:#e6eee8;
-  --forwext-semantic-text-muted:#a4b3a8;
-  --forwext-semantic-border-default:#304238;
-  --forwext-semantic-accent-primary:#45bd7d;
-  --bg:#0d1711;
-  --panel:#15221a;
-  --panel2:#1b2a20;
-  --line:#304238;
-  --text:#e6eee8;
-  --muted:#a4b3a8;
-  --accent:#45bd7d;
+  /* Keep the existing Forwext palette; dark mode only replaces light surfaces. */
+  --fx-ink:#e7eae8;
+  --fx-muted:#a7ada9;
+  --fx-line:#303633;
+  --fx-paper:#111312;
+  --fx-canvas:#080a09;
+  --fx-wash:#181b19;
+  --fx-green-soft:#202622;
+  --forwext-semantic-page-background:#080a09;
+  --forwext-semantic-surface-primary:#111312;
+  --forwext-semantic-surface-secondary:#181b19;
+  --forwext-semantic-text-primary:#e7eae8;
+  --forwext-semantic-text-muted:#a7ada9;
+  --forwext-semantic-border-default:#303633;
+  --bg:#080a09;
+  --panel:#111312;
+  --panel2:#181b19;
+  --line:#303633;
+  --text:#e7eae8;
+  --muted:#a7ada9;
   color-scheme:dark;
   background:var(--fx-canvas);
   color:var(--fx-ink);
@@ -74,7 +71,7 @@ html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(
   .forum-compose-form .thread-create-category select
 ){
   border-color:var(--fx-line);
-  background-color:#101b14;
+  background-color:#0c0e0d;
   color:var(--fx-ink);
   color-scheme:dark;
 }
