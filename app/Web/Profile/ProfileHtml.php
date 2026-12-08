@@ -53,6 +53,7 @@ final class ProfileHtml
         $title = SiteLanguage::title($title, $language);
         $safeTitle = self::escape($title);
         $home = self::escape($basePath->prepend('/'));
+        $usesDefaultNavigation = $navigation === null;
         $navigation ??= NavigationRuntime::registry();
         $visibleItems = $navigation->visible($authenticated);
         $visibleNavigation = [];
@@ -110,7 +111,7 @@ final class ProfileHtml
                 $moreNav .= $navItem($item->key, $item->label, $item->path);
             }
         }
-        if (!isset($visibleNavigation['members.leaderboard'])) {
+        if ($usesDefaultNavigation && !isset($visibleNavigation['members.leaderboard'])) {
             $moreNav .= $navItem('members.leaderboard', 'Üye sıralamaları', '/members/leaderboard');
         }
         if ($moreNav !== '') {

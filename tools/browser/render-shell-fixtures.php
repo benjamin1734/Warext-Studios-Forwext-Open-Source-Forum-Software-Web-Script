@@ -323,6 +323,7 @@ foreach ($fixtures as $name => $html) {
                 || str_ends_with($path, '/assets/admin-navigation.js')
                 || str_ends_with($path, '/assets/admin-form-safety.js')
                 || str_ends_with($path, '/assets/forum-categories.js')
+                || str_ends_with($path, '/assets/page-loader.js')
                 ? $match[0]
                 : '';
         },

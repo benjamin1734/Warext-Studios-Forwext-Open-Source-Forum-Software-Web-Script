@@ -2,6 +2,13 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.903 — Hesap ve gezinme düzeltmeleri
+
+- Hesap merkezinden kullanıcı kendi bildirimlerine, raporlarına, uyarılarına ve hata bildirimlerine doğrudan ulaşabilir.
+- Profil adresi, profil etkinliği, mesajlar, kaydedilenler, davetler, üyelik yükseltmeleri ve yazım sözlüğü hesap merkezinde tek yerde toplandı.
+- Özel gezinme yapılandırması kullanıldığında varsayılan üye sıralaması bağlantısı zorla eklenmez; varsayılan genel gezinmede sıralama erişimi korunur.
+- Mobil tarayıcı fixture'ı ortak sayfa yükleyici betiğini de çalıştırır; yüklenme durumu testi uygulamanın gerçek davranışını izler.
+
 ## 1.0.902
 
 - Tarayıcı regresyon akışı, yenileme sonrası sayfa yükleyicisinin kapanmasını bekleyerek kategori etkileşimini kararlı biçimde doğrular.
