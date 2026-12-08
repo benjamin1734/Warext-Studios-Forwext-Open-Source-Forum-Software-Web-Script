@@ -2,6 +2,11 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.904 — Üst şerit ve yetkili bağlantıları
+
+- Geniş masaüstü ekranlarında üst şeride yeterli genişlik verildi; yetkili bağlantılarının tek başına alt satıra düşmesi engellendi.
+- Orta ekranlarda bağlantılar tutarlı bir ikinci satıra geçer; küçük ekranlardaki mevcut sarılma davranışı korunur.
+
 ## 1.0.903 — Hesap ve gezinme düzeltmeleri
 
 - Hesap merkezinden kullanıcı kendi bildirimlerine, raporlarına, uyarılarına ve hata bildirimlerine doğrudan ulaşabilir.
