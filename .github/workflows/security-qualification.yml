@@ -110,7 +110,12 @@ jobs:
 
       - name: Resolve JavaScript dependency graph
         working-directory: ${{ github.workspace }}
-        run: npm ci --ignore-scripts --no-audit --no-fund --package-lock=true
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test -s package-lock.json
+          npm ci --prefix "$GITHUB_WORKSPACE" --ignore-scripts --no-audit --no-fund --package-lock=true
 
       - name: Production JavaScript advisory scan
         run: npm audit --omit=dev --audit-level=high

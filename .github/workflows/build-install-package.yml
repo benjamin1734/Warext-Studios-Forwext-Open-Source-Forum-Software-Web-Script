@@ -204,7 +204,12 @@ jobs:
 
       - name: Install TypeScript tooling
         working-directory: ${{ github.workspace }}
-        run: npm ci --ignore-scripts --no-audit --no-fund --package-lock=true
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          test -s package-lock.json
+          npm ci --prefix "$GITHUB_WORKSPACE" --ignore-scripts --no-audit --no-fund --package-lock=true
 
       - name: Verify generated TypeScript SDK contract
         run: npm run sdk:generate:check
