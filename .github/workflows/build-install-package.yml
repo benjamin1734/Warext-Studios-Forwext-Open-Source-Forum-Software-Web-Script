@@ -202,9 +202,6 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Pin npm lockfile tooling
-        run: npm install --global npm@10.8.2
-
       - name: Install TypeScript tooling
         working-directory: ${{ github.workspace }}
         shell: bash
@@ -212,7 +209,7 @@ jobs:
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
           test -s package-lock.json
-          npm ci --prefix "$GITHUB_WORKSPACE" --ignore-scripts --no-audit --no-fund
+          npx --yes npm@10.8.2 ci --prefix "$GITHUB_WORKSPACE" --ignore-scripts --no-audit --no-fund
 
       - name: Verify generated TypeScript SDK contract
         run: npm run sdk:generate:check
