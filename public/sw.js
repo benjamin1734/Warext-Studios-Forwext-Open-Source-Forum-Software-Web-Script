@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const VERSION = 'forwext-1.0.921';
+  const VERSION = 'forwext-1.0.922';
   const isEnglish = /^en(?:-|$)/i.test(self.navigator.language || '');
   const offlineTitle = isEnglish ? 'Offline · Forwext' : 'Çevrimdışı · Forwext';
   const offlineHeading = isEnglish ? 'No connection / Offline' : 'Bağlantı yok / Çevrimdışı';
@@ -41,9 +41,7 @@
   const asset = (path) => `${basePath}${path}`;
 
   const PRECACHE_ASSETS = [
-    asset('/assets/site-base.css'),
-    asset('/assets/site-components.css'),
-    asset('/assets/site-pages.css'),
+    asset('/assets/site-core.css'),
     asset('/assets/page-loader.css'),
     asset('/assets/forwext-icon.svg'),
     asset('/assets/forwext-brand.svg'),

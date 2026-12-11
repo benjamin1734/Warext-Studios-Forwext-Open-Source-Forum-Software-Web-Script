@@ -439,13 +439,8 @@ final class ProfileHtml
                 . (json_encode(SiteLanguage::browserCatalog($language), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?: '{}')
                 . '</script><script src="' . $languageScript . '" defer></script>'
             : '';
-        $siteBaseStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-base.css'));
-        $siteComponentsStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-components.css'));
-        $sitePagesStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-pages.css'));
-        $siteThemeStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-modern.css'));
-        $siteDarkStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-dark.css'));
+        $siteCoreStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-core.css'));
         $siteThemeScript = self::escape(AssetUrl::versioned($basePath, 'assets/site-theme.js'));
-        $pageLoaderStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/page-loader.css'));
         $pageLoaderScript = self::escape(AssetUrl::versioned($basePath, 'assets/page-loader.js'));
         $pwaScript = self::escape(AssetUrl::versioned($basePath, 'assets/pwa-register.js'));
         $siteBackgroundStylesheet = self::escape($basePath->prepend('/site-background.css'));
@@ -590,12 +585,7 @@ final class ProfileHtml
             . '<meta name="forwext-presence-endpoint" content="' . $presenceEndpoint . '">'
             . '<title>' . $safeTitle . ' · Forwext</title><style>' . self::appearanceCss($basePath)
             . '</style>'
-            . '<link rel="stylesheet" href="' . $siteBaseStylesheet . '">'
-            . '<link rel="stylesheet" href="' . $siteComponentsStylesheet . '">'
-            . '<link rel="stylesheet" href="' . $sitePagesStylesheet . '">'
-            . '<link rel="stylesheet" href="' . $siteThemeStylesheet . '">'
-            . '<link rel="stylesheet" href="' . $siteDarkStylesheet . '">'
-            . '<link rel="stylesheet" href="' . $pageLoaderStylesheet . '">'
+            . '<link rel="stylesheet" href="' . $siteCoreStylesheet . '">'
             . '<link rel="stylesheet" href="' . $siteBackgroundStylesheet . '">'
             . $headAssets
             . '<noscript><style>.fx-page-loader{display:none!important}html.fx-loader-active,html.fx-loader-active body{overflow:auto!important}</style></noscript>'

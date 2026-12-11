@@ -173,6 +173,9 @@ jobs:
       - name: Enforce strict types
         run: php tools/quality/check-strict-types.php
 
+      - name: Verify generated shared stylesheet bundle
+        run: php tools/build-site-core-css.php --check
+
       - name: Lint PHP sources
         shell: bash
         run: |
@@ -602,6 +605,7 @@ jobs:
                   package_path("public/assets/site-base.css"),
                   package_path("public/assets/site-components.css"),
                   package_path("public/assets/site-pages.css"),
+                  package_path("public/assets/site-core.css"),
                   package_path("public/assets/admin.css"),
                   package_path("public/assets/mobile-nav.js"),
                   package_path("core/.htaccess"),

@@ -1,22 +1,20 @@
-# Forwext 1.0.921
+# Forwext 1.0.922
 
 ## Düzeltmeler
-- UPDATE manifesti, uygulama güncelleyicisinin beklediği UTF-8 bayt sırasını kullanır. `VERSION` gibi büyük harfli kök dosyaları doğru konumda sıralanır.
-- Karışık harf durumlu manifest sırası için regresyon testi eklendi.
-- Service worker önbelleği bu sürümde yenilenir; eski Forwext önbellekleri temizlenir.
-- Çevrimdışı ekran sistem koyu temasını izler ve Türkçe/İngilizce dil desteği sunar.
-- UPDATE paketi 1.0.920 sürümünden yükseltir.
+- Ortak site stilleri tek `site-core.css` dosyasında birleştirildi. Ana kabuktaki altı statik CSS isteği bire iner; site arka planı ve sayfaya özel stiller ayrı kalır.
+- Service worker yeni stil paketini çevrimdışı önbelleğe alır ve önbellek sürümü yenilenir.
+- Paket içi değişiklik geçmişinde 1.0.919, 1.0.920 ve 1.0.921 ara sürümleri de bulunur.
+- UPDATE paketi 1.0.921 kurulumlarını yükseltir.
 
 ## Fixes
-- Update manifests now use the UTF-8 byte ordering required by the application updater. Uppercase root files such as `VERSION` are ordered correctly.
-- Added a regression test for mixed-case manifest paths.
-- The service worker cache is versioned for this release and older Forwext caches are removed.
-- The offline fallback follows the system dark theme and supports Turkish and English.
-- The UPDATE package upgrades from version 1.0.920.
+- Combined the shared site styles into one `site-core.css` request. The six static stylesheet requests in the shared shell become one; the background and page-specific styles remain separate.
+- The service worker precaches the combined stylesheet and uses a new cache version.
+- Added the 1.0.919, 1.0.920 and 1.0.921 history sections to the in-package release notes.
+- The UPDATE package upgrades from version 1.0.921.
 
 ---
 
-# Forwext 1.0.918
+# Forwext 1.0.921
 
 ## Düzeltmeler
 - Tema düğmesi artık Sistem, Açık ve Koyu modları arasında geçiş yapar. Sistem modu işletim sistemi tercihine anında uyar.
@@ -25,7 +23,7 @@
 - Sıralama ve genel istek hata kayıtlarına SQLSTATE ve sürücü kodu eklendi; hassas SQL/metin günlüklenmez.
 - Portföy test deposu yeni arayüz metotlarını uygular ve eski paket uyumluluğu testi mevcut paketleme iş akışına göre düzeltildi.
 - Güvenlik ve paket iş akışlarında JavaScript bağımlılıkları kilit dosyasından tekrarlanabilir biçimde kurulur.
-- Yönetim panelinde değişiklik yoktur. UPDATE paketi 1.0.917 kurulumlarından yükseltir.
+- Yönetim panelinde değişiklik yoktur. UPDATE paketi 1.0.920 kurulumlarından yükseltir.
 
 ## Fixes
 - Added System, Light and Dark theme cycling. System mode follows the operating system preference and updates live.
@@ -34,7 +32,53 @@
 - Added safe SQLSTATE and database driver codes to ranking and request error logs without logging SQL or personal data.
 - Updated the portfolio in-memory test repository and the legacy package compatibility contract.
 - Made JavaScript dependency installation deterministic in security and release workflows by using the lockfile.
-- No administration-panel changes. The UPDATE package upgrades from version 1.0.917.
+- No administration-panel changes. The UPDATE package upgrades from version 1.0.920.
+
+---
+
+# Forwext 1.0.920
+
+## Düzeltmeler
+- Üye puanı sıralaması artık sorguda bulunmayan `metrics.points` alanını kullanmaz.
+- Eski şemalardaki hesap yaşı yedeği doğru sıralama alanıyla çalışır.
+
+## Fixes
+- Member point ranking no longer sorts by the nonexistent `metrics.points` field.
+- The legacy account-age fallback uses the computed ranking value.
+
+---
+
+# Forwext 1.0.919
+
+## Düzeltmeler
+- Bakım modu, zorunlu MFA kaydı için `/mfa/enroll` rotasına izin verir.
+- Erişim engeli sayfasındaki hesap bağlantısı kurulum alt yolunu ve seçili dili izler.
+- FULL kurulum paketi doğrudan ZIP köküne açılır.
+
+## Fixes
+- Maintenance mode allows the mandatory MFA enrollment route.
+- Forbidden-page account links follow the installation base path and selected language.
+- The FULL installation archive uses a flat root.
+
+---
+
+# Forwext 1.0.918
+
+## Düzeltmeler
+- Hesap alanlarında açık, koyu ve sistem teması tutarlı hale getirildi; hata bildirimi penceresi de tema tercihini izler.
+- Hata bildirimi ekleri dosya başına 2 MiB ve en fazla beş dosyayla sınırlandırıldı.
+- Kişisel veri dışa aktarımında başka üyelerin ve moderasyon kayıtlarının dahil edilmesi engellendi.
+- Resmî Next.js ön yüzü ve bağımlılık kilidi güncellendi.
+- FULL ve 1.0.917 sürümünden UPDATE paketleri yayımlandı.
+
+## Fixes
+- Light, dark and system theme styling was aligned across account surfaces and the bug report dialog.
+- Bug report attachments were limited to 2 MiB per file and five files per report.
+- Personal data exports were hardened against including unrelated users and moderation records.
+- Updated the official Next.js frontend workspace and dependency lock.
+- Published FULL and UPDATE packages from version 1.0.917.
+
+---
 
 # Forwext 1.0.917
 

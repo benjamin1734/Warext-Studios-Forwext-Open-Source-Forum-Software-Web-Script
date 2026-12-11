@@ -2,6 +2,12 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.922 — Fewer blocking stylesheet requests
+
+- Combined the shared site styles into one deterministic `site-core.css` bundle; the theme bootstrap remains synchronous to prevent a theme flash.
+- The service worker precaches the combined stylesheet and uses the 1.0.922 cache key.
+- The in-package release notes include consecutive 1.0.919–1.0.922 headings.
+
 ## 1.0.921 — Güncelleme manifesti sıralaması ve PWA önbelleği
 
 - UPDATE manifestindeki dosya yolları PHP `SORT_STRING` ile aynı UTF-8 bayt sırasına göre üretilir; büyük harfli `VERSION` artık küçük harfli yolların önünde yer alır.
