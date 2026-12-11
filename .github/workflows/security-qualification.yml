@@ -114,8 +114,12 @@ jobs:
         run: |
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
+          printf 'Workspace: %s\n' "$PWD"
+          ls -l package.json package-lock.json
+          node -e 'const fs=require("node:fs");const lock=JSON.parse(fs.readFileSync("package-lock.json","utf8"));console.log(`Lockfile version: ${lock.lockfileVersion}; root package: ${lock.packages?.[""]?.name ?? "missing"}`)'
+          npm config get package-lock
           test -s package-lock.json
-          npm ci --ignore-scripts --no-audit --no-fund
+          npm_config_package_lock=true npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Production JavaScript advisory scan
         run: npm audit --omit=dev --audit-level=high
