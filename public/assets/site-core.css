@@ -593,6 +593,25 @@ html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) :is(.ma
   background-color:var(--fx-wash)!important;color:var(--fx-ink)!important;
 }
 
+/* The marketplace trust cards carry a light-theme gradient shorthand. Replace
+   the whole background in dark mode so the image layer cannot stay white. */
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .marketplace-page .marketplace-trust-row>span{
+  background:var(--fx-wash)!important;
+  border-color:var(--fx-line)!important;
+  color:var(--fx-ink)!important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .marketplace-page .marketplace-trust-row>span :is(strong,small){
+  color:var(--fx-ink)!important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .marketplace-page .marketplace-trust-row>span small{
+  color:var(--fx-muted)!important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .marketplace-page .marketplace-trust-row>span i{
+  border-color:var(--fx-line)!important;
+  background:var(--fx-green-soft)!important;
+  color:#8fe1b1!important;
+}
+
 .marketplace-payout-page .marketplace-payout-form{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:14px;
   margin-top:18px;

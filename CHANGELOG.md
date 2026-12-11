@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.923 — Marketplace koyu tema kontrastı
+
+- Marketplace güven kartlarındaki açık tema gradyanı koyu temada tamamen kaldırıldı; kart, başlık, açıklama ve simge renkleri koyu yüzeye göre ayarlandı.
+- Service worker önbellek anahtarı 1.0.923 sürümüne yükseltildi.
+
 All notable Forwext development changes are recorded here.
 
 ## 1.0.922 — Fewer blocking stylesheet requests

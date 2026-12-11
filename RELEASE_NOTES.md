@@ -1,3 +1,17 @@
+# Forwext 1.0.923
+
+## Düzeltmeler
+- Marketplace güven kartlarının koyu temada beyaz kalmasına neden olan açık tema gradyanı kaldırıldı. Kart yüzeyi, başlık, açıklama ve ikon kontrastı koyu tema değişkenlerine bağlandı.
+- Service worker önbelleği 1.0.923 sürümünde yenilendi.
+- UPDATE paketi 1.0.922 kurulumlarını yükseltir.
+
+## Fixes
+- Removed the light-theme gradient that kept Marketplace trust cards white in dark mode. Card surfaces, headings, descriptions and icons now use dark-theme colors.
+- Updated the service worker cache key for 1.0.923.
+- The UPDATE package upgrades installations from 1.0.922.
+
+---
+
 # Forwext 1.0.922
 
 ## Düzeltmeler
