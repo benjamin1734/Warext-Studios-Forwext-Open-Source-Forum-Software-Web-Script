@@ -109,7 +109,7 @@ jobs:
           node-version: '22'
 
       - name: Resolve JavaScript dependency graph
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund --package-lock=true --prefix "$GITHUB_WORKSPACE"
 
       - name: Production JavaScript advisory scan
         run: npm audit --omit=dev --audit-level=high

@@ -51,6 +51,15 @@ try {
       failedRequests.push(`${request.method()} ${request.url()} :: ${errorText}`);
     });
 
+    await page.route("**/public/site-background.css", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "text/css",
+        headers: { "Cache-Control": "no-store" },
+        body: "/* Fixture-only site background stylesheet. */",
+      });
+    });
+
     if (testCase.admin) {
       // Fixture browser tests have no authenticated PHP service. Stub only
       // their read-only navigation contract; live-route smoke exercises the

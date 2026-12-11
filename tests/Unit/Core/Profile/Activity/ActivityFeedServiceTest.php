@@ -80,9 +80,20 @@ final class ActivityFeedServiceTest extends TestCase
 final readonly class FeedMemoryRepository implements ActivityFeedRepository
 {
     /** @param list<ActivityFeedEntry> $entries */ public function __construct(private array $entries) {}
-    public function candidates(int $limit = 100, int $offset = 0, ?array $types = null): array
+    public function candidates(
+        int $limit = 100,
+        int $offset = 0,
+        ?array $types = null,
+        ?DateTimeImmutable $since = null,
+    ): array
     {
         $entries = $this->entries;
+        if ($since !== null) {
+            $entries = array_values(array_filter(
+                $entries,
+                static fn (ActivityFeedEntry $entry): bool => $entry->occurredAt >= $since,
+            ));
+        }
         if ($types !== null) {
             $allowed = [];
             foreach ($types as $type) {
