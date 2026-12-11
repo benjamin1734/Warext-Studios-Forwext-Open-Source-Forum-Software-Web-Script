@@ -64,12 +64,18 @@ try {
       // The fixture has no installed database. Keep the authenticated navbar's
       // identity lookup inside the browser fixture instead of falling through
       // to the public installer redirect.
-      await page.route("**/public/account/identity", async (route) => {
+      await page.route("**/public/account/**", async (route) => {
+        const requestUrl = new URL(route.request().url());
+        const body = requestUrl.pathname.endsWith("/identity")
+          ? { username: "forwext-member" }
+          : requestUrl.pathname.endsWith("/wallet/summary")
+            ? { balances: [] }
+            : {};
         await route.fulfill({
           status: 200,
           contentType: "application/json",
           headers: { "Cache-Control": "no-store" },
-          body: JSON.stringify({ username: "forwext-member" }),
+          body: JSON.stringify(body),
         });
       });
     }
