@@ -1,3 +1,21 @@
+# Forwext 1.0.921
+
+## Düzeltmeler
+- UPDATE manifesti, uygulama güncelleyicisinin beklediği UTF-8 bayt sırasını kullanır. `VERSION` gibi büyük harfli kök dosyaları doğru konumda sıralanır.
+- Karışık harf durumlu manifest sırası için regresyon testi eklendi.
+- Service worker önbelleği bu sürümde yenilenir; eski Forwext önbellekleri temizlenir.
+- Çevrimdışı ekran sistem koyu temasını izler ve Türkçe/İngilizce dil desteği sunar.
+- UPDATE paketi 1.0.920 sürümünden yükseltir.
+
+## Fixes
+- Update manifests now use the UTF-8 byte ordering required by the application updater. Uppercase root files such as `VERSION` are ordered correctly.
+- Added a regression test for mixed-case manifest paths.
+- The service worker cache is versioned for this release and older Forwext caches are removed.
+- The offline fallback follows the system dark theme and supports Turkish and English.
+- The UPDATE package upgrades from version 1.0.920.
+
+---
+
 # Forwext 1.0.918
 
 ## Düzeltmeler

@@ -41,6 +41,20 @@ final class UpdateManifestTest extends TestCase
         UpdateManifest::fromJson(json_encode($payload, JSON_THROW_ON_ERROR));
     }
 
+    public function testMixedCasePathsUseOrdinalByteOrdering(): void
+    {
+        $payload = $this->manifest();
+        $payload['replace'] = ['VERSION', 'core/Profile/MemberRankingReader.php'];
+        $payload['checksum']['core/Profile/MemberRankingReader.php'] = hash('sha256', 'ranking');
+
+        $manifest = UpdateManifest::fromJson(json_encode($payload, JSON_THROW_ON_ERROR));
+        self::assertSame(['VERSION', 'core/Profile/MemberRankingReader.php'], $manifest->replace);
+
+        $payload['replace'] = ['core/Profile/MemberRankingReader.php', 'VERSION'];
+        $this->expectException(UpdateException::class);
+        UpdateManifest::fromJson(json_encode($payload, JSON_THROW_ON_ERROR));
+    }
+
     /** @return array<string,mixed> */
     private function manifest(): array
     {

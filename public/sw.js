@@ -1,15 +1,22 @@
 (() => {
   'use strict';
 
-  const VERSION = 'forwext-1.0.889';
+  const VERSION = 'forwext-1.0.921';
+  const isEnglish = /^en(?:-|$)/i.test(self.navigator.language || '');
+  const offlineTitle = isEnglish ? 'Offline · Forwext' : 'Çevrimdışı · Forwext';
+  const offlineHeading = isEnglish ? 'No connection / Offline' : 'Bağlantı yok / Çevrimdışı';
+  const offlineMessage = isEnglish
+    ? 'A network connection could not be established. Check your internet connection and try again.'
+    : 'Şu anda ağ bağlantısı kurulamadı. İnternet bağlantınızı kontrol edip sayfayı yeniden deneyin.';
+  const retryLabel = isEnglish ? 'Try again' : 'Tekrar dene';
   const STATIC_CACHE = `${VERSION}-static`;
   const OFFLINE_FALLBACK = `<!doctype html>
-<html lang="tr">
+<html lang="${isEnglish ? 'en' : 'tr'}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#10251a">
-  <title>Çevrimdışı · Forwext</title>
+  <title>${offlineTitle}</title>
   <style>
     *{box-sizing:border-box}
     body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f7f4;color:#21342a;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -17,13 +24,14 @@
     h1{margin:0 0 8px;font-size:22px;color:#10251a}
     p{margin:0 0 16px;color:#53665a}
     a{display:inline-flex;align-items:center;padding:9px 14px;border-radius:9px;background:#168b55;color:#fff;text-decoration:none;font-weight:700}
+    @media(prefers-color-scheme:dark){body{background:#0b120e;color:#e8f0eb}main{background:#111a15;border-color:#293a30;box-shadow:0 22px 65px rgba(0,0,0,.32)}h1{color:#e8f0eb}p{color:#b1c0b6}}
   </style>
 </head>
 <body>
   <main role="status">
-    <h1>Bağlantı yok / Offline</h1>
-    <p>Şu anda ağ bağlantısı kurulamadı. İnternet bağlantınızı kontrol edip sayfayı yeniden deneyin.</p>
-    <a href="">Tekrar dene</a>
+    <h1>${offlineHeading}</h1>
+    <p>${offlineMessage}</p>
+    <a href="">${retryLabel}</a>
   </main>
 </body>
 </html>`;

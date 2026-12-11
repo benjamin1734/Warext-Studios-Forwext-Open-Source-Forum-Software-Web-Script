@@ -2,6 +2,14 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.921 — Güncelleme manifesti sıralaması ve PWA önbelleği
+
+- UPDATE manifestindeki dosya yolları PHP `SORT_STRING` ile aynı UTF-8 bayt sırasına göre üretilir; büyük harfli `VERSION` artık küçük harfli yolların önünde yer alır.
+- Manifest ayrıştırıcısı için karışık büyük/küçük harfli dosya yollarını kapsayan regresyon testi eklendi.
+- Service worker önbellek anahtarı sürümle eşitlendi; eski önbellekler sürüm etkinleşince temizlenir.
+- Çevrimdışı ekran sistem koyu temasına uyar ve tarayıcı diline göre Türkçe/İngilizce metin gösterir.
+- Paket içi yayın notları güncellendi. UPDATE paketi 1.0.920 kurulumlarını yükseltir.
+
 ## 1.0.918 — Sistem teması ve sıralama dayanıklılığı
 
 - Açık/koyu tema düğmesi artık Sistem → Açık → Koyu şeklinde döner; Sistem seçimi işletim sisteminin temasını izler ve değişiklikleri anında uygular.

@@ -42,6 +42,8 @@ final class ReleasePackagingPolicyTest extends TestCase
 
         self::assertStringContainsString('update-manifest.json', $workflow);
         self::assertStringContainsString('sha256', $workflow);
+        self::assertStringContainsString('key=lambda path: path.encode("utf-8")', $workflow);
+        self::assertStringContainsString('UpdateManifestTest', $this->read('tests/Unit/Core/Update/UpdateManifestTest.php'));
     }
 
     public function testLegacyInstallPackageCanOnlyBeReadAsPredecessorCompatibility(): void
