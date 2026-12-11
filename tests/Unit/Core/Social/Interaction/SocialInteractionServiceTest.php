@@ -215,6 +215,7 @@ final class ServiceInteractionRepository implements SocialInteractionRepository
 
     public function removeReaction(EntityId $actorId, EntityId $postId): void {}
     public function reactionSummary(EntityId $postId): ReactionSummary { return new ReactionSummary(0, 0, []); }
+    public function reactionsReceived(EntityId $actorId, int $limit = 50, int $offset = 0): array { return []; }
 
     public function saveBookmark(EntityId $actorId, EntityId $postId, ?string $note): void
     {

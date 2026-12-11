@@ -60,6 +60,20 @@ try {
       });
     });
 
+    if (testCase.fixture === "member") {
+      // The fixture has no installed database. Keep the authenticated navbar's
+      // identity lookup inside the browser fixture instead of falling through
+      // to the public installer redirect.
+      await page.route("**/public/account/identity", async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          headers: { "Cache-Control": "no-store" },
+          body: JSON.stringify({ username: "forwext-member" }),
+        });
+      });
+    }
+
     if (testCase.admin) {
       // Fixture browser tests have no authenticated PHP service. Stub only
       // their read-only navigation contract; live-route smoke exercises the
