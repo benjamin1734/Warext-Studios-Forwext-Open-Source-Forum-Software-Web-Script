@@ -203,7 +203,8 @@ jobs:
           node-version: '22'
 
       - name: Install TypeScript tooling
-        run: npm ci --ignore-scripts --no-audit --no-fund --package-lock=true --prefix "$GITHUB_WORKSPACE"
+        working-directory: ${{ github.workspace }}
+        run: npm ci --ignore-scripts --no-audit --no-fund --package-lock=true
 
       - name: Verify generated TypeScript SDK contract
         run: npm run sdk:generate:check

@@ -135,6 +135,7 @@ final readonly class FeedSocialRepository implements SocialInteractionRepository
     public function setReaction(EntityId $a, EntityId $p, string $k): void {}
     public function removeReaction(EntityId $a, EntityId $p): void {}
     public function reactionSummary(EntityId $p): ReactionSummary { return new ReactionSummary(0, 0, []); }
+    public function reactionsReceived(EntityId $actorId, int $limit = 50, int $offset = 0): array { return []; }
     public function saveBookmark(EntityId $a, EntityId $p, ?string $n): void {}
     public function removeBookmark(EntityId $a, EntityId $p): void {}
     public function bookmarks(EntityId $a, int $l = 50, int $o = 0): array { return []; }
