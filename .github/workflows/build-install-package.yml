@@ -209,7 +209,7 @@ jobs:
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
           test -s package-lock.json
-          npm install --ignore-scripts --no-audit --no-fund
+          npx --yes npm@10.8.2 install --ignore-scripts --no-audit --no-fund
           git diff --exit-code -- package-lock.json
 
       - name: Verify generated TypeScript SDK contract

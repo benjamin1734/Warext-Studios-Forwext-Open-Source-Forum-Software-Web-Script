@@ -34,7 +34,7 @@ final class SecurityQualificationPolicyTest extends TestCase
 
         self::assertStringContainsString("php: ['8.4', '8.5']", $workflow);
         self::assertStringContainsString('composer audit --no-interaction', $workflow);
-        self::assertStringContainsString('npm audit --omit=dev --audit-level=high', $workflow);
+        self::assertStringContainsString('npm@10.8.2 audit --omit=dev --audit-level=high', $workflow);
     }
 
     public function testThreatModelDocumentsAssetsBoundariesAndRequiredThreats(): void
