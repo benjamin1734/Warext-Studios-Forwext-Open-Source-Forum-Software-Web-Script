@@ -175,6 +175,11 @@ final class RecordingModerationSource implements ModerationWorkspaceSource
         return ModerationWorkspaceSection::Approval;
     }
 
+    public function isVisible(): bool
+    {
+        return true;
+    }
+
     public function count(): int
     {
         ++$this->calls;
