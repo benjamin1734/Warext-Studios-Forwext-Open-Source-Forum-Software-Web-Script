@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
-use Forwext\Core\Ui\Breadcrumb\BreadcrumbTrail;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Ui\Navigation\NavigationAudience;
 use Forwext\Core\Ui\Navigation\NavigationItem;
@@ -292,7 +291,7 @@ $fixtures['admin'] = ProfileHtml::page(
     'Tarayıcı Testi · Administration',
     $adminContent,
     $basePath,
-    breadcrumbs: new BreadcrumbTrail([]),
+    breadcrumbs: AdminAssetsHtml::breadcrumbTrail('Dashboard'),
     authenticated: true,
     headAssets: $adminHeadAssets,
 );
