@@ -15,6 +15,8 @@ final class ReleaseWorkflowPolicyTest extends TestCase
 
         self::assertStringContainsString("--exclude 'docs/'",$workflow);
         self::assertStringContainsString("--exclude 'CHANGELOG.md'",$workflow);
+        self::assertStringContainsString('rm -f -- "dist/${ROOT}/CHANGELOG.md"',$workflow);
+        self::assertStringContainsString('package_path("CHANGELOG.md")',$workflow);
         self::assertStringContainsString("--exclude 'README.md'",$workflow);
         self::assertStringContainsString("--exclude 'PROJECT_STATUS.md'",$workflow);
         self::assertStringNotContainsString("--exclude 'LICENSE'",$workflow);
@@ -34,5 +36,17 @@ final class ReleaseWorkflowPolicyTest extends TestCase
             'A normal later commit with the same VERSION must never publish that version.',
             $build
         );
+    }
+
+    public function testServiceWorkerPrecacheUsesBundledStylesheetOnly():void
+    {
+        $root=dirname(__DIR__,4);
+        $worker=(string)file_get_contents($root.'/public/sw.js');
+        $precache=substr($worker,strpos($worker,'const PRECACHE_ASSETS = ['));
+        $precache=substr($precache,0,(int)strpos($precache,'];'));
+
+        self::assertStringContainsString("asset('/assets/site-core.css')",$precache);
+        self::assertStringNotContainsString("asset('/assets/page-loader.css')",$precache);
+        self::assertStringContainsString("const VERSION = 'forwext-1.0.924'",$worker);
     }
 }

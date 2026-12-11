@@ -1,3 +1,19 @@
+# Forwext 1.0.924
+
+## Düzeltmeler
+- FULL paket derlemesi sürüme ait eski staging içeriğini temizler; `CHANGELOG.md` üretim ZIP’lerine alınmaz ve paket doğrulaması bunu şart koşar.
+- UPDATE manifesti, eski paketlerde bulunan `CHANGELOG.md` dosyasını kurulumdan kaldırır.
+- Service worker önbellek anahtarı 1.0.924 sürümüne yükseltilir ve birleşik `site-core.css` içindeki `page-loader.css` dosyasını ayrı bir önbellek isteği olarak tekrar indirmez.
+- Önceki sürümde doğrulanan web-yüzeyi test borcu bu sürümde de açıkça kaydedilmiştir; yönetim paneli kapsamı değiştirilmemiştir.
+
+## Fixes
+- The FULL package build clears stale version staging content; `CHANGELOG.md` is excluded from production ZIPs and the package verifier rejects it.
+- The UPDATE manifest removes `CHANGELOG.md` from installations upgraded from older packages.
+- The service worker cache key advances to 1.0.924 and no longer precaches `page-loader.css` separately because it is already part of `site-core.css`.
+- The existing web-surface test debt is documented; administration-panel scope is unchanged.
+
+---
+
 # Forwext 1.0.923
 
 ## Düzeltmeler

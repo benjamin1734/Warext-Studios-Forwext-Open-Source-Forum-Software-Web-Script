@@ -296,6 +296,7 @@ jobs:
           set -euo pipefail
           VERSION="$(tr -d '\r\n' < VERSION)"
           ROOT="forwext-${VERSION}"
+          rm -rf -- "dist/${ROOT}"
           mkdir -p "dist/${ROOT}"
           rsync -a ./ "dist/${ROOT}/" \
             --exclude '/.htaccess' \
@@ -333,6 +334,9 @@ jobs:
             --exclude 'README.*' \
             --exclude 'CONTRIBUTING.md' \
             --exclude '.dockerignore'
+
+          # Keep release output deterministic even when a reused runner has stale files.
+          rm -f -- "dist/${ROOT}/CHANGELOG.md"
 
           GUARD='Options -Indexes
           <IfModule mod_authz_core.c>
@@ -631,6 +635,7 @@ jobs:
                   package_path("phpstan.addon.neon.dist"),
                   package_path("CONTRIBUTING.md"),
                   package_path(".dockerignore"),
+                  package_path("CHANGELOG.md"),
               }
               leaked = sorted(forbidden & set(files))
               if leaked:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.924 — Dağıtım paketi ve çevrimdışı önbellek düzeltmeleri
+
+- FULL paket hazırlığı artık sürüme ait eski staging dizinini temizler ve `CHANGELOG.md` dosyasını pakete girmeden önce ayrıca kaldırır; ZIP doğrulaması da bu dosyanın bulunmasını engeller.
+- Service worker önbellek anahtarı 1.0.924 sürümüne yükseltilir ve `site-core.css` içinde zaten bulunan `page-loader.css` dosyasını ikinci kez precache etmez.
+- UPDATE paketi, önceki kurulumlarda bulunan fakat FULL paketinde yer almaması gereken `CHANGELOG.md` dosyasını silme listesine alır.
+
 ## 1.0.923 — Marketplace koyu tema kontrastı
 
 - Marketplace güven kartlarındaki açık tema gradyanı koyu temada tamamen kaldırıldı; kart, başlık, açıklama ve simge renkleri koyu yüzeye göre ayarlandı.
