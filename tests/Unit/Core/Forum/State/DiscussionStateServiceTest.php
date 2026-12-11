@@ -176,7 +176,7 @@ final class DiscussionStateSpyRepository implements DiscussionStateRepository
 
     public function __construct() { $this->preferences = new SubscriptionPreferences(); }
     public function draft(EntityId $userId, DraftTargetType $targetType, EntityId $targetId): ?ContentDraft { $this->actor = $userId; return null; }
-    public function saveDraft(EntityId $userId, DraftTargetType $targetType, EntityId $targetId, ?string $titleSource, string $bodySource, int $expectedRevision, DateTimeImmutable $at): ContentDraft { $this->actor = $userId; return new ContentDraft($userId, $targetType, $targetId, $titleSource, $bodySource, $expectedRevision + 1, $at); }
+    public function saveDraft(EntityId $userId, DraftTargetType $targetType, EntityId $targetId, ?string $titleSource, string $bodySource, int $expectedRevision, DateTimeImmutable $at, array $metadata = []): ContentDraft { $this->actor = $userId; return new ContentDraft($userId, $targetType, $targetId, $titleSource, $bodySource, $expectedRevision + 1, $at, $metadata); }
     public function deleteDraft(EntityId $userId, DraftTargetType $targetType, EntityId $targetId): void { $this->actor = $userId; }
     public function markThreadRead(EntityId $userId, EntityId $threadId, int $postPosition, DateTimeImmutable $at): void { $this->actor = $userId; $this->readPosition = $postPosition; }
     public function markForumRead(EntityId $userId, EntityId $forumNodeId, DateTimeImmutable $at): void { $this->actor = $userId; }
