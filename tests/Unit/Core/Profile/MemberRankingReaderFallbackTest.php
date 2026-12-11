@@ -39,6 +39,10 @@ final class MemberRankingReaderFallbackTest extends TestCase
         self::assertStringNotContainsString('forwext_posts', $database->queries[2]);
         self::assertStringNotContainsString('forwext_threads', $database->queries[2]);
         self::assertStringContainsString("COALESCE(`profiles`.`profile_visibility`,'public')='public'", $database->queries[2]);
+        foreach ($database->queries as $query) {
+            self::assertStringContainsString('ORDER BY `points` DESC', $query);
+            self::assertStringNotContainsString('`metrics`.`points`', $query);
+        }
         self::assertSame('Ada', $rows[0]['username']);
         self::assertSame(6000, $rows[0]['points']);
     }

@@ -14,7 +14,7 @@ final readonly class MemberRankingReader
     private const SORTS = [
         'messages' => '`metrics`.`post_count` DESC, `users`.`created_at_utc` ASC',
         'reactions' => '`metrics`.`reaction_score` DESC, `metrics`.`post_count` DESC',
-        'points' => '`metrics`.`points` DESC, `users`.`created_at_utc` ASC',
+        'points' => '`points` DESC, `users`.`created_at_utc` ASC',
         'solutions' => '`metrics`.`solution_count` DESC, `metrics`.`post_count` DESC',
         'listings' => '`metrics`.`listing_count` DESC, `users`.`created_at_utc` ASC',
     ];
