@@ -109,4 +109,4 @@ jobs:
           node-version: '22'
 
       - name: Production JavaScript advisory scan
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --package-lock-only --omit=dev --audit-level=high
