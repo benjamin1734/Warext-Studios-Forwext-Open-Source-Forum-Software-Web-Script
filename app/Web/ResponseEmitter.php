@@ -7,10 +7,16 @@ namespace Forwext\App\Web;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Response;
 use Forwext\Core\Http\Error\ErrorPage;
+use Forwext\Core\Routing\BasePath;
 
 final class ResponseEmitter
 {
-    public function emit(Response $response, HttpMethod $requestMethod): void
+    public function emit(
+        Response $response,
+        HttpMethod $requestMethod,
+        ?BasePath $basePath = null,
+        string $language = 'tr',
+    ): void
     {
         if ($response->status() === 403
             && in_array(strtolower($response->headers()->first('content-type') ?? ''), [
@@ -18,7 +24,12 @@ final class ResponseEmitter
                 'text/plain; charset=utf-8',
             ], true)
             && in_array(trim($response->body()), ['Forbidden', 'Permission denied.'], true)) {
-            $response = Response::html(ErrorPage::forbidden())
+            $basePath ??= new BasePath();
+            $response = Response::html(ErrorPage::forbidden(
+                $basePath->prepend('/'),
+                $basePath->prepend('/account'),
+                $language,
+            ))
                 ->withStatus(403)
                 ->withHeader('Cache-Control', $response->headers()->first('cache-control') ?? 'no-store');
         }

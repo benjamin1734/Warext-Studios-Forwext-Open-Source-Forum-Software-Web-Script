@@ -11,6 +11,7 @@ use Forwext\App\Web\Seo\SeoApplicationFactory;
 use Forwext\App\Web\WebApplicationFactory;
 use Forwext\Core\Http\Error\ErrorPage;
 use Forwext\Core\Http\Middleware\RequestIdMiddleware;
+use Forwext\Core\Http\Middleware\MaintenanceAccessPolicy;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -19,6 +20,7 @@ use Forwext\Core\Install\ApacheHtaccessManager;
 use Forwext\Core\Logging\RuntimeFailureReporter;
 use Forwext\Core\Migration\FileInstalledVersionStore;
 use Forwext\Core\Support\RuntimeRequirements;
+use Forwext\Core\Routing\BasePath;
 
 $root = dirname(__DIR__);
 $autoload = $root . '/vendor/autoload.php';
@@ -113,6 +115,8 @@ if (!is_file($autoload)) {
 require $autoload;
 
 $requestMethod = HttpMethod::Get;
+$basePath = new BasePath();
+$language = SiteLanguage::currentFromGlobals();
 try {
     // Release ZIPs deliberately preserve hosting-managed .htaccess files.
     // Sync both supported document-root layouts once per installed version without replacing cPanel PHP handlers.
@@ -142,6 +146,8 @@ try {
     $requestMethod = $request->method();
 
     $runtimeConfig = (new ConfigLoader())->load($root . '/config/defaults.php', $root . '/config/generated.php');
+    $canonicalPath = parse_url($runtimeConfig->requireString('routing.canonical_url'), PHP_URL_PATH);
+    $basePath = new BasePath(is_string($canonicalPath) ? $canonicalPath : '');
     $maintenanceEnabled = $runtimeConfig->get('app.maintenance', false) === true;
     $maintenanceOverride = getenv('FORWEXT_CONFIG__APP__MAINTENANCE');
     if ($maintenanceOverride !== false) {
@@ -149,14 +155,10 @@ try {
     }
     $requestPath = parse_url($request->uri(), PHP_URL_PATH);
     $requestPath = is_string($requestPath) ? $requestPath : '/';
-    $canonicalPath = parse_url($runtimeConfig->requireString('routing.canonical_url'), PHP_URL_PATH);
-    $routePath = is_string($canonicalPath) && $canonicalPath !== '' && str_starts_with($requestPath, $canonicalPath)
-        ? substr($requestPath, strlen(rtrim($canonicalPath, '/')))
-        : $requestPath;
-    $isAdminRequest = $routePath === '/admin' || str_starts_with($routePath, '/admin/');
-    $isAdminSignIn = in_array($routePath, ['/login', '/logout'], true) || str_starts_with($routePath, '/auth/');
-    if ($maintenanceEnabled && !$isAdminRequest && !$isAdminSignIn) {
-        $english = SiteLanguage::current($request) === 'en';
+    $routePath = $basePath->strip($requestPath) ?? $requestPath;
+    $language = SiteLanguage::current($request);
+    if ($maintenanceEnabled && !MaintenanceAccessPolicy::allows($routePath)) {
+        $english = $language === 'en';
         http_response_code(503);
         header('Content-Type: text/html; charset=UTF-8');
         header('Cache-Control: no-store, max-age=0');
@@ -245,10 +247,10 @@ try {
     }
     $reference = (new RuntimeFailureReporter($runtimeLogPath))->report($exception, $requestUri);
 
-    $response = Response::html(ErrorPage::render($reference), 500)
+    $response = Response::html(ErrorPage::render($reference, $basePath->prepend('/'), $language), 500)
         ->withHeader('X-Content-Type-Options', 'nosniff')
         ->withHeader('X-Robots-Tag', 'noindex, nofollow')
         ->withHeader('Cache-Control', 'no-store');
 }
 
-(new ResponseEmitter())->emit($response, $requestMethod);
+(new ResponseEmitter())->emit($response, $requestMethod, $basePath, $language);

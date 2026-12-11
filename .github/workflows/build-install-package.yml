@@ -306,6 +306,7 @@ jobs:
             --exclude 'eslint.config.mjs' \
             --exclude 'tsconfig.base.json' \
             --exclude 'package.json' \
+            --exclude 'package-lock.json' \
             --exclude 'public/.htaccess' \
             --exclude 'dist/' \
             --exclude 'tests/' \
@@ -319,13 +320,16 @@ jobs:
             --exclude 'composer*.lock' \
             --exclude 'phpunit.xml.dist' \
             --exclude 'phpstan.neon.dist' \
+            --exclude 'phpstan.addon.neon.dist' \
             --exclude 'psalm.xml' \
             --exclude 'phpcs.xml.dist' \
             --exclude 'PROJECT_STATUS.md' \
             --exclude 'docs/' \
             --exclude 'CHANGELOG.md' \
             --exclude 'README.md' \
-            --exclude 'README.*'
+            --exclude 'README.*' \
+            --exclude 'CONTRIBUTING.md' \
+            --exclude '.dockerignore'
 
           GUARD='Options -Indexes
           <IfModule mod_authz_core.c>
@@ -342,9 +346,24 @@ jobs:
             fi
           done
 
+          python3 - "dist/${ROOT}" "dist/forwext-v${VERSION}-full.zip" <<'PY'
+          from __future__ import annotations
+
+          import sys
+          import zipfile
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          archive_path = Path(sys.argv[2])
+          with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+              for path in sorted(root.rglob("*")):
+                  if path.is_symlink():
+                      raise SystemExit(f"Release package must not contain symlinks: {path}")
+                  if path.is_file():
+                      archive.write(path, path.relative_to(root).as_posix())
+          PY
           (
             cd dist
-            zip -rq "forwext-v${VERSION}-full.zip" "${ROOT}"
             sha256sum "forwext-v${VERSION}-full.zip" > "forwext-v${VERSION}-full.zip.sha256"
           )
 
@@ -393,9 +412,11 @@ jobs:
           unzip -q "$PREVIOUS_ZIP" -d "$OLD_UNPACK"
           unzip -q "dist/forwext-v${VERSION}-full.zip" -d "$NEW_UNPACK"
 
-          OLD_ROOT="$(find "$OLD_UNPACK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-          NEW_ROOT="$(find "$NEW_UNPACK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-          if [ -z "$OLD_ROOT" ] || [ -z "$NEW_ROOT" ]; then
+          OLD_VERSION_FILE="$(find "$OLD_UNPACK" -mindepth 1 -maxdepth 3 -type f -name VERSION | head -n 1)"
+          NEW_VERSION_FILE="$(find "$NEW_UNPACK" -mindepth 1 -maxdepth 3 -type f -name VERSION | head -n 1)"
+          OLD_ROOT="$(dirname "$OLD_VERSION_FILE")"
+          NEW_ROOT="$(dirname "$NEW_VERSION_FILE")"
+          if [ -z "$OLD_VERSION_FILE" ] || [ -z "$NEW_VERSION_FILE" ]; then
             echo "Could not determine package roots." >&2
             exit 1
           fi
@@ -552,44 +573,53 @@ jobs:
               files = [name for name in archive.namelist() if not name.endswith("/")]
               if not files or any(not safe_path(name) for name in files):
                   raise SystemExit("Full package contains an unsafe or empty file path.")
-              roots = {PurePosixPath(name).parts[0] for name in files}
-              if len(roots) != 1:
-                  raise SystemExit("Full package must contain exactly one application root.")
-              root = next(iter(roots))
+              if "VERSION" in files:
+                  root = ""
+              else:
+                  roots = {PurePosixPath(name).parts[0] for name in files}
+                  if roots != {f"forwext-{version}"}:
+                      raise SystemExit("Full package must be flat or contain one versioned application root.")
+                  root = next(iter(roots))
+              def package_path(relative: str) -> str:
+                  return f"{root}/{relative}" if root else relative
               required = {
-                  f"{root}/VERSION",
-                  f"{root}/LICENSE",
-                  f"{root}/NOTICE",
-                  f"{root}/THIRD_PARTY_NOTICES.md",
-                  f"{root}/install.php",
-                  f"{root}/public/install.php",
-                  f"{root}/index.php",
-                  f"{root}/public/index.php",
-                  f"{root}/config/defaults.php",
-                  f"{root}/public/assets/site-base.css",
-                  f"{root}/public/assets/site-components.css",
-                  f"{root}/public/assets/site-pages.css",
-                  f"{root}/public/assets/admin.css",
-                  f"{root}/public/assets/mobile-nav.js",
-                  f"{root}/core/.htaccess",
-                  f"{root}/config/.htaccess",
-                  f"{root}/storage/.htaccess",
-                  f"{root}/vendor/.htaccess",
-                  f"{root}/vendor/autoload.php",
+                  package_path("VERSION"),
+                  package_path("LICENSE"),
+                  package_path("NOTICE"),
+                  package_path("THIRD_PARTY_NOTICES.md"),
+                  package_path("install.php"),
+                  package_path("public/install.php"),
+                  package_path("index.php"),
+                  package_path("public/index.php"),
+                  package_path("config/defaults.php"),
+                  package_path("public/assets/site-base.css"),
+                  package_path("public/assets/site-components.css"),
+                  package_path("public/assets/site-pages.css"),
+                  package_path("public/assets/admin.css"),
+                  package_path("public/assets/mobile-nav.js"),
+                  package_path("core/.htaccess"),
+                  package_path("config/.htaccess"),
+                  package_path("storage/.htaccess"),
+                  package_path("vendor/.htaccess"),
+                  package_path("vendor/autoload.php"),
               }
               missing = sorted(required - set(files))
               if missing:
                   raise SystemExit(f"Full package is incomplete: {missing}")
-              packaged_version = archive.read(f"{root}/VERSION").decode("utf-8").strip()
+              packaged_version = archive.read(package_path("VERSION")).decode("utf-8").strip()
               if packaged_version != version:
                   raise SystemExit(
                       f"Full package VERSION {packaged_version!r} does not match {version!r}."
                   )
               forbidden = {
-                  f"{root}/config/generated.php",
-                  f"{root}/config/secret.key",
-                  f"{root}/storage/install/installed-version.json",
-                  f"{root}/storage/secrets/forwext.secrets",
+                  package_path("config/generated.php"),
+                  package_path("config/secret.key"),
+                  package_path("storage/install/installed-version.json"),
+                  package_path("storage/secrets/forwext.secrets"),
+                  package_path("package-lock.json"),
+                  package_path("phpstan.addon.neon.dist"),
+                  package_path("CONTRIBUTING.md"),
+                  package_path(".dockerignore"),
               }
               leaked = sorted(forbidden & set(files))
               if leaked:
@@ -697,9 +727,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          OLD_ROOT="$(find dist/update-work/old -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-          NEW_ROOT="$(find dist/update-work/new -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-          test -n "$OLD_ROOT" && test -n "$NEW_ROOT"
+          OLD_VERSION_FILE="$(find dist/update-work/old -mindepth 1 -maxdepth 3 -type f -name VERSION | head -n 1)"
+          NEW_VERSION_FILE="$(find dist/update-work/new -mindepth 1 -maxdepth 3 -type f -name VERSION | head -n 1)"
+          OLD_ROOT="$(dirname "$OLD_VERSION_FILE")"
+          NEW_ROOT="$(dirname "$NEW_VERSION_FILE")"
+          test -n "$OLD_VERSION_FILE" && test -n "$NEW_VERSION_FILE"
           python3 tools/quality/verify-update-rehearsal.py \
             --old-root "$OLD_ROOT" \
             --new-root "$NEW_ROOT" \
@@ -714,8 +746,13 @@ jobs:
           rm -rf "$WORK"
           mkdir -p "$WORK"
           unzip -q "dist/forwext-v${VERSION}-full.zip" -d "$WORK"
-          PACKAGE_ROOT="$(find "$WORK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
-          if [[ -z "$PACKAGE_ROOT" ]]; then
+          PACKAGE_VERSION_FILE="$(find "$WORK" -mindepth 1 -maxdepth 2 -type f -name VERSION | head -n 1)"
+          if [[ -z "$PACKAGE_VERSION_FILE" ]]; then
+            echo "Packaged VERSION file could not be located." >&2
+            exit 1
+          fi
+          PACKAGE_ROOT="$(dirname "$PACKAGE_VERSION_FILE")"
+          if [[ -z "$PACKAGE_ROOT" || ! -d "$PACKAGE_ROOT" ]]; then
             echo "Packaged application root could not be located." >&2
             exit 1
           fi

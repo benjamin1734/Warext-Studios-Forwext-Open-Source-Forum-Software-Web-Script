@@ -49,4 +49,22 @@ final class ErrorPageThemeTest extends TestCase
         self::assertStringNotContainsString('@media(prefers-color-scheme:dark)', $html);
         self::assertStringNotContainsString(':root{color-scheme:dark}', $html);
     }
+
+    public function testForbiddenPageUsesBasePathAndSelectedLanguage(): void
+    {
+        $html = ErrorPage::forbidden('/community/', '/community/account', 'en');
+
+        self::assertStringContainsString('<html lang="en"', $html);
+        self::assertStringContainsString('href="/community/">Return home', $html);
+        self::assertStringContainsString('href="/community/account">My account', $html);
+    }
+
+    public function testErrorPageUsesSelectedLanguageAndBasePath(): void
+    {
+        $html = ErrorPage::render('reference-123', '/community/', 'en');
+
+        self::assertStringContainsString('<html lang="en"', $html);
+        self::assertStringContainsString('The request could not be completed', $html);
+        self::assertStringContainsString('href="/community/">Return home', $html);
+    }
 }
