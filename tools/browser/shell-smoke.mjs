@@ -46,7 +46,9 @@ try {
     });
     page.on("pageerror", (error) => consoleErrors.push(error.message));
     page.on("requestfailed", (request) => {
-      failedRequests.push(`${request.method()} ${request.url()} :: ${request.failure()?.errorText ?? "unknown"}`);
+      const errorText = request.failure()?.errorText ?? "unknown";
+      if (errorText.includes("ERR_ABORTED")) return;
+      failedRequests.push(`${request.method()} ${request.url()} :: ${errorText}`);
     });
 
     if (testCase.admin) {

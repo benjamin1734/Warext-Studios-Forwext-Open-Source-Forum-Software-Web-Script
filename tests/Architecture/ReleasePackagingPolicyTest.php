@@ -49,7 +49,7 @@ final class ReleasePackagingPolicyTest extends TestCase
         $workflow = $this->read('.github/workflows/build-install-package.yml');
 
         self::assertStringContainsString("--pattern 'forwext-*-install.zip'", $workflow);
-        self::assertStringContainsString('predates the full.zip naming contract', $workflow);
+        self::assertStringContainsString('Previous release uses a legacy install.zip asset name', $workflow);
         self::assertStringNotContainsString('zip -rq "forwext-${VERSION}-install.zip"', $workflow);
     }
 

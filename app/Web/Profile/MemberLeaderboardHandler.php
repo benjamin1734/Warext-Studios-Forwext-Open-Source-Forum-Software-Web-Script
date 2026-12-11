@@ -62,7 +62,8 @@ final readonly class MemberLeaderboardHandler implements RequestHandlerInterface
                 try {
                     $rows = $this->rankings->top($key, 5, 0, $includeMembersOnly);
                 } catch (\Throwable $failure) {
-                    error_log('Forwext member ranking query unavailable for ' . $key . ' (' . $failure::class . ').');
+                    error_log('Forwext member ranking query unavailable for ' . $key . ' (' . $failure::class . ')'
+                        . self::databaseFailureContext($failure) . '.');
                     $rows = null;
                 }
                 if ($rows !== null) {
@@ -91,7 +92,8 @@ final readonly class MemberLeaderboardHandler implements RequestHandlerInterface
                     ? $this->rankings->topMonthlyMessages(100, 0, $includeMembersOnly)
                     : $this->rankings->top($selected, 100, 0, $includeMembersOnly);
             } catch (\Throwable $failure) {
-                error_log('Forwext member ranking query unavailable for ' . $selected . ' (' . $failure::class . ').');
+                error_log('Forwext member ranking query unavailable for ' . $selected . ' (' . $failure::class . ')'
+                    . self::databaseFailureContext($failure) . '.');
                 $rows = null;
             }
             $range = $selected === 'messages'
@@ -196,6 +198,23 @@ final readonly class MemberLeaderboardHandler implements RequestHandlerInterface
                 default => false,
             };
         }));
+    }
+
+    private static function databaseFailureContext(\Throwable $failure): string
+    {
+        for ($cause = $failure; $cause !== null; $cause = $cause->getPrevious()) {
+            if (!$cause instanceof \PDOException) {
+                continue;
+            }
+            $sqlState = preg_match('/^[A-Z0-9]{5}$/D', (string) $cause->getCode()) === 1
+                ? (string) $cause->getCode()
+                : 'unknown';
+            $driverCode = is_array($cause->errorInfo ?? null) && isset($cause->errorInfo[1])
+                ? (int) $cause->errorInfo[1]
+                : 0;
+            return ' [sqlstate=' . $sqlState . ' driver=' . $driverCode . ']';
+        }
+        return '';
     }
 
     private static function activityDuration(int $seconds, string $language): string

@@ -286,6 +286,24 @@ final class MemoryPortfolioRepository implements PortfolioRepository
         return new PortfolioReactionSummary(count($values), count($values), $counts);
     }
 
+    public function reactionSummaries(array $projectIds): array
+    {
+        $summaries = [];
+        foreach ($projectIds as $projectId) {
+            $summaries[$projectId->value()] = $this->reactionSummary($projectId);
+        }
+        return $summaries;
+    }
+
+    public function recordView(EntityId $projectId): void
+    {
+    }
+
+    public function viewCounts(array $projectIds): array
+    {
+        return array_fill_keys(array_map(static fn (EntityId $id): string => $id->value(), $projectIds), 0);
+    }
+
     public function recordHistory(
         EntityId $projectId,
         EntityId $actorUserId,

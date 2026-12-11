@@ -37,4 +37,19 @@ final class BugReportFormHtmlTest extends TestCase
         self::assertStringContainsString('bug-form-checklist',$html);
         self::assertStringContainsString('support-intake-form',$html);
     }
+
+    public function testEmbeddedFormPreservesSystemThemePreference(): void
+    {
+        $html = BugReportFormHtml::page(
+            [new BugReportCategory('general', 'Genel', '', BugReportSeverity::Medium, 10, true)],
+            'csrf-token',
+            new BasePath('/community'),
+            panel: true,
+            theme: 'system',
+        );
+
+        self::assertStringContainsString('data-forwext-theme-preference="system"', $html);
+        self::assertStringContainsString('/community/assets/site-theme.js', $html);
+        self::assertStringContainsString('action="/community/bugs/report?panel=1&amp;theme=system"', $html);
+    }
 }

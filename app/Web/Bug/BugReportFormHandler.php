@@ -86,7 +86,10 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
             $source = $this->safeSource($request->parsedBody()['source_path'] ?? $request->query()['source'] ?? null);
             $suffix = $source === null ? '' : '&source=' . rawurlencode($source);
             $panel = ($request->query()['panel'] ?? null) === '1' ? '&panel=1' : '';
-            $theme = ($request->query()['theme'] ?? null) === 'dark' ? '&theme=dark' : '';
+            $themeValue = $request->query()['theme'] ?? null;
+            $theme = in_array($themeValue, ['light', 'dark', 'system'], true)
+                ? '&theme=' . rawurlencode($themeValue)
+                : '';
             return Response::text('', 303)
                 ->withHeader('Location', $this->basePath->prepend('/bugs/report?error=1' . $suffix . $panel . $theme))
                 ->withHeader('Cache-Control', 'no-store');
@@ -110,7 +113,11 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
             $created,
             ($request->query()['error'] ?? null) === '1',
             ($request->query()['panel'] ?? null) === '1',
-            ($request->query()['theme'] ?? null) === 'dark' ? 'dark' : 'light',
+            in_array($request->query()['theme'] ?? null, ['light', 'dark', 'system'], true)
+                ? (string) $request->query()['theme']
+                : (in_array($_COOKIE['forwext_theme'] ?? null, ['light', 'dark', 'system'], true)
+                    ? (string) $_COOKIE['forwext_theme']
+                    : 'system'),
         ))->withHeader('Cache-Control', 'private, no-store');
     }
 
@@ -150,12 +157,15 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
         );
 
         $panel = ($request->query()['panel'] ?? null) === '1';
-        $theme = ($request->query()['theme'] ?? null) === 'dark';
+        $themeValue = $request->query()['theme'] ?? null;
+        $theme = in_array($themeValue, ['light', 'dark', 'system'], true)
+            ? '&theme=' . rawurlencode($themeValue)
+            : '';
         $source = $this->safeSource($body['source_path'] ?? null);
         $target = $panel
             ? '/bugs/report?created=' . rawurlencode($receipt->submission->report->reportId->value())
                 . '&panel=1' . ($source === null ? '' : '&source=' . rawurlencode($source))
-                . ($theme ? '&theme=dark' : '')
+                . $theme
             : '/bugs/' . rawurlencode($receipt->submission->report->reportId->value());
 
         return Response::text('', 303)

@@ -2,6 +2,16 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.918 — Sistem teması ve sıralama dayanıklılığı
+
+- Açık/koyu tema düğmesi artık Sistem → Açık → Koyu şeklinde döner; Sistem seçimi işletim sisteminin temasını izler ve değişiklikleri anında uygular.
+- Hata bildirimi penceresi ile bağımsız hata/erişim ekranları sistem temasını da izler; tercih hata formu gönderiminde korunur.
+- Eski veritabanı şemasında puan sıralaması eksik tepki veya gönderi tablolarına takılırsa, görünürlük sınırlarını koruyan hesap yaşı yedeği devreye girer.
+- Sıralama ve genel istek hata günlükleri, güvenli SQLSTATE ve veritabanı sürücü kodunu içerir; sorgu metni veya kişisel veri eklenmez.
+- Portföy bellek test deposu güncel arayüzü uygular; eski FULL paket adını okuma testi güncel iş akışı açıklamasını izler.
+- Güvenlik ve yayın iş akışları Node bağımlılıklarını `package-lock.json` üzerinden deterministik kurar.
+- Yönetim paneli kapsam dışıdır. UPDATE paketi 1.0.917 sürümünden yükseltir.
+
 ## 1.0.917 — Gizlilik, koyu tema ve yükleme sınırları
 
 - Hesap veri dışa aktarımı açık tablo/sütun ve tekil sahiplik izin listesine alındı; moderasyon kayıtları ve başkalarının ilişkileri dışarı aktarılmaz.

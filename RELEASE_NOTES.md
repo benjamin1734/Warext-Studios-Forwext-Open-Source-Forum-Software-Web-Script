@@ -1,4 +1,25 @@
+# Forwext 1.0.918
+
+## Düzeltmeler
+- Tema düğmesi artık Sistem, Açık ve Koyu modları arasında geçiş yapar. Sistem modu işletim sistemi tercihine anında uyar.
+- Hata bildirimi penceresi ile erişim/sunucu hata ekranları Sistem temasına uyar; hata formu yönlendirmelerinde seçili tema korunur.
+- Eski veritabanı şemalarında puan sıralaması, gönderi tabloları kullanılamıyorsa görünürlük kurallarını koruyan hesap yaşı verisiyle çalışmayı sürdürür.
+- Sıralama ve genel istek hata kayıtlarına SQLSTATE ve sürücü kodu eklendi; hassas SQL/metin günlüklenmez.
+- Portföy test deposu yeni arayüz metotlarını uygular ve eski paket uyumluluğu testi mevcut paketleme iş akışına göre düzeltildi.
+- Güvenlik ve paket iş akışlarında JavaScript bağımlılıkları kilit dosyasından tekrarlanabilir biçimde kurulur.
+- Yönetim panelinde değişiklik yoktur. UPDATE paketi 1.0.917 kurulumlarından yükseltir.
+
+## Fixes
+- Added System, Light and Dark theme cycling. System mode follows the operating system preference and updates live.
+- Error-report dialogs and standalone access/server error pages follow System theme; embedded form redirects preserve the selected preference.
+- Points rankings fall back to account-age data when legacy schemas lack reaction or post tables, while retaining profile-visibility rules.
+- Added safe SQLSTATE and database driver codes to ranking and request error logs without logging SQL or personal data.
+- Updated the portfolio in-memory test repository and the legacy package compatibility contract.
+- Made JavaScript dependency installation deterministic in security and release workflows by using the lockfile.
+- No administration-panel changes. The UPDATE package upgrades from version 1.0.917.
+
 # Forwext 1.0.917
+
 
 ## Düzeltmeler
 - Hesap verisi dışa aktarımı sabit bir izin listesine alındı; moderasyon ve üçüncü taraf ilişkileri dışarı aktarılmaz.

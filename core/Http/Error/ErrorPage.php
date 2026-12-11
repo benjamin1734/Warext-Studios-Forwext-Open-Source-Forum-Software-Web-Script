@@ -9,11 +9,8 @@ final class ErrorPage
     public static function forbidden(string $homePath = '/'): string
     {
         $safeHome = htmlspecialchars($homePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $darkTheme = ($_COOKIE['forwext_theme'] ?? '') === 'dark';
-        $themeAttribute = $darkTheme ? ' data-forwext-theme="dark"' : '';
-        $darkStyles = $darkTheme
-            ? '<style>:root{color-scheme:dark}body{background:#080d0a;color:#edf4ef}.card{border-color:#293a30;background:#111713;box-shadow:0 22px 65px rgba(0,0,0,.3)}p{color:#a7b5ab}.actions a{border-color:#34463a;color:#e4eee7}</style>'
-            : '';
+        $themeAttribute = self::themeAttributes();
+        $themeStyles = self::themeStyles();
 
         return '<!doctype html><html lang="tr"' . $themeAttribute . '><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -27,7 +24,7 @@ final class ErrorPage
             . 'p{margin:0;color:#66786d}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.actions a{min-height:40px;display:inline-flex;'
             . 'align-items:center;padding:8px 13px;border:1px solid #dce8df;border-radius:9px;color:#284334;text-decoration:none;font-weight:750}'
             . '.actions a:first-child{border-color:#168b55;background:#168b55;color:#fff}</style>'
-            . $darkStyles . '</head><body><main class="card" role="alert"><div class="brand"><span class="mark" aria-hidden="true">F</span>'
+            . $themeStyles . '</head><body><main class="card" role="alert"><div class="brand"><span class="mark" aria-hidden="true">F</span>'
             . '<span>Forwext</span></div><span class="eyebrow">ERİŞİM KONTROLÜ</span><h1>Bu sayfaya erişim iznin yok</h1>'
             . '<p>Hesabının rolü veya grup izinleri bu işlemi kapsamıyor. Gerekli erişim için topluluk yöneticisine başvurabilirsin.</p>'
             . '<div class="actions"><a href="' . $safeHome . '">Ana sayfaya dön</a><a href="/account">Hesabım</a></div>'
@@ -38,11 +35,8 @@ final class ErrorPage
     {
         $safeReference = htmlspecialchars($reference, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $safeHome = htmlspecialchars($homePath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        $darkTheme = ($_COOKIE['forwext_theme'] ?? '') === 'dark';
-        $themeAttribute = $darkTheme ? ' data-forwext-theme="dark"' : '';
-        $darkStyles = $darkTheme
-            ? '<style>:root{color-scheme:dark}body{background:#080d0a;color:#edf4ef}.error-card{border-color:#293a30;background:#111713;box-shadow:0 22px 65px rgba(0,0,0,.3)}p{color:#a7b5ab}.reference{border-color:#34463a;background:#18221b;color:#c0cec4}.actions a{border-color:#34463a;color:#e4eee7}</style>'
-            : '';
+        $themeAttribute = self::themeAttributes();
+        $themeStyles = self::themeStyles();
 
         return '<!doctype html><html lang="tr"' . $themeAttribute . '><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -58,11 +52,35 @@ final class ErrorPage
             . 'overflow-wrap:anywhere}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.actions a{min-height:40px;display:inline-flex;'
             . 'align-items:center;padding:8px 13px;border:1px solid #dce8df;border-radius:9px;color:#284334;text-decoration:none;font-weight:750}'
             . '.actions a:first-child{border-color:#168b55;background:#168b55;color:#fff}@media(max-width:520px){.error-card{padding:20px}}</style>'
-            . $darkStyles . '</head><body><main class="error-card" role="alert"><div class="brand"><span class="mark" aria-hidden="true">F</span>'
+            . $themeStyles . '</head><body><main class="error-card" role="alert"><div class="brand"><span class="mark" aria-hidden="true">F</span>'
             . '<span>Forwext</span></div><span class="eyebrow">SUNUCU HATASI</span><h1>İstek tamamlanamadı</h1>'
             . '<p>Bu işlem sırasında beklenmeyen bir hata oluştu. Tekrar deneyebilir veya ana sayfaya dönebilirsin.</p>'
             . '<div class="reference"><strong>Referans:</strong> ' . $safeReference . '</div>'
             . '<div class="actions"><a href="' . $safeHome . '">Ana sayfaya dön</a>'
             . '<a href="">Tekrar dene</a></div></main></body></html>';
+    }
+
+    private static function themeAttributes(): string
+    {
+        $saved = $_COOKIE['forwext_theme'] ?? 'system';
+        $preference = in_array($saved, ['light', 'dark', 'system'], true) ? $saved : 'system';
+        $resolved = $preference === 'dark' ? 'dark' : 'light';
+        return ' data-forwext-theme="' . $resolved . '" data-forwext-theme-preference="' . $preference . '"';
+    }
+
+    private static function themeStyles(): string
+    {
+        $saved = $_COOKIE['forwext_theme'] ?? 'system';
+        $preference = in_array($saved, ['light', 'dark', 'system'], true) ? $saved : 'system';
+        if ($preference === 'light') {
+            return '';
+        }
+        $css = ':root{color-scheme:dark}body{background:#080d0a;color:#edf4ef}'
+            . '.card,.error-card{border-color:#293a30;background:#111713;box-shadow:0 22px 65px rgba(0,0,0,.3)}'
+            . 'p{color:#a7b5ab}.reference{border-color:#34463a;background:#18221b;color:#c0cec4}'
+            . '.actions a{border-color:#34463a;color:#e4eee7}';
+        return $preference === 'dark'
+            ? '<style>' . $css . '</style>'
+            : '<style>@media(prefers-color-scheme:dark){' . $css . '}</style>';
     }
 }

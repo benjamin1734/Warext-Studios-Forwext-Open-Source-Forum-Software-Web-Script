@@ -43,7 +43,11 @@ final class ProfileHtml
         ?PermissionAuthorizer $staffAuthorizer = null,
     ): string {
         $language = SiteLanguage::currentFromGlobals();
-        $themePreference = ($_COOKIE['forwext_theme'] ?? 'light') === 'dark' ? 'dark' : 'light';
+        $savedThemePreference = $_COOKIE['forwext_theme'] ?? 'system';
+        $themePreference = in_array($savedThemePreference, ['light', 'dark', 'system'], true)
+            ? $savedThemePreference
+            : 'system';
+        $resolvedTheme = $themePreference === 'dark' ? 'dark' : 'light';
         if (trim($title) === '') {
             $isAdminPage = str_contains($headAssets, '/assets/admin.css')
                 || ($breadcrumbs !== null
@@ -285,14 +289,18 @@ final class ProfileHtml
             . '<a class="nav-popover-cta" data-nav-key="quick.search" href="' . $navHref('/search') . '">' . ($language === 'en' ? 'Advanced search' : 'Gelişmiş arama') . '</a>'
             . '</div></details>';
 
-        $themeToggleLabel = $themePreference === 'dark'
-            ? ($language === 'en' ? 'Switch to light mode' : 'Açık moda geç')
-            : ($language === 'en' ? 'Switch to dark mode' : 'Koyu moda geç');
+        $themeToggleLabel = match ($themePreference) {
+            'dark' => $language === 'en' ? 'Use system theme' : 'Sistem temasını kullan',
+            'system' => $language === 'en' ? 'Switch to light mode' : 'Açık moda geç',
+            default => $language === 'en' ? 'Switch to dark mode' : 'Koyu moda geç',
+        };
+        $themeIcon = $themePreference === 'system' ? '◐' : ($themePreference === 'dark' ? '☼' : '☾');
         $themeControl = '<button class="nav-icon-link nav-icon-link--theme" type="button" data-forwext-theme-toggle'
             . ' data-light-label="' . ($language === 'en' ? 'Switch to light mode' : 'Açık moda geç') . '"'
             . ' data-dark-label="' . ($language === 'en' ? 'Switch to dark mode' : 'Koyu moda geç') . '"'
-            . ' aria-label="' . $themeToggleLabel . '" aria-pressed="' . ($themePreference === 'dark' ? 'true' : 'false') . '" title="' . $themeToggleLabel . '">'
-            . '<span class="nav-theme-icon" aria-hidden="true">' . ($themePreference === 'dark' ? '☼' : '☾') . '</span>'
+            . ' data-system-label="' . ($language === 'en' ? 'Use system theme' : 'Sistem temasını kullan') . '"'
+            . ' aria-label="' . $themeToggleLabel . '" aria-pressed="' . ($resolvedTheme === 'dark' ? 'true' : 'false') . '" title="' . $themeToggleLabel . '">'
+            . '<span class="nav-theme-icon" aria-hidden="true">' . $themeIcon . '</span>'
             . '<span class="sr-only">' . $themeToggleLabel . '</span></button>';
 
         if ($authenticated) {
@@ -569,9 +577,11 @@ final class ProfileHtml
             : '';
 
         $authPageAttribute = str_contains($content, 'class="auth-entry"') ? ' data-page-type="auth"' : '';
-        $html = '<!doctype html><html lang="' . $language . '" dir="ltr" class="fx-loader-active" data-forwext-theme="' . $themePreference . '"><head><meta charset="utf-8">'
+        $html = '<!doctype html><html lang="' . $language . '" dir="ltr" class="fx-loader-active" data-forwext-theme="' . $resolvedTheme
+            . '" data-forwext-theme-preference="' . $themePreference . '"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1">'
             . '<meta name="theme-color" content="#10251a">'
+            . '<script src="' . $siteThemeScript . '"></script>'
             . '<meta name="mobile-web-app-capable" content="yes">'
             . '<meta name="apple-mobile-web-app-capable" content="yes">'
             . '<link rel="manifest" href="' . $navHref('/manifest.webmanifest') . '">'
@@ -609,7 +619,6 @@ final class ProfileHtml
             . '<nav class="nav-primary" aria-label="Ana navigasyon">' . $primaryNav . '</nav>' . $userTools . '</div></div></div>'
             . $headerAfter . '</header>' . $sharedPublicCarousel . $mainHtml . $footerHtml . $pageAfterHtml . $bugReportLink
             . $languageRuntime
-            . '<script src="' . $siteThemeScript . '" defer></script>'
             . '<script src="' . $musicScript . '" defer></script>'
             . $notificationScripts
             . '<script src="' . $threadInteractionsScript . '" defer></script>'

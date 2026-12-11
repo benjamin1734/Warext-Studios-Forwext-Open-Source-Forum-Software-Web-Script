@@ -24,7 +24,7 @@ final class BugReportFormHtml
         ?string $createdReportId = null,
         bool $error = false,
         bool $panel = false,
-        string $theme = 'light',
+        string $theme = 'system',
     ): string {
         $notice = '';
         if ($createdReportId !== null) {
@@ -70,7 +70,7 @@ final class BugReportFormHtml
             ;
         $body .= $notice
             . '<div class="bug-form-grid' . ($panel ? ' bug-form-grid--panel' : '') . '"><section class="' . ($panel ? 'bug-form-panel bug-form-panel--embedded' : 'surface-panel bug-form-panel') . '"><form method="post" enctype="multipart/form-data" action="'
-            . self::e($basePath->prepend('/bugs/report' . ($panel ? '?panel=1' . ($theme === 'dark' ? '&theme=dark' : '') : ''))) . '" class="support-intake-form">'
+            . self::e($basePath->prepend('/bugs/report' . ($panel ? '?panel=1&theme=' . rawurlencode($theme) : ''))) . '" class="support-intake-form">'
             . '<input type="hidden" name="_csrf" value="' . self::e($csrfToken) . '">'
             . '<input type="hidden" name="source_path" value="' . self::e($sourcePath ?? '') . '">'
             . '<label><span>Kategori</span><select name="category" required>' . $options . '</select></label>'
@@ -138,11 +138,16 @@ final class BugReportFormHtml
                 . (json_encode(SiteLanguage::browserCatalog($language), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?: '{}')
                 . '</script><script src="' . self::e(AssetUrl::versioned($basePath, 'assets/site-language.js')) . '" defer></script>'
             : '';
-        $themeAttribute = ($theme === 'dark' || ($_COOKIE['forwext_theme'] ?? '') === 'dark')
-            ? ' data-forwext-theme="dark"'
-            : '';
-        $html = '<!doctype html><html lang="' . $language . '" class="fx-loader-active"' . $themeAttribute . '><head><meta charset="utf-8">'
+        $cookieTheme = $_COOKIE['forwext_theme'] ?? 'system';
+        $themePreference = in_array($theme, ['light', 'dark', 'system'], true)
+            ? $theme
+            : (in_array($cookieTheme, ['light', 'dark', 'system'], true) ? $cookieTheme : 'system');
+        $resolvedTheme = $themePreference === 'dark' ? 'dark' : 'light';
+        $themeScript = self::e(AssetUrl::versioned($basePath, 'assets/site-theme.js'));
+        $html = '<!doctype html><html lang="' . $language . '" class="fx-loader-active" data-forwext-theme="' . $resolvedTheme
+            . '" data-forwext-theme-preference="' . $themePreference . '"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Hata bildir</title>'
+            . '<script src="' . $themeScript . '"></script>'
             . $styles . '<link rel="stylesheet" href="' . $loaderStylesheet . '">'
             . '<noscript><style>.fx-page-loader{display:none!important}html.fx-loader-active,html.fx-loader-active body{overflow:auto!important}</style></noscript>'
             . '</head><body class="bug-report-panel-document"' . $reportAttributes . '>' . ProfileHtml::pageLoaderMarkup() . $body

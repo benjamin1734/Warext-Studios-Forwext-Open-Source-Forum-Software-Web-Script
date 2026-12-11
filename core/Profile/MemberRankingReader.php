@@ -67,7 +67,13 @@ final readonly class MemberRankingReader
             }
             // Reaction tables may be absent in older upgraded installations.
             // Preserve the points page using account age and visible posts.
-            $rows = $this->database->fetchAll($query(self::metricsSql('points', false)));
+            try {
+                $rows = $this->database->fetchAll($query(self::metricsSql('points', false)));
+            } catch (DatabaseException) {
+                // Older schemas may also be missing visibility columns on posts
+                // or threads. Account age is still a safe, public fallback.
+                $rows = $this->database->fetchAll($query(self::accountAgeMetricsSql()));
+            }
         }
 
         return array_map(static fn (array $row): array => [
@@ -188,5 +194,11 @@ final readonly class MemberRankingReader
         }
 
         return $sql;
+    }
+
+    private static function accountAgeMetricsSql(): string
+    {
+        return 'SELECT `users`.`user_id`,0 AS `post_count`,0 AS `reaction_score`, '
+            . '0 AS `solution_count`,0 AS `listing_count` FROM `forwext_users` `users`';
     }
 }
