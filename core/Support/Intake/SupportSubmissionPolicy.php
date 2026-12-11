@@ -8,6 +8,8 @@ use InvalidArgumentException;
 
 final readonly class SupportSubmissionPolicy
 {
+    public const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+
     public function __construct(
         public int $descriptionMaxBytes = 10000,
         public int $maxAttachments = 5,

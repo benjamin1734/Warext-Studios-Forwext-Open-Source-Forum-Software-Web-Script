@@ -8,6 +8,7 @@ use Forwext\Core\Api\V1\ApiV1EndpointRegistry;
 use Forwext\Core\Api\V1\PrivateApiV1ReadRepository;
 use Forwext\Core\Api\V1\PublicApiV1ReadRepository;
 use Forwext\Core\Api\V1\PublicApiV1Service;
+use Forwext\Core\Social\Interaction\SocialInteractionService;
 use Forwext\Core\Api\V1\Security\ApiV1AccountPermissionChecker;
 use Forwext\Core\Api\V1\Security\ApiV1CredentialResolver;
 use Forwext\Core\Audit\AuditRecorder;
@@ -27,6 +28,7 @@ final class ApiV1RouteRegistrar
         ApiV1AccountPermissionChecker $accountPermissions,
         RateLimitStore $rateLimits,
         AuditRecorder $audit,
+        ?SocialInteractionService $interactions = null,
     ): void {
         $registry = ApiV1EndpointRegistry::coreDefaults();
         $service = new PublicApiV1Service($reads, $registry);
@@ -43,7 +45,9 @@ final class ApiV1RouteRegistrar
                 $endpoint->routeName,
                 $endpoint->methods,
                 new PathTemplate($endpoint->path, $endpoint->requirements),
-                new ApiV1Handler($service, $privateReads, $endpoint),
+                in_array($endpoint->operation, [\Forwext\Core\Api\V1\ApiV1Operation::PostReactionSet, \Forwext\Core\Api\V1\ApiV1Operation::PostReactionRemove], true)
+                    ? new ApiV1ReactionHandler($interactions, $endpoint)
+                    : new ApiV1Handler($service, $privateReads, $endpoint),
                 [
                     new ApiV1SecurityMiddleware($credentials, $accountPermissions, $endpoint),
                     new ApiV1RateLimitMiddleware($rateLimits),

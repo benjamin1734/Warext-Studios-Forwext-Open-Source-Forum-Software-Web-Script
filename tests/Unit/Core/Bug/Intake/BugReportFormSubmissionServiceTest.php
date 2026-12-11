@@ -59,6 +59,60 @@ use SensitiveParameter;
 
 final class BugReportFormSubmissionServiceTest extends TestCase
 {
+    public function testAttachmentLargerThanTwoMebibytesIsRejectedBeforeDatabaseWrites(): void
+    {
+        $database = new BugFormTransactionDatabase();
+        $actor = EntityId::fromString(str_repeat('1', 32));
+        $reports = new BugFormReportRepository($database);
+        $reports->category = new BugReportCategory('general','General','',BugReportSeverity::Medium,10,true);
+        $diagnostics = new BugFormDiagnosticRepository($database);
+        $authorizer = new PermissionAuthorizer(
+            new PermissionEngine(new BugFormPermissionRepository($actor, ['bug.report.create','bug.report.view_own'])),
+            new BugFormAssignmentProvider($actor),
+        );
+        $service = new BugReportFormSubmissionService(
+            $database,
+            new BugReportSubmissionService(
+                $database,
+                new BugReportService($database, $reports, new PermissionGate($authorizer, $actor), $authorizer),
+                new BugDiagnosticContextCollector(new BugBrowserDeviceClassifier(
+                    new AuthenticationFingerprint(new BugFormSecretStore([
+                        'authentication.fingerprint_key'=>str_repeat('k',64),
+                    ])),
+                )),
+                $diagnostics,
+            ),
+            new BugFormIntakeRepository($database),
+            new BugFormStorage(),
+            new AttachmentInspector(new ImageMetadataSanitizer(), new AttachmentQuotaPolicy()),
+        );
+        $request = (new Request(
+            HttpMethod::Post,
+            '/bugs/report',
+            new HeaderBag(['User-Agent'=>'Mozilla/5.0 Firefox/145.0']),
+        ))->withAttribute(Router::ATTRIBUTE_ROUTE_NAME, 'bug.report.create');
+
+        try {
+            $service->submit(
+                $request,
+                'general',
+                'Too large',
+                'Oversize upload.',
+                'Reproduce it.',
+                'Accepted.',
+                'Rejected.',
+                null,
+                [new BugUpload('oversized.txt', str_repeat('x', 2 * 1024 * 1024 + 1))],
+            );
+            self::fail('An attachment over 2 MiB must be rejected.');
+        } catch (\InvalidArgumentException $exception) {
+            self::assertStringContainsString('per-file size limit', $exception->getMessage());
+        }
+
+        self::assertFalse($reports->createdInsideTransaction);
+        self::assertFalse($diagnostics->savedInsideTransaction);
+    }
+
     public function testSubmissionPersistsFormContextAndSafeAttachmentAtomically(): void
     {
         $database = new BugFormTransactionDatabase();

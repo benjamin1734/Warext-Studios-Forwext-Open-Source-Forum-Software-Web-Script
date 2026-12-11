@@ -10,6 +10,7 @@ use Forwext\App\Web\Advertising\AdvertisingManageHandler;
 use Forwext\App\Web\Advertising\AdvertisingMiddleware;
 use Forwext\App\Web\Advertising\AdvertisingRenderer;
 use Forwext\App\Web\Account\AccountDashboardHandler;
+use Forwext\App\Web\Account\AccountDataExportHandler;
 use Forwext\App\Web\Account\AccountPreferencesHandler;
 use Forwext\App\Web\Account\AccountSessionsHandler;
 use Forwext\App\Web\Admin\AdminCommunityHandler;
@@ -396,6 +397,8 @@ use Forwext\Core\Http\Canonical\CanonicalUrl;
 use Forwext\Core\Http\Health\HealthHandler;
 use Forwext\Core\Http\HttpMethod;
 use Forwext\Core\Http\Security\RateLimit\FileRateLimitStore;
+use Forwext\Core\Http\Security\RateLimit\RateLimitMiddleware;
+use Forwext\Core\Http\Security\RateLimit\RateLimitPolicy;
 use Forwext\Core\Http\Middleware\CallableRequestHandler;
 use Forwext\Core\Http\Proxy\CidrSet;
 use Forwext\Core\Http\Proxy\TrustedProxyResolver;
@@ -1761,6 +1764,24 @@ final readonly class WebApplicationFactory
 
         $routes = new RouteCollection();
         $routes->add(new Route(
+            'account.data-export',
+            [HttpMethod::Get],
+            new PathTemplate('/account/data-export'),
+            new AccountDataExportHandler($viewerResolver, $database, $basePath),
+            [new RateLimitMiddleware(
+                $runtime->rateLimitStore(),
+                new RateLimitPolicy('account.data-export', 5, 300),
+                static function (Request $request) use ($viewerResolver): string {
+                    $actor = $viewerResolver->resolve($request);
+                    if ($actor !== null) {
+                        return 'user:' . $actor->value();
+                    }
+                    $remote = $request->server()['REMOTE_ADDR'] ?? null;
+                    return 'ip:' . (is_string($remote) && $remote !== '' ? $remote : 'unknown');
+                },
+            )],
+        ));
+        $routes->add(new Route(
             'system.health',
             [HttpMethod::Get],
             new PathTemplate('/health'),
@@ -1780,6 +1801,7 @@ final readonly class WebApplicationFactory
             new PermissionEngineApiV1AccountPermissionChecker($authorizer),
             $runtime->rateLimitStore(),
             new CoreAuditRecorder($database, new DatabaseAuditEventStore($database)),
+            $socialInteractions,
         );
         $routes->add(new Route(
             'auth.login',
@@ -3453,6 +3475,7 @@ final readonly class WebApplicationFactory
             $routes,
             $basePath,
             [
+                new MaintenanceModeMiddleware($config, $viewerResolver, $authorizer, $basePath),
                 new StaffShortcutsMiddleware($viewerResolver, $authorizer, $basePath),
                 new AdminAccessMiddleware(
                     $viewerResolver,

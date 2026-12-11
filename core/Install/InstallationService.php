@@ -149,8 +149,12 @@ final class InstallationService
             $this->lastAdministratorUserId = $administratorId;
             if (!$reuseExistingDatabase) {
                 $this->configureModules($database, $input, $administratorId);
-                $this->seedInstallerTheme($database, $input, $administratorId);
             }
+            // A migration-only or interrupted install can be safely resumed
+            // with an existing schema but no published theme. Seed the chosen
+            // preset whenever it is missing; seedInstallerTheme preserves an
+            // already-published theme and only repairs an incomplete one.
+            $this->seedInstallerTheme($database, $input, $administratorId);
 
             $health = $this->postInstallHealth($database);
             $this->lastHealthReport = $health;
@@ -386,7 +390,7 @@ final class InstallationService
                 'INSERT INTO forwext_roles '
                 . '(role_id,role_key,name,kind,is_protected,priority,created_at_utc,updated_at_utc) '
                 . "VALUES (:role_id,'administrator','Site Sahibi','staff',1,1000,:created_at,:updated_at) "
-                . 'ON DUPLICATE KEY UPDATE role_key=VALUES(role_key)',
+                . 'ON DUPLICATE KEY UPDATE name=VALUES(name),kind=VALUES(kind),is_protected=1,priority=1000,updated_at_utc=VALUES(updated_at_utc)',
                 ['role_id'=>$roleId,'created_at'=>$time,'updated_at'=>$time],
             ));
             $storedRoleId = $database->fetchValue(new CompiledQuery(

@@ -23,13 +23,13 @@ final class MarketplaceSellerPayoutHtml
         }
         $body.='</section><section class="section"><h2>Yeni ödeme talebi</h2>'
             .'<p class="muted">En düşük talep 50,00; en yüksek talep 500.000,00. Hedef bilgisi şifreli saklanır. Transferler bu ekrandan otomatik gönderilmez; yetkili ekip harici transferi tamamlar.</p>'
-            .'<form method="post" action="'.self::e($basePath->prepend('/marketplace/payouts')).'">'
+            .'<form class="marketplace-payout-form" method="post" action="'.self::e($basePath->prepend('/marketplace/payouts')).'">'
             .'<input type="hidden" name="_csrf" value="'.self::e($csrf).'"><input type="hidden" name="idempotency_key" value="'.self::e($key).'">'
             .'<label>Tutar<input name="amount" type="number" min="50" max="500000" step="0.01" required></label>'
             .'<label>Para birimi<select name="currency"><option>TRY</option><option>EUR</option><option>USD</option></select></label>'
             .'<label>Ödeme yöntemi<select name="method"><option value="paypal">PayPal</option><option value="bank_transfer">Banka transferi</option></select></label>'
             .'<label>Alıcı e-posta adresi / IBAN<input name="destination" maxlength="190" autocomplete="off" required></label>'
-            .'<button class="fx-btn fx-btn-primary" type="submit">Ödeme talebi gönder</button></form>'
+            .'<button class="fx-btn fx-btn--primary" type="submit">Ödeme talebi gönder</button></form>'
             .'</section><section class="section"><h2>Taleplerim</h2>';
         if($snapshot['requests']===[])$body.='<div class="empty">Henüz ödeme talebin yok.</div>';
         foreach($snapshot['requests'] as $request){

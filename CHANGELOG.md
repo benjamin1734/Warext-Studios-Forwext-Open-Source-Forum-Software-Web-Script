@@ -2,7 +2,155 @@
 
 All notable Forwext development changes are recorded here.
 
+## 1.0.917 — Gizlilik, koyu tema ve yükleme sınırları
+
+- Hesap veri dışa aktarımı açık tablo/sütun ve tekil sahiplik izin listesine alındı; moderasyon kayıtları ve başkalarının ilişkileri dışarı aktarılmaz.
+- Dışa aktarma kullanıcı başına 5 dakikada 5 istekle sınırlandı; kullanıcı içeriği sorguları indeksli sahiplik alanlarına göre çalışır.
+- Hata bildirim ekleri arayüzde ve sunucuda dosya başına 2 MiB, en fazla 5 dosya ile sınırlandı.
+- Koyu tema hesap menüsü, profil görseli önizlemesi ve gömülü hata formu yüzeyleri düzeltildi; hesap menüsünün mobil CSS medya sorguları onarıldı.
+- Ödeme talebi formu küçük ekranlarda düzgün sütunlara geçer; hata ve erişim ekranları kayıtlı koyu temayı izler.
+- SSS yanıtı kimlik doğrulamasına göre önbelleğe alınmaz; girişli ve çıkışlı cevapların karışması önlenir.
+- Varsayılan gezinmede Çekilişler oturum açmamış ziyaretçilere de gösterilir.
+- Üretim paketi test, doküman, araç ve ön yüz kaynak klasörlerini içermez. Kaynak etiketi ile 1.0.916 FULL paketi arasındaki fark bu sürümde hizalandı.
+- Yönetim paneli kapsam dışında bırakıldı. UPDATE paketi 1.0.916 kurulumlarından yükseltir.
+
+## 1.0.916 — Hata bildirimi koyu tema düzeltmesi
+
+- Hata bildirimi penceresi, başlığı, kapatma düğmesi ve form alanları koyu temaya uyarlandı.
+- Gömülü form, kullanıcı tercihindeki temayı ve koyu tema stil dosyasını kullanır.
+- Yönetim paneli ve açık tema değiştirilmedi. UPDATE paketi 1.0.915 kurulumlarından yükseltir.
+
+## 1.0.915 — Koyu tema yüzeyleri
+
+- Hesap merkezi yan panel başlığı artık panelin koyu yüzeyiyle uyumlu.
+- Hesap menüsündeki yetkili araçları bölümü ve bağlantıları koyu temada açık zemin bırakmaz.
+- Yönetim paneli ve açık tema değiştirilmedi. UPDATE paketi 1.0.914 kurulumlarından yükseltir.
+
+## 1.0.914 — Koyu tema hesap menüsü kontrastı
+
+- Yetkili menüsü bağlantıları ve çıkış bağlantısı koyu temada okunaklı yüzey/renklerle gösterilir.
+- Hesap özetindeki kullanıcı adı koyu zeminde yüksek kontrastlı mint renkle gösterilir.
+- Yönetim paneli ve açık tema değiştirilmedi. UPDATE paketi 1.0.913 kurulumlarından yükseltir.
+
+## 1.0.913 — Hesap menüsü ve profil görseli koyu tema düzeltmeleri
+
+- Kullanıcı menüsündeki grup kartları ve hesap ayarları yan panel başlığı koyu temaya uyarlandı.
+- Avatar ve banner boş önizlemeleri koyu yüzey, görünür metin ve yeşil simge kullanır.
+- UPDATE paketi 1.0.912 kurulumlarından yükseltir.
+
+## 1.0.912 — Canlı koyu tema ve sıralama düzeltmeleri
+
+- Üye dizini ve tanıtım slaytlarındaki açık zemin, mobil menü düğmesi ve forum sayaçlarının koyu tema kontrastı düzeltildi.
+- Forum çevrimiçi üyeler bağlantısı ve hesap özeti güvenlik/bildirim yüzeyleri görünür hale getirildi.
+- Puan sıralaması tepki tabloları bulunmayan eski kurulumlarda hesap yaşı ve görünür mesajlarla çalışmaya devam eder.
+- Önceki sürümde gelen destek eki sınırı dosya başına 2 MiB olarak korunur.
+- Yönetim paneli ve açık tema değiştirilmedi. UPDATE paketi 1.0.911 kurulumlarından yükseltir.
+
+## 1.0.911 — Koyu tema ve ek dosya sınırı
+
+- Hesap menüsü, cüzdan boş durumları, Marketplace bilgi kartları ve güvenlik/bildirim yüzeylerindeki koyu tema kontrastı iyileştirildi.
+- Satıcı ödeme talebi formu dar ekranlarda alt alta, geniş ekranda düzenli sütunlarda gösterilir.
+- Destek talebi ekleri sunucu tarafında dosya başına 2 MiB ile sınırlandı; form açıklaması bu sınırla eşitlendi.
+- UPDATE paketi 1.0.910 kurulumlarından yükseltir.
+
+## 1.0.910 — SSS oturum ve koyu tema düzeltmeleri
+
+- SSS sayfası kişiye göre değişen gezinme/oturum durumunu ortak önbelleğe bırakmaz; eski misafir başlığının oturum açmış kullanıcıya gösterilmesi engellenir.
+- Çekilişler bağlantısı, oturum açmış kullanıcılarda varsayılan “Diğer” menüsünde tüm sayfalarda aynı şekilde görünür.
+- Ana sayfa öne çıkan içerikleri, Marketplace bilgi kartları, sunucu kategorileri, üye listesi ve profil kartındaki koyu tema yüzey/kontrast sorunları giderildi.
+- Sayfa yükleme ekranının arka planı ve kitap görseli koyu temaya uyarlandı. Açık görünüm ve yönetim paneli kapsam dışı tutuldu.
+- UPDATE paketi 1.0.909 kurulumlarından yükseltir.
+
+## 1.0.909 — Koyu görünüm ve bağlantı düzeltmeleri
+
+- Forum kategori simgeleri ve Marketplace kategori kartları koyu görünümde açık renk bloklar bırakmayacak şekilde düzeltildi.
+- Portfolyo sekmeleri, editör araçları ve hesap/ilan yüzeylerinin koyu tema kontrastı iyileştirildi.
+- İçerik yolu metinlerinin kontrastı artırıldı; çekiliş sayfasındaki bozuk Topluluk bağlantısı forum dizinine yönlendirildi.
+- Yönetim paneli görünümü değiştirilmedi. UPDATE paketi 1.0.908 kurulumlarından yükseltir.
+
+## 1.0.908 — Koyu görünüm sayfa kapsamı
+
+- Yardım Merkezi kategori kartları, makale satırları ve kahraman alanı metinlerinin koyu görünüm kontrastı düzeltildi.
+- Forum akışı ve filtre bağlantıları, Marketplace kategori/filtre/sepet/satıcı yüzeyleri, grup etkinlikleri, portfolyo yönetimi ve sunucu arama alanlarındaki sabit açık yüzeyler koyu palete uyarlandı.
+- Üye profil sekmeleri ve birincil düğmeler koyu modda tutarlı arka plan ve metin kontrastına geçirildi.
+- Önceki sayfa düzeltmeleri korundu; açık görünüm ve yönetim paneli renk paleti değiştirilmedi.
+- UPDATE paketi 1.0.907 kurulumlarından yükseltir.
+
+## 1.0.907 — Koyu görünüm sayfa düzeltmeleri
+
+- Marketplace kategori ve bilgi kartları, forum başlık şeritleri ve sunucu dizini kartları koyu yüzeylerle eşitlendi.
+- Üye kartı ve profil penceresi istatistikleri ile portfolyo araması koyu modda okunaklı hale getirildi.
+- Ortak içerik slider'larında başlık ve gezinme kontrastı artırıldı; açık tema ve yönetim paneli görünümü korunur.
+- UPDATE paketi 1.0.906 kurulumlarından yükseltir.
+
+## 1.0.906 — Koyu görünüm renk uyumu
+
+- Koyu görünüm, açık yüzeyleri siyaha yakın nötr tonlara çevirir.
+- Mevcut Forwext yeşil vurguları ve genel tasarım dili korunur.
+
+## 1.0.905 — Koyu görünüm
+
+- Açık görünüm varsayılan kalır; ziyaretçi ve üyeler üst gezinmedeki düğmeyle koyu görünüme geçebilir.
+- Tercih birinci taraf çereziyle saklanır ve sayfalar arasında korunur.
+- Koyu görünüm açık yüzeyleri, metinleri ve form kontrollerini koyu palete geçirirken Forwext yeşil kimliğini ve mevcut koyu hero alanlarını korur.
+
+## 1.0.904 — Üst şerit ve yetkili bağlantıları
+
+- Geniş masaüstü ekranlarında üst şeride yeterli genişlik verildi; yetkili bağlantılarının tek başına alt satıra düşmesi engellendi.
+- Orta ekranlarda bağlantılar tutarlı bir ikinci satıra geçer; küçük ekranlardaki mevcut sarılma davranışı korunur.
+
+## 1.0.903 — Hesap ve gezinme düzeltmeleri
+
+- Hesap merkezinden kullanıcı kendi bildirimlerine, raporlarına, uyarılarına ve hata bildirimlerine doğrudan ulaşabilir.
+- Profil adresi, profil etkinliği, mesajlar, kaydedilenler, davetler, üyelik yükseltmeleri ve yazım sözlüğü hesap merkezinde tek yerde toplandı.
+- Özel gezinme yapılandırması kullanıldığında varsayılan üye sıralaması bağlantısı zorla eklenmez; varsayılan genel gezinmede sıralama erişimi korunur.
+- Mobil tarayıcı fixture'ı ortak sayfa yükleyici betiğini de çalıştırır; yüklenme durumu testi uygulamanın gerçek davranışını izler.
+
+## 1.0.902
+
+- Tarayıcı regresyon akışı, yenileme sonrası sayfa yükleyicisinin kapanmasını bekleyerek kategori etkileşimini kararlı biçimde doğrular.
+- Kapalı forum kategorilerindeki satırlar mobil ve masaüstü görünümünde gizlenir.
+
+## 1.0.901
+
+- Collapsed forum categories no longer paint their child rows in responsive layouts.
+
+## 1.0.900 — Kurulum kurtarma ve nitelendirme düzeltmeleri
+
+- Migration’ları uygulanmış fakat tema tohumu eksik kalmış kurulumlar artık seçilen ilk temayı güvenli biçimde oluşturur; yayımlanmış temalar korunur.
+- Destek talebi XSS testi, kullanıcıya açık sayfalardaki ortak topluluk hero tasarımını doğrular.
+- Kurulum smoke kontrolü, ana sayfanın güncel ortak slider başlığını doğrular.
+- Upgrade smoke kontrolü, yayın migration’ının uygulanmasını ve onarılabilir eski migration’ların ardından ikinci geçişin idempotent kalmasını doğrular.
+- Chromium smoke kontrolü, mobil menü betiğini sabit `/public` yolu yerine uygulamanın temel yolundan doğrular.
+- 1.0.899 migration idempotency düzeltmeleri ve 1.0.898 marketplace/navbar iyileştirmeleri dahildir.
+- UPDATE paketi 1.0.898 kurulumlarından yükseltir.
+
+## 1.0.899 — Migration doğrulama ve yayın denetimi
+
+- Kurulum migration’larının ikinci geçişte yeniden uygulanmasına yol açan migration kimlikleri artık smoke çıktısında listeleniyor; bu, veritabanına göre değişen idempotency hatasının kesin kaynağını gösterir.
+- Smoke çıktısı, ikinci geçiş öncesinde başarısız olan migration sözleşmelerinin doğrulama açıklamalarını da içerir.
+- Yeni ileri migration, kurulum sahibine geniş izinler verildikten sonra moderatör, destek ve itiraz inceleme sınırlarını tekrar uygular; var olan kurulum kayıtlarını değiştirmez.
+- Topluluk etkileşim migration sözleşmesi yedi tepki türünü kapsıyor; metadata sorgu sayısı güncel migration ile eşitlendi.
+- Chromium nitelendirme akışındaki eksik `browser:thread-share` komutu eklendi.
+- Marketplace ilan verme yerleşimi ve mobil hesap menüsü düzeltmeleri 1.0.898’den devralındı.
+- UPDATE paketi doğrudan 1.0.898 kurulumlarından yükseltir.
+
+## 1.0.898 — Marketplace ve mobil hesap menüsü
+
+- Kurulum migration’ları, tarih tabanlı migration kimliklerine göre çalıştırılıyor. Bu, yeni şema ve rol onarımlarının ön koşullarından önce uygulanmasını engeller; özellikle kurulumdaki sosyal etkileşim ve Site Sahibi rolü doğrulamalarını etkiler.
+- Marketplace’teki “İlan ver” eylemi arama araçları paneline taşındı ve arama alanının üstünde gösteriliyor.
+- Mobil navbar hesap menüsündeki bağlantı ve ekip kısayolları sıkıştırıldı; iç kaydırma gereksinimini azaltmak için alan kullanımı iyileştirildi.
+
 Forwext follows the binding project roadmap during pre-release development. Semantic version release entries become authoritative once releasable packaging begins.
+
+## 1.0.897 — Kurulum yetkisi, bakım modu ve hesap/API işleri
+
+- Onarım migration’ı, eski veya kısmen kurulmuş veritabanlarında `administrator` rolünü doğrulamadan önce korumalı Site Sahibi rolünü tutarlı hale getirir. Kurulumdaki yinelenen rol upsert’i de koruma, tür ve öncelik alanlarını yeniden yazar.
+- Giriş yapmış kullanıcılar Hesap Merkezi’nden sınırlandırılmış JSON hesap verisi dışa aktarımı indirebilir; parola, kimlik doğrulama sırrı, oturum belirteci ve ikili dosya alanları dışarı alınmaz.
+- API v1’e izin kapsamı ve mevcut içerik yetkisi kontrolleriyle mesaj tepkisi ekleme/kaldırma uçları eklendi (`PUT` / `DELETE /api/v1/posts/{postId}/reaction`).
+- Bakım modu artık site genelinde ziyaretçi isteklerini iki dilli, responsive 503 ekranına yönlendirir; bakım izni olan yetkili hesaplar ile giriş ve webhook gibi operasyonel uçlar erişilebilir kalır.
+- Üye sıralamasındaki profil baş harfi üretimi `mbstring` olmayan cPanel kurulumlarında da çalışacak ortak fallback’i kullanır.
+- Hesap silme, Web Push, içe aktarıcılar ve e-posta digest/yanıt akışları bu sürümde tamamlanmamıştır.
 
 ## 1.0.896 — Interface consistency and accessibility
 

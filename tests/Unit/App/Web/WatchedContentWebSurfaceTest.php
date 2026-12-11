@@ -17,6 +17,7 @@ final class WatchedContentWebSurfaceTest extends TestCase
     {
         $html = WatchedContentHtml::page(
             [[
+                'kind' => 'Konu',
                 'title' => '<script>watched</script>',
                 'subtitle' => 'Forum açıklaması',
                 'href' => '/community/threads/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',

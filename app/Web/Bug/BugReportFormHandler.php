@@ -86,8 +86,9 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
             $source = $this->safeSource($request->parsedBody()['source_path'] ?? $request->query()['source'] ?? null);
             $suffix = $source === null ? '' : '&source=' . rawurlencode($source);
             $panel = ($request->query()['panel'] ?? null) === '1' ? '&panel=1' : '';
+            $theme = ($request->query()['theme'] ?? null) === 'dark' ? '&theme=dark' : '';
             return Response::text('', 303)
-                ->withHeader('Location', $this->basePath->prepend('/bugs/report?error=1' . $suffix . $panel))
+                ->withHeader('Location', $this->basePath->prepend('/bugs/report?error=1' . $suffix . $panel . $theme))
                 ->withHeader('Cache-Control', 'no-store');
         }
     }
@@ -109,6 +110,7 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
             $created,
             ($request->query()['error'] ?? null) === '1',
             ($request->query()['panel'] ?? null) === '1',
+            ($request->query()['theme'] ?? null) === 'dark' ? 'dark' : 'light',
         ))->withHeader('Cache-Control', 'private, no-store');
     }
 
@@ -128,7 +130,10 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
                 : 'attachment';
             $uploads[] = new BugUpload(
                 $filename,
-                $this->uploadedFiles->read($file, $this->attachmentQuota->maxFileBytes),
+                $this->uploadedFiles->read($file, min(
+                    $this->attachmentQuota->maxFileBytes,
+                    $this->policy->maxAttachmentBytes,
+                )),
             );
         }
 
@@ -145,10 +150,12 @@ final readonly class BugReportFormHandler implements RequestHandlerInterface
         );
 
         $panel = ($request->query()['panel'] ?? null) === '1';
+        $theme = ($request->query()['theme'] ?? null) === 'dark';
         $source = $this->safeSource($body['source_path'] ?? null);
         $target = $panel
             ? '/bugs/report?created=' . rawurlencode($receipt->submission->report->reportId->value())
                 . '&panel=1' . ($source === null ? '' : '&source=' . rawurlencode($source))
+                . ($theme ? '&theme=dark' : '')
             : '/bugs/' . rawurlencode($receipt->submission->report->reportId->value());
 
         return Response::text('', 303)

@@ -303,6 +303,9 @@ jobs:
             --exclude 'dist/' \
             --exclude 'tests/' \
             --exclude 'tools/' \
+            --exclude 'frontend/' \
+            --exclude 'examples/' \
+            --exclude 'update-manifest.json' \
             --exclude 'node_modules/' \
             --exclude 'frontend/next/' \
             --exclude 'composer*.json' \
@@ -358,13 +361,20 @@ jobs:
           if ! gh release download "$PREVIOUS_TAG" \
             --pattern 'forwext-v*-full.zip' \
             --dir "$PREVIOUS_DIR"; then
-            echo "Previous release predates the full.zip naming contract; using the immutable legacy install.zip asset as source." >&2
-            gh release download "$PREVIOUS_TAG" \
-              --pattern 'forwext-*-install.zip' \
-              --dir "$PREVIOUS_DIR"
+            if ! gh release download "$PREVIOUS_TAG" \
+              --pattern 'Forwext-*-FULL.zip' \
+              --dir "$PREVIOUS_DIR"; then
+              echo "Previous release uses a legacy install.zip asset name; using that immutable package as source." >&2
+              gh release download "$PREVIOUS_TAG" \
+                --pattern 'forwext-*-install.zip' \
+                --dir "$PREVIOUS_DIR"
+            fi
           fi
 
           PREVIOUS_ZIP="$(find "$PREVIOUS_DIR" -maxdepth 1 -type f -name 'forwext-v*-full.zip' | head -n 1)"
+          if [ -z "$PREVIOUS_ZIP" ]; then
+            PREVIOUS_ZIP="$(find "$PREVIOUS_DIR" -maxdepth 1 -type f -name 'Forwext-*-FULL.zip' | head -n 1)"
+          fi
           if [ -z "$PREVIOUS_ZIP" ]; then
             PREVIOUS_ZIP="$(find "$PREVIOUS_DIR" -maxdepth 1 -type f -name 'forwext-*-install.zip' | head -n 1)"
           fi

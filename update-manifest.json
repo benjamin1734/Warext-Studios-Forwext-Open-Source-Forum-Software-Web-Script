@@ -1,45 +1,36 @@
 {
-    "schema": 1,
-    "source_version": "1.0.894",
-    "target_version": "1.0.895",
-    "add": [
-        "public/assets/forum-home-hero-community.jpg"
-    ],
-    "replace": [
-        "VERSION",
-        "public/assets/page-loader.css",
-        "public/assets/site-base.css",
-        "public/assets/site-components.css",
-        "public/assets/site-modern.css",
-        "public/assets/site-pages.css",
-        "tools/verify-release-contracts.php"
-    ],
-    "delete": [
-        "public/assets/forum-home-hero-community.png"
-    ],
-    "preserve": [
-        "config/generated.php",
-        "config/secret.key",
-        "public/storage/**",
-        "storage/backups/**",
-        "storage/cache/**",
-        "storage/files/**",
-        "storage/install/installed-version.json",
-        "storage/logs/**",
-        "storage/secrets/**",
-        "storage/sessions/**"
-    ],
-    "migrations": [],
-    "rebuild": [],
-    "checksum_algorithm": "sha256",
-    "checksum": {
-        "VERSION": "d58a2cdbbd60d1f5321e95f385a2f9bbfb6337a54be570200ea88555818fa123",
-        "public/assets/forum-home-hero-community.jpg": "e7065fb85ad7eb5a5e85be57628eed37f962a03a3128c6c98fb1db7f17e4e33b",
-        "public/assets/page-loader.css": "6afab0b81de99886cfbd96c0df6801346d4bd4e41131616fa5f368b15fec78dd",
-        "public/assets/site-base.css": "235be1164e8f3f3280d7b682e82dbbbd0ee9fda4f33bfe01f69c2c5c784a0232",
-        "public/assets/site-components.css": "04cd671da3e695bf27e595772bc7dd31cf2fcdc0e2d7a78409f2968e3dfd8c3d",
-        "public/assets/site-modern.css": "3b39bb51669cadab26934269bc3ec032c1d33385ff43ac3c3c3587eea9cd8c8e",
-        "public/assets/site-pages.css": "5f99ea6df3f585ab3c476152231e1f9e8315562b629466008671eca4b310eca6",
-        "tools/verify-release-contracts.php": "7fb593a3efee36e10dec4584475ad8e7e19b997d33359f3f187dd8f17683a487"
-    }
+  "schema": 1,
+  "source_version": "1.0.915",
+  "target_version": "1.0.916",
+  "add": [],
+  "replace": [
+    "public/assets/site-dark.css",
+    "app/Web/Bug/BugReportFormHtml.php",
+    "CHANGELOG.md",
+    "RELEASE_NOTES.md",
+    "VERSION"
+  ],
+  "delete": [],
+  "preserve": [
+    ".htaccess",
+    "config/generated.php",
+    "config/secret.key",
+    "public/.htaccess",
+    "public/storage/**",
+    "storage/backups/**",
+    "storage/files/**",
+    "storage/install/installed-version.json",
+    "storage/logs/**",
+    "storage/secrets/**"
+  ],
+  "migrations": [],
+  "rebuild": [],
+  "checksum_algorithm": "sha256",
+  "checksum": {
+    "public/assets/site-dark.css": "9bd534ae13345c60f39b8bab8a82432f5afc7816e1c977330d910add1727d60b",
+    "app/Web/Bug/BugReportFormHtml.php": "9c40d58e0e0444d8358c919becf140cb224c918d2e8f0ed764dcf833afbc9256",
+    "CHANGELOG.md": "9cab5a408304d150d57def14399b3cea195f6f1f3eeb919936178fddbbe295de",
+    "RELEASE_NOTES.md": "5554d29c77fe934e57ac22776b99901e0457d56e1f98007067ec16c3a2039368",
+    "VERSION": "72860f7146ae9a4eca908ff9803d81afc6cb24f0c41035b5f039de49dc5ca4db"
+  }
 }

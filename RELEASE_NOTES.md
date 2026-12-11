@@ -1,3 +1,264 @@
+# Forwext 1.0.917
+
+## Düzeltmeler
+- Hesap verisi dışa aktarımı sabit bir izin listesine alındı; moderasyon ve üçüncü taraf ilişkileri dışarı aktarılmaz.
+- Veri dışa aktarma kullanıcı başına 5 dakikada 5 isteğe sınırlandı.
+- Hata bildirimi ekleri sunucu tarafında da dosya başına 2 MiB ve en fazla 5 dosyayla kısıtlandı.
+- Koyu temada hesap menüsü, profil görseli önizlemesi ve hata bildirim penceresindeki açık yüzeyler düzeltildi.
+- Satıcı ödeme formu küçük ekranlarda hizalanır; hata/erişim sayfaları koyu tema tercihini izler.
+- SSS sayfasındaki önbellek, giriş durumuna göre özel ve önbelleksiz yanıt döndürür.
+- Mobil hesap menüsünü etkileyen bozuk CSS medya sorguları düzeltildi.
+- Çekilişler, varsayılan gezinmede oturum açmamış kullanıcılara da gösterilir.
+- FULL paketten test, doküman, araç, örnek ve ön yüz geliştirme kaynakları çıkarıldı.
+- Yönetim paneli değişiklik kapsamı dışındadır.
+- UPDATE paketi 1.0.916 sürümünden yükseltir.
+
+## Fixes
+- Restricted account exports to an explicit table, column, and ownership allowlist; moderation records and third-party relationship records are excluded.
+- Rate-limited exports to five requests per user every five minutes.
+- Enforced a 2 MiB per-file limit and five-file maximum for bug report attachments on the server.
+- Fixed dark-theme surfaces in the account menu, profile media previews and bug report dialog.
+- Improved the seller payout form layout on small screens and made error pages follow the dark-theme preference.
+- Made FAQ responses private and non-cacheable so authenticated and guest content cannot be mixed by caches.
+- Repaired invalid mobile account-menu CSS media queries.
+- Made Giveaways visible in default navigation to signed-out visitors.
+- Excluded tests, docs, tools, examples and frontend development sources from FULL packages.
+- No administration-panel changes are included.
+- The UPDATE package upgrades from version 1.0.916.
+
+---
+
+# Forwext 1.0.916
+
+## Düzeltmeler
+- Hata bildirimi penceresindeki beyaz alanlar ve form kontrolleri koyu tema paletine alındı.
+- Gömülü form artık site temasını takip eder.
+- Yönetim paneli ve açık tema değiştirilmedi.
+- UPDATE paketi 1.0.915 sürümünden yükseltir.
+
+## Fixes
+- Fixed the white dialog, header and form surfaces in the dark theme.
+- The embedded report form now follows the selected site theme.
+- The admin panel and light appearance were left unchanged.
+- The UPDATE package upgrades from version 1.0.915.
+
+---
+
+# Forwext 1.0.915
+
+## Düzeltmeler
+- Hesap merkezi yan panel başlığı koyu tema yüzeyiyle eşitlendi.
+- Yetkili araçları bölümü, başlığı ve bağlantıları koyu temaya uyarlandı.
+- Yönetim paneli ve açık tema değiştirilmedi.
+- UPDATE paketi 1.0.914 sürümünden yükseltir.
+
+## Fixes
+- Matched the account sidebar heading to the dark surface.
+- Fixed light backgrounds in the staff tools section, heading and links.
+- The admin panel and light appearance were left unchanged.
+- The UPDATE package upgrades from version 1.0.914.
+
+---
+
+# Forwext 1.0.914
+
+## Düzeltmeler
+- Yetkili menüsü düğmeleri, çıkış bağlantısı ve hesap özeti kullanıcı adı koyu temada okunaklı hale getirildi.
+- Yönetim paneli ve açık tema değiştirilmedi.
+- UPDATE paketi 1.0.913 sürümünden yükseltir.
+
+## Fixes
+- Improved dark-theme contrast for staff menu actions, logout and the account summary username.
+- The admin panel and light appearance were left unchanged.
+- The UPDATE package upgrades from version 1.0.913.
+
+---
+
+# Forwext 1.0.913
+
+## Düzeltmeler
+- Hesap açılır menüsü ve hesap ayarları yan panel başlığındaki açık renk yüzeyler koyu temaya uyarlandı.
+- Avatar ve banner görsel önizleme alanları koyu yüzey ve okunabilir simge/metin kullanır.
+- UPDATE paketi 1.0.912 sürümünden yükseltir.
+
+## Fixes
+- Fixed remaining light surfaces in the account menu and account settings sidebar for dark appearance.
+- Updated empty avatar and banner previews to use dark surfaces with visible icon and copy.
+- The UPDATE package upgrades from version 1.0.912.
+
+---
+# Forwext 1.0.912
+
+## Düzeltmeler
+- Canlı koyu tema denetiminde bulunan üye dizini/slayt arka planı, mobil menü, forum sayaçları ve hesap özeti kontrast sorunları giderildi.
+- Puan sıralaması, eski kurulumlarda tepki tabloları yoksa hesap yaşı ve görünür mesajlarla çalışır.
+- Yönetim paneli ve açık görünüm değiştirilmedi.
+- Destek talebi ekleri dosya başına en fazla 2 MiB olarak kalır.
+- UPDATE paketi 1.0.911 sürümünden yükseltir.
+
+## Fixes
+- Fixed dark-theme contrast in the live member directory, mobile navigation, forum counts and account summary.
+- Points ranking falls back to account age and visible posts when reaction tables are unavailable on older installations.
+- The admin panel and light appearance were left unchanged.
+- Support ticket attachments remain limited to 2 MiB per file.
+- The UPDATE package upgrades from version 1.0.911.
+
+---
+# Forwext 1.0.911
+
+## Düzeltmeler
+- Koyu görünümde hesap menüsü, cüzdan boş durumları ve bazı hesap/Marketplace kartlarının kontrastı düzeltildi.
+- Satıcı ödeme formu ekran genişliğine uyumlu hale getirildi.
+- Destek taleplerine eklenen her dosya için sunucu tarafı sınırı 2 MiB oldu (en fazla 5 dosya).
+- UPDATE paketi 1.0.910 sürümünden yükseltir.
+
+## Fixes
+- Improved dark-mode contrast in the account menu, wallet empty states and selected account/marketplace surfaces.
+- Made the seller payout form responsive.
+- Support ticket attachments are now limited server-side to 2 MiB per file, with up to five files.
+- The UPDATE package upgrades from version 1.0.910.
+
+---
+# Forwext 1.0.910
+
+## Düzeltmeler
+- SSS sayfasının kişiye özel gezinme ve oturum bilgisi artık ortak önbellekte tutulmuyor; oturum açmış kullanıcılara eski misafir başlığı gösterilmiyor.
+- Oturum açmış kullanıcıların “Diğer” menüsündeki Çekilişler bağlantısı tüm varsayılan sayfalarda tutarlı.
+- Koyu temada ana sayfa boş durumları ve paylaşım araçları, Marketplace kartları, sunucu kategori listesi, üye dizini ve üye profil penceresinin renkleri/kontrastı iyileştirildi.
+- Sayfa yükleme ekranı koyu temada açık renkli tam ekran yüzey bırakmıyor.
+- Yönetim paneli ve açık görünüm değiştirilmedi.
+- UPDATE paketi 1.0.909 sürümünden yükseltir.
+
+## Fixes
+- The FAQ page no longer exposes its user-specific navigation and session shell to shared caching, preventing a stale guest header from appearing after sign-in.
+- The Giveaways link now appears consistently in the default More menu for signed-in users across pages.
+- Improved dark-theme surfaces and contrast for homepage empty states and share controls, Marketplace cards, server categories, member directory and member profile popover.
+- The page loader now uses the dark palette instead of a bright full-screen surface.
+- The light appearance and admin panel were left unchanged.
+- The UPDATE package upgrades from version 1.0.909.
+
+---
+# Forwext 1.0.908
+
+## Koyu görünüm sayfa kapsamı
+- Yardım Merkezi kartları, SSS satırları ve hero metinleri koyu görünümde okunaklı hale getirildi.
+- Forum akışı ve filtre bağlantıları, Marketplace kategori/filtre/sepet/satıcı bölümleri, grup etkinlikleri, portfolyo yönetimi ve sunucu arama alanlarındaki sabit açık yüzeyler düzeltildi.
+- Üye profil sekmeleri ve birincil düğmeler koyu modda tutarlı kontrasta geçirildi.
+- Marka yeşilleri korundu; açık görünüm ve yönetim paneli paleti değiştirilmedi.
+- UPDATE paketi 1.0.907 kurulumlarından yükseltir.
+
+## Dark appearance page coverage
+- Fixed contrast for Help Center cards, FAQ rows and hero copy in dark appearance.
+- Corrected fixed light surfaces across forum feeds and filters, Marketplace categories/filters/cart/seller areas, group events, portfolio management and server search.
+- Matched profile tabs and primary buttons to the dark palette with clear contrast.
+- Preserved Forwext greens, light appearance and the admin palette.
+- The UPDATE package upgrades from 1.0.907.
+
+---
+
+# Forwext 1.0.907
+
+## Koyu görünüm sayfa düzeltmeleri
+- Marketplace, forum, sunucu dizini, üye kartları, profil penceresi ve portfolyo aramasındaki açık kalan yüzeyler koyu modla uyumlu hale getirildi.
+- Başlık, istatistik, kategori ve slider metinlerinin kontrastı düzeltildi; yeşil marka vurguları korundu.
+- Açık tema ve yönetim panelinin renkleri değiştirilmedi.
+- UPDATE paketi 1.0.906 kurulumlarından yükseltir.
+
+## Dark appearance page fixes
+- Remaining light surfaces across Marketplace, forums, server directory, member cards, profile popovers and portfolio search now match dark appearance.
+- Improved contrast for headings, statistics, categories and carousel controls while retaining the green brand accents.
+- Light appearance and the admin panel palette remain unchanged.
+- The UPDATE package upgrades from 1.0.906.
+
+---
+
+# Forwext 1.0.902
+
+## Fixes
+
+- Browser regression checks now wait for the page loader to finish after reload before interacting with forum categories.
+- Collapsed forum categories keep their child rows hidden across responsive layouts.
+
+---
+
+# Forwext 1.0.901
+
+## Fixes
+
+- Collapsed forum categories now explicitly hide their rows, keeping the disclosure state consistent in mobile browsers.
+
+# Forwext 1.0.900
+
+## Kurulum kurtarma ve nitelendirme düzeltmeleri
+- Migration’ları tamamlanmış fakat ilk tema tohumu eksik kalmış kurulumlar, seçilen temayı kurulum kurtarmasında da güvenli biçimde oluşturur.
+- Destek talebi XSS regresyon testi, güncel ortak topluluk hero tasarımını doğrular.
+- Kurulum smoke kontrolü, ana sayfanın ortak slider yapısını doğrular.
+- Upgrade smoke kontrolü, yayın migration’ını ve doğrulama drift’i onarımını ikinci geçişteki idempotency ile birlikte sınar.
+- Chromium smoke kontrolü, kurulumun gerçek temel yolunda mobil menü betiğini doğrular.
+- Önceki 1.0.899 izin matrisi/migration düzeltmeleri ve 1.0.898 arayüz çalışmaları dahildir.
+- Update paketi 1.0.898 sürümünden yükseltir.
+
+## Installation recovery and qualification fixes
+- Recovery now safely seeds the selected initial theme when migrations are already present but no published theme exists, while preserving published themes.
+- The support ticket XSS regression test now checks the shared public community hero.
+- The install smoke check now validates the homepage's shared carousel markup.
+- The upgrade smoke check validates the release migration and idempotent recovery of schema drift across the first and second passes.
+- Chromium smoke validates the mobile navigation script under the application's configured base path.
+- Includes the permission-matrix and migration fixes from 1.0.899 and interface improvements from 1.0.898.
+- The update package upgrades from 1.0.898.
+
+---
+
+# Forwext 1.0.899
+
+## Kurulum doğrulaması ve release düzeltmeleri
+- MariaDB/MySQL migration smoke denetimi artık ikinci geçişte yeniden uygulanan migration kimliklerini hata çıktısında gösterir; idempotency hatasını kök migration’a kadar izlemek mümkün.
+- Reaksiyon migration sözleşmesi yedi türü (olumlu, nötr ve olumsuz) doğrular; forum metadata sorgu beklentisi güncel şemayla eşleşir.
+- Browser nitelendirme akışının eksik `browser:thread-share` komutu eklendi.
+- Marketplace ilan verme yerleşimi ve mobil hesap menüsü iyileştirmeleri 1.0.898’den devralındı.
+- Update paketi 1.0.898 sürümünden yükseltir.
+
+## Migration verification and release fixes
+- The MariaDB/MySQL migration smoke check reports migration IDs reapplied on its second pass, exposing the exact source of idempotency failures.
+- Failed pre-pass migration contracts are included with their verification diagnostics.
+- Added a forward-only migration that restores moderator, support-ticket and appeal-review permission boundaries after installer-owner grants.
+- Updated reaction migration contracts to verify all seven positive, neutral and negative reactions, and aligned forum metadata query expectations with the current schema.
+- Added the missing `browser:thread-share` command used by browser qualification.
+- Carries forward Marketplace listing placement and mobile account menu improvements from 1.0.898.
+- The update package upgrades from 1.0.898.
+
+---
+
+# Forwext 1.0.898
+
+## Kurulum güvenilirliği ve arayüz düzeltmeleri
+- Kurulum migration’ları tarih tabanlı kimliğe göre sıralanır; sosyal etkileşim ve Site Sahibi rol onarımları gibi bağımlı adımların yanlış sırada çalışması önlenir.
+- Marketplace’teki “İlan ver” eylemi arama panelinin üstüne taşındı.
+- Mobil hesap menüsündeki alan kullanımı iyileştirildi ve gereksiz iç kaydırma azaltıldı.
+- Update paketi doğrudan 1.0.897 kurulumlarından yükseltir.
+
+## Kurulum reliability and interface fixes
+- Installation migrations now run in timestamp order, preventing prerequisite-dependent steps such as social interactions and Site Owner role repairs from running out of order.
+- Moved the Marketplace “Create listing” action above the search panel.
+- Improved mobile account menu spacing and reduced unnecessary inner scrolling.
+- The update package upgrades directly from 1.0.897.
+
+---
+
+# Forwext 1.0.897
+
+## Kurulum güvenilirliği ve ortak sistemler
+- Kurulumdan önce korumalı Site Sahibi rolünü düzelten yeni idempotent migration eklendi; tekrar kurulum/upsert sırasında rolün yetki türü, korunması ve önceliği kaybolmuyor.
+- Giriş yapan kullanıcılar Hesap Merkezi'nden sınırlandırılmış JSON hesap verisi dışa aktarımı indirebilir. Kimlik doğrulama sırları ve ikili dosyalar hariç tutulur.
+- API v1 için mesaj tepkisi ekleme ve kaldırma uçları eklendi. `posts.write` API kapsamı ve içerik izinleri uygulanır.
+- Bakım modu, yetkisiz ziyaretçileri Türkçe/İngilizce bakım ekranına yönlendirir; bakım yetkisi olan yönetici ve gerekli operasyonel uçlar çalışmaya devam eder.
+- Üye sıralaması, `mbstring` uzantısı bulunmayan paylaşımlı hosting ortamlarında da profil baş harfini üretebilir.
+
+## Açık kalan büyük işler
+- Hesap silme akışı, Web Push, forum içe aktarıcıları ve e-posta digest/yanıt akışları bu sürümün kapsamına dahil değildir.
+
+---
+
 # Forwext 1.0.896
 
 ## Arayüz tutarlılığı ve erişilebilirlik
@@ -121,3 +382,32 @@ The review items for template overrides, write-capable API, Web Push, forum impo
 - Removed the secondary link row from all public pages. Account and community links remain available in their existing user menus.
 - No secondary link bar is rendered below the navbar; mobile navigation and the admin panel behavior are preserved.
 
+# Forwext 1.0.898
+
+## Marketplace ve mobil hesap menüsü
+- Marketplace’teki “İlan ver” eylemi arama araçları panelinin üstüne alındı; arama alanı ve açıklama kartlarıyla aynı yüzey içinde düzenlendi.
+- Mobil hesap menüsünün bağlantı ve yetkili kısayolları daha kompakt hale getirildi; kullanılabilir ekran alanı artırıldı.
+
+## Marketplace and mobile account menu
+- Moved the Marketplace listing action above the search field inside the shared search tools panel.
+- Made account links and staff shortcuts more compact on mobile to reduce inner scrolling.
+
+**Packages:** FULL for a fresh installation; UPDATE for 1.0.897 installations.
+
+# Forwext 1.0.909
+
+## Koyu görünüm ve bağlantı düzeltmeleri
+- Forum kategori simgeleri, Marketplace kategori kartları ve portfolyo sekmelerindeki açık renk bloklar koyu yüzeylerle değiştirildi.
+- Zengin metin editörü araçları ve hesap/ilan yüzeylerinin koyu tema okunabilirliği iyileştirildi.
+- İçerik yolu kontrastı artırıldı ve çekiliş sayfasındaki Topluluk bağlantısı düzeltildi.
+- Yönetim paneli görünümü değişmedi.
+- UPDATE paketi 1.0.908'den yükseltir.
+
+## Dark appearance and link fixes
+- Fixed light blocks on forum category icons, Marketplace category cards and portfolio tabs.
+- Improved dark-mode readability for rich-text editor tools and account/listing surfaces.
+- Improved breadcrumb contrast and corrected the Community link on the giveaway page.
+- Admin panel appearance is unchanged.
+- The UPDATE package upgrades from 1.0.908.
+
+---

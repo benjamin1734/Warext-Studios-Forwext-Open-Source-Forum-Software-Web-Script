@@ -101,7 +101,7 @@ final class GiveawayHtml
         $body = '<section class="giveaway-index discovery-page giveaway-index-modern">'
             . $hero
             . '<nav class="breadcrumb" aria-label="İçerik yolu"><a href="' . self::e($basePath->prepend('/')) . '">Ana Sayfa</a><span aria-hidden="true">›</span>'
-            . '<a href="' . self::e($basePath->prepend('/community')) . '">Topluluk</a><span aria-hidden="true">›</span><span>Çekilişler</span></nav>'
+            . '<a href="' . self::e($basePath->prepend('/forums')) . '">Topluluk</a><span aria-hidden="true">›</span><span>Çekilişler</span></nav>'
             . ($canCreate ? '<div class="giveaway-index-page-actions">' . $actions . '</div>' : '')
             . '<div id="giveaway-list" class="giveaway-index-layout"><div class="giveaway-index-main">' . $tabs;
         if ($visible === []) {

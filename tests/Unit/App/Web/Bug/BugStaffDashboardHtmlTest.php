@@ -17,6 +17,14 @@ use Forwext\Core\Bug\Staff\BugStaffDashboard;
 use Forwext\Core\Bug\Staff\BugStaffFilter;
 use Forwext\Core\Bug\Staff\BugStaffSummary;
 use Forwext\Core\Domain\Entity\EntityId;
+use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
+use Forwext\Core\Domain\Access\Permission\PermissionDefinition;
+use Forwext\Core\Domain\Access\Permission\PermissionEngine;
+use Forwext\Core\Domain\Access\Permission\PermissionKey;
+use Forwext\Core\Domain\Access\Permission\PermissionRuleRepository;
+use Forwext\Core\Domain\Access\Permission\PermissionValueType;
+use Forwext\Core\Domain\Access\UserAccessAssignment;
+use Forwext\Core\Domain\Access\UserAccessAssignmentProvider;
 use Forwext\Core\Routing\BasePath;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +73,8 @@ final class BugStaffDashboardHtmlTest extends TestCase
             new BasePath('/community'),
             [$staff->value()=>'<Admin>',$reporter->value()=>'<Reporter>'],
             'Admin',
+            $staff,
+            $this->staffAuthorizer(),
         );
 
         self::assertStringContainsString('/community/bugs/staff/export.csv',$html);
@@ -77,5 +87,32 @@ final class BugStaffDashboardHtmlTest extends TestCase
         self::assertStringContainsString('staff-dashboard discovery-page',$html);
         self::assertStringContainsString('surface-head staff-dashboard-head',$html);
         self::assertStringContainsString('class="staff-queue-row"',$html);
+    }
+
+    private function staffAuthorizer(): PermissionAuthorizer
+    {
+        $rules = new class implements PermissionRuleRepository {
+            public function definition(PermissionKey $key): ?PermissionDefinition
+            {
+                return new PermissionDefinition($key, PermissionValueType::Flag);
+            }
+
+            public function rules(
+                PermissionKey $key,
+                UserAccessAssignment $assignment,
+                ?EntityId $nodeId,
+            ): array {
+                unset($key, $assignment, $nodeId);
+                return [];
+            }
+        };
+        $assignments = new class implements UserAccessAssignmentProvider {
+            public function find(EntityId $userId): ?UserAccessAssignment
+            {
+                return new UserAccessAssignment($userId, EntityId::fromString(str_repeat('f', 32)));
+            }
+        };
+
+        return new PermissionAuthorizer(new PermissionEngine($rules), $assignments);
     }
 }

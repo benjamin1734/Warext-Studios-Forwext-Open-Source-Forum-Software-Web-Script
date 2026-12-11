@@ -43,6 +43,7 @@ final class ProfileSettingsWebSurfaceTest extends TestCase
         $profile = new UserProfile(
             UserId::fromStored(str_repeat('a', 32)),
             'Profil hakkında',
+            '',
             null,
             null,
             ProfileVisibility::Members,

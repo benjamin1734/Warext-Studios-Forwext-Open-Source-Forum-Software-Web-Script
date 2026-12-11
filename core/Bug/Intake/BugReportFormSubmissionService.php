@@ -54,6 +54,9 @@ final readonly class BugReportFormSubmissionService
             if (!$upload instanceof BugUpload) {
                 throw new InvalidArgumentException('Bug report uploads must be typed.');
             }
+            if (strlen($upload->contents) > $this->policy->maxAttachmentBytes) {
+                throw new InvalidArgumentException('Bug report attachment exceeds the per-file size limit.');
+            }
         }
 
         $reproductionSteps = self::field($reproductionSteps, 'reproduction steps', $this->policy->maxFieldBytes);

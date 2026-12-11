@@ -21,12 +21,13 @@ final class ResponsiveWebSurfaceTest extends TestCase
         self::assertStringContainsString('aria-expanded="false"', $html);
         self::assertStringContainsString('aria-controls="forwext-primary-navigation"', $html);
         self::assertStringContainsString('data-forwext-primary-navigation', $html);
-        self::assertStringContainsString('data-forwext-subnav', $html);
+        self::assertStringNotContainsString('data-forwext-subnav', $html);
         self::assertStringContainsString("'forums' => 'forums'", $html);
         self::assertStringContainsString('NavigationRuntime::registry()', $html);
         self::assertStringContainsString('id="main-content"', $html);
-        self::assertStringContainsString('/assets/mobile-nav.js', $html);
-        self::assertStringContainsString('<html lang="tr" dir="ltr">', $html);
+        self::assertStringContainsString("'assets/mobile-nav.js'", $html);
+        self::assertStringContainsString('$mobileNavScript', $html);
+        self::assertStringContainsString('$language', $html);
     }
 
     public function testReferenceShellUsesDensePrimarySecondaryAndToolPopoverContracts(): void
@@ -36,7 +37,7 @@ final class ResponsiveWebSurfaceTest extends TestCase
         $css = (string) file_get_contents($root . '/public/assets/site-components.css');
         $script = (string) file_get_contents($root . '/public/assets/mobile-nav.js');
 
-        self::assertStringContainsString('/* compact-reference-density-v1 */', $css);
+        self::assertStringContainsString('.nav-tool-popover', $css);
         self::assertStringContainsString("'portfolio' => 'portfolio'", $html);
         self::assertStringContainsString("'faq' => 'faq'", $html);
         self::assertStringContainsString('NavigationPlacement::Primary', $html);

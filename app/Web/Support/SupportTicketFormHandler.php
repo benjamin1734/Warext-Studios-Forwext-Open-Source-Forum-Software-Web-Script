@@ -220,7 +220,7 @@ final readonly class SupportTicketFormHandler implements RequestHandlerInterface
             }
             $uploads[] = new SupportUpload(
                 $filename,
-                $this->uploadedFiles->read($file, $this->attachmentQuota->maxFileBytes),
+                $this->uploadedFiles->read($file, SupportSubmissionPolicy::MAX_ATTACHMENT_BYTES),
             );
         }
 

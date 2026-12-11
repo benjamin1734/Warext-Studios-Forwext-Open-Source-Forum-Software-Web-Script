@@ -33,6 +33,8 @@ final class ApiV1EndpointRegistry
             new ApiV1EndpointDefinition('api.v1.threads.show','/api/v1/threads/{threadId}',[HttpMethod::Get],ApiV1Operation::ThreadShow,ApiV1Resource::Threads,ApiV1Scope::ThreadsRead,true,['threadId'=>$id]),
             new ApiV1EndpointDefinition('api.v1.threads.posts','/api/v1/threads/{threadId}/posts',[HttpMethod::Get],ApiV1Operation::ThreadPosts,ApiV1Resource::Posts,ApiV1Scope::PostsRead,true,['threadId'=>$id]),
             new ApiV1EndpointDefinition('api.v1.posts.show','/api/v1/posts/{postId}',[HttpMethod::Get],ApiV1Operation::PostShow,ApiV1Resource::Posts,ApiV1Scope::PostsRead,true,['postId'=>$id]),
+            new ApiV1EndpointDefinition('api.v1.posts.reaction.set','/api/v1/posts/{postId}/reaction',[HttpMethod::Put],ApiV1Operation::PostReactionSet,ApiV1Resource::Posts,ApiV1Scope::PostsWrite,false,['postId'=>$id]),
+            new ApiV1EndpointDefinition('api.v1.posts.reaction.remove','/api/v1/posts/{postId}/reaction',[HttpMethod::Delete],ApiV1Operation::PostReactionRemove,ApiV1Resource::Posts,ApiV1Scope::PostsWrite,false,['postId'=>$id]),
             new ApiV1EndpointDefinition('api.v1.conversations.index','/api/v1/conversations',[HttpMethod::Get],ApiV1Operation::ConversationIndex,ApiV1Resource::Conversations,ApiV1Scope::ConversationsRead,false),
             new ApiV1EndpointDefinition('api.v1.notifications.index','/api/v1/notifications',[HttpMethod::Get],ApiV1Operation::NotificationIndex,ApiV1Resource::Notifications,ApiV1Scope::NotificationsRead,false),
             new ApiV1EndpointDefinition('api.v1.modules.index','/api/v1/modules',[HttpMethod::Get],ApiV1Operation::ModuleIndex,ApiV1Resource::Modules,ApiV1Scope::ModulesRead),

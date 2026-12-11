@@ -120,6 +120,25 @@ final class ReleasePackagingPolicyTest extends TestCase
         self::assertStringContainsString("require __DIR__ . '/public/index.php';", $entrypoint);
     }
 
+    public function testProductionPackageExcludesDeveloperFrontendAndExamples(): void
+    {
+        $workflow = $this->read('.github/workflows/build-install-package.yml');
+
+        foreach ([
+            "--exclude '.github/'",
+            "--exclude 'tests/'",
+            "--exclude 'docs/'",
+            "--exclude 'tools/'",
+            "--exclude 'frontend/'",
+            "--exclude 'examples/'",
+            "--exclude 'phpunit.xml.dist'",
+            "--exclude 'phpstan.neon.dist'",
+            "--exclude 'psalm.xml'",
+        ] as $exclusion) {
+            self::assertStringContainsString($exclusion, $workflow, $exclusion . ' missing from production package rules.');
+        }
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

@@ -103,7 +103,7 @@ final class SupportTicketFormHtml
                 . '<label><span>Bağlam kimliği</span><input name="context_id" maxlength="32" pattern="[a-f0-9]{32}" value="'
                 . self::e($contextId ?? '') . '"></label></details>'
                 . '<label><span>Ek dosyalar</span><input type="file" name="attachments[]" multiple></label>'
-                . '<p class="muted">En fazla 5 dosya. İzin verilen içerikler: yaygın görseller, PDF, ZIP ve düz metin; dosya başına en fazla 25 MiB.</p>'
+                . '<p class="muted">En fazla 5 dosya. İzin verilen içerikler: yaygın görseller, PDF, ZIP ve düz metin; dosya başına en fazla 2 MiB.</p>'
                 . '<div class="support-intake-actions"><button class="fx-btn fx-btn--primary" type="submit">Talebi oluştur</button></div>'
                 . '</form></section>';
         }

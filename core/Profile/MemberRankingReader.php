@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\Core\Profile;
 
 use Forwext\Core\Database\CompiledQuery;
+use Forwext\Core\Database\DatabaseException;
 use Forwext\Core\Database\QueryExecutor;
 
 /** Reads public member ranking metrics from visible community activity. */
@@ -46,7 +47,7 @@ final readonly class MemberRankingReader
             'listings' => 'COALESCE(`metrics`.`listing_count`,0)>0',
             default => '1=0',
         };
-        $rows = $this->database->fetchAll(new CompiledQuery(
+        $query = static fn (string $metricSql): CompiledQuery => new CompiledQuery(
             'SELECT `users`.`user_id`,`users`.`username`,`users`.`created_at_utc`, '
             . 'NULL AS `last_seen_at_utc`, '
             . '`metrics`.`post_count`,`metrics`.`reaction_score`,`metrics`.`solution_count`,`metrics`.`listing_count`, '
@@ -54,10 +55,20 @@ final readonly class MemberRankingReader
             . '+ COALESCE(`metrics`.`post_count`,0) + COALESCE(`metrics`.`reaction_score`,0)) AS `points` '
             . 'FROM `forwext_users` `users` '
             . 'LEFT JOIN `forwext_user_profiles` `profiles` ON `profiles`.`user_id`=`users`.`user_id` '
-            . 'LEFT JOIN (' . $metrics . ') `metrics` ON `metrics`.`user_id`=`users`.`user_id` '
+            . 'LEFT JOIN (' . $metricSql . ') `metrics` ON `metrics`.`user_id`=`users`.`user_id` '
             . "WHERE `users`.`status`='active' AND " . $visibility . ' AND ' . $metricFilter . ' '
             . 'ORDER BY ' . $order . ',`users`.`username_key` ASC LIMIT ' . $limit . ' OFFSET ' . $offset,
-        ));
+        );
+        try {
+            $rows = $this->database->fetchAll($query($metrics));
+        } catch (DatabaseException $failure) {
+            if ($ranking !== 'points') {
+                throw $failure;
+            }
+            // Reaction tables may be absent in older upgraded installations.
+            // Preserve the points page using account age and visible posts.
+            $rows = $this->database->fetchAll($query(self::metricsSql('points', false)));
+        }
 
         return array_map(static fn (array $row): array => [
             'user_id' => (string) $row['user_id'],
@@ -136,9 +147,9 @@ final readonly class MemberRankingReader
         ], $rows);
     }
 
-    private static function metricsSql(string $ranking): string
+    private static function metricsSql(string $ranking, bool $includeReactions = true): string
     {
-        $needsReactions = in_array($ranking, ['reactions', 'points'], true);
+        $needsReactions = $includeReactions && in_array($ranking, ['reactions', 'points'], true);
         $needsSolutions = $ranking === 'solutions';
         $needsListings = $ranking === 'listings';
         // Start from active users so account-age points are included even before

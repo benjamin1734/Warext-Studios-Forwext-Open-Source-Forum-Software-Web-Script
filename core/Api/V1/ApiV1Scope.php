@@ -10,6 +10,7 @@ enum ApiV1Scope: string
     case ForumsRead = 'forums.read';
     case ThreadsRead = 'threads.read';
     case PostsRead = 'posts.read';
+    case PostsWrite = 'posts.write';
     case ConversationsRead = 'conversations.read';
     case NotificationsRead = 'notifications.read';
     case ModulesRead = 'modules.read';
@@ -23,6 +24,7 @@ enum ApiV1Scope: string
             self::ForumsRead => ApiV1Resource::Forums,
             self::ThreadsRead => ApiV1Resource::Threads,
             self::PostsRead => ApiV1Resource::Posts,
+            self::PostsWrite => ApiV1Resource::Posts,
             self::ConversationsRead => ApiV1Resource::Conversations,
             self::NotificationsRead => ApiV1Resource::Notifications,
             self::ModulesRead => ApiV1Resource::Modules,

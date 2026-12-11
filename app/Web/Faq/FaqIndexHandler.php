@@ -68,6 +68,6 @@ final readonly class FaqIndexHandler implements RequestHandlerInterface
             $this->indexPath,
             $actor?->value(),
             $this->staffAuthorizer,
-        ))->withHeader('Cache-Control', $actor === null ? 'public, max-age=120' : 'private, no-store');
+        ))->withHeader('Cache-Control', 'private, no-store');
     }
 }

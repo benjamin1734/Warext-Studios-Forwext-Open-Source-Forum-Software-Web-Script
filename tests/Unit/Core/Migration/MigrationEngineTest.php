@@ -345,6 +345,13 @@ final class RecoveringProbeMigration extends ProbeMigration implements Recoverab
 {
     public int $recoveries = 0;
 
+    public function __construct(string $migrationId, MigrationOwner $migrationOwner)
+    {
+        // This fixture models a failed migration whose verified postcondition
+        // has not yet been satisfied, so the recovery branch must be exercised.
+        parent::__construct($migrationId, $migrationOwner, verificationPasses: false);
+    }
+
     public function up(MigrationContext $context): void
     {
         parent::up($context);

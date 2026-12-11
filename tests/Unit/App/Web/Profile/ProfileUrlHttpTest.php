@@ -220,6 +220,7 @@ final class ProfileUrlHttpTest extends TestCase
         return new UserProfile(
             $owner,
             'profile about',
+            '',
             null,
             null,
             $visibility,

@@ -179,6 +179,7 @@
       opener = link;
       const panelUrl = new URL(link.getAttribute('href') || '/bugs/report', window.location.origin);
       panelUrl.searchParams.set('panel', '1');
+      panelUrl.searchParams.set('theme', document.documentElement.dataset.forwextTheme === 'dark' ? 'dark' : 'light');
       loading.dataset.state = 'loading';
       loadingMessage.textContent = ui.loading;
       fallback.hidden = true;

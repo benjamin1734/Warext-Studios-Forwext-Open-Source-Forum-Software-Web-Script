@@ -317,10 +317,13 @@ foreach ($fixtures as $name => $html) {
     $html = preg_replace_callback(
         '/<script src="([^"]+)" defer><\/script>/',
         static function (array $match): string {
-            return str_ends_with($match[1], '/assets/mobile-nav.js')
-                || str_ends_with($match[1], '/assets/admin-navigation.js')
-                || str_ends_with($match[1], '/assets/admin-form-safety.js')
-                || str_ends_with($match[1], '/assets/forum-categories.js')
+            $path = parse_url($match[1], PHP_URL_PATH);
+            $path = is_string($path) ? $path : $match[1];
+            return str_ends_with($path, '/assets/mobile-nav.js')
+                || str_ends_with($path, '/assets/admin-navigation.js')
+                || str_ends_with($path, '/assets/admin-form-safety.js')
+                || str_ends_with($path, '/assets/forum-categories.js')
+                || str_ends_with($path, '/assets/page-loader.js')
                 ? $match[0]
                 : '';
         },
