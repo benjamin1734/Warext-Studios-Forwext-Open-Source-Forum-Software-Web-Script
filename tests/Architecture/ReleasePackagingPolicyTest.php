@@ -80,8 +80,8 @@ final class ReleasePackagingPolicyTest extends TestCase
         self::assertStringContainsString('Update source must be immediate predecessor', $workflow);
         self::assertStringContainsString('config/generated.php', $workflow);
         self::assertStringContainsString('storage/secrets/**', $workflow);
-        self::assertStringContainsString('f"{root}/index.php"', $workflow);
-        self::assertStringContainsString('f"{root}/public/assets/admin.css"', $workflow);
+        self::assertStringContainsString('package_path("index.php")', $workflow);
+        self::assertStringContainsString('package_path("public/assets/admin.css")', $workflow);
         self::assertStringContainsString('Smoke packaged web installer', $workflow);
         self::assertStringContainsString('check_installer "/install.php"', $workflow);
         self::assertStringContainsString('check_installer "/public/install.php"', $workflow);
