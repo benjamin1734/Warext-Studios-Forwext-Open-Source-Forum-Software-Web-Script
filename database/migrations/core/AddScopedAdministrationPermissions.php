@@ -53,8 +53,8 @@ final readonly class AddScopedAdministrationPermissions implements Migration
                 'INSERT INTO forwext_permissions '
                 . '(permission_key,value_type,description,created_at_utc,updated_at_utc) '
                 . 'VALUES (:permission_key,\'flag\',:description,UTC_TIMESTAMP(6),UTC_TIMESTAMP(6)) '
-                . 'ON DUPLICATE KEY UPDATE value_type=VALUES(value_type),description=VALUES(description),updated_at_utc=VALUES(updated_at_utc)',
-                ['permission_key' => $key, 'description' => $description],
+                . 'ON DUPLICATE KEY UPDATE value_type=\'flag\',description=:updated_description,updated_at_utc=UTC_TIMESTAMP(6)',
+                ['permission_key' => $key, 'description' => $description, 'updated_description' => $description],
             ));
         }
 
@@ -63,7 +63,7 @@ final readonly class AddScopedAdministrationPermissions implements Migration
                 'INSERT INTO forwext_permission_template_rules '
                 . '(template_key,permission_key,effect,numeric_limit) '
                 . 'VALUES (\'administrator\',:permission_key,\'allow\',NULL) '
-                . 'ON DUPLICATE KEY UPDATE effect=VALUES(effect),numeric_limit=NULL',
+                . 'ON DUPLICATE KEY UPDATE effect=\'allow\',numeric_limit=NULL',
                 ['permission_key' => $key],
             ));
         }
