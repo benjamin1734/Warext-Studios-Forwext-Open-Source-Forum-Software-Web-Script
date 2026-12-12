@@ -13,7 +13,11 @@ final readonly class AddonPackage
         public string $rootPath,
         public string $checksum,
     ) {
-        if ($this->rootPath === '' || !str_starts_with($this->rootPath, DIRECTORY_SEPARATOR)) {
+        $isAbsolutePath = $this->rootPath !== '' && (
+            str_starts_with($this->rootPath, DIRECTORY_SEPARATOR)
+            || (DIRECTORY_SEPARATOR === '\\' && preg_match('/^[A-Za-z]:[\\\\\/]/D', $this->rootPath) === 1)
+        );
+        if (!$isAbsolutePath) {
             throw new InvalidArgumentException('Add-on package root must be an absolute path.');
         }
         if (preg_match('/^[a-f0-9]{64}$/D', $this->checksum) !== 1) {

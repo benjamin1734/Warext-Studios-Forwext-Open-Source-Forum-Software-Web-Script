@@ -55,6 +55,7 @@ final class ProfileSystemTest extends TestCase
             $owner,
             $attacker,
             'Denied',
+            '',
             ProfileVisibility::Public,
             ProfileVisibility::Public,
             ProfileVisibility::Public,
@@ -77,6 +78,7 @@ final class ProfileSystemTest extends TestCase
             $owner,
             $owner,
             'Forwext member',
+            '',
             ProfileVisibility::Members,
             ProfileVisibility::Members,
             ProfileVisibility::Public,
@@ -125,6 +127,7 @@ final class ProfileSystemTest extends TestCase
         return new UserProfile(
             $owner,
             '',
+            '',
             null,
             null,
             $visibility,
@@ -172,6 +175,7 @@ final class MemoryProfileStore implements ProfileStore
         $this->profile = new UserProfile(
             $current->userId,
             $current->about,
+            $current->signature,
             $kind === ProfileMediaKind::Avatar ? $path : $current->avatarPath,
             $kind === ProfileMediaKind::Banner ? $path : $current->bannerPath,
             $current->profileVisibility,

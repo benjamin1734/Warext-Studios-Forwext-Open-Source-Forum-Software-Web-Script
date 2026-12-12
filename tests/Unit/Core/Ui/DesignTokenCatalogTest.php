@@ -24,7 +24,7 @@ final class DesignTokenCatalogTest extends TestCase
         }
 
         self::assertSame('#0d1117', $catalog->resolveValue('semantic.page.background'));
-        self::assertSame('#ff7a1a', $catalog->resolveValue('semantic.accent.primary'));
+        self::assertSame('#168bd0', $catalog->resolveValue('semantic.accent.primary'));
         self::assertSame(1, $catalog->manifestVersion);
     }
 

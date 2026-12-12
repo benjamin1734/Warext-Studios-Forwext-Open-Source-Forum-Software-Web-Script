@@ -204,6 +204,7 @@ final class ProfileMusicSystemTest extends TestCase
         $profile = new UserProfile(
             $owner,
             '',
+            '',
             null,
             null,
             ProfileVisibility::Public,
@@ -311,6 +312,7 @@ final class MusicMemoryProfileStore implements ProfileStore
         $this->profile = new UserProfile(
             $this->profile->userId,
             $this->profile->about,
+            $this->profile->signature,
             $kind === ProfileMediaKind::Avatar ? $path : $this->profile->avatarPath,
             $kind === ProfileMediaKind::Banner ? $path : $this->profile->bannerPath,
             $this->profile->profileVisibility,

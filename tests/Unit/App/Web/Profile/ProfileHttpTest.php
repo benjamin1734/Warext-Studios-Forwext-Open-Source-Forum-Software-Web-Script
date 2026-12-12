@@ -122,13 +122,13 @@ final class ProfileHttpTest extends TestCase
             true,
         );
         self::assertIsString($png);
-        $path = 'profiles/' . $user->id()->value() . '/avatar/' . str_repeat('a', 64) . '.png';
+        $path = 'profiles/' . $user->id()->value() . '/banner/' . str_repeat('a', 64) . '.png';
         $profile = new UserProfile(
             $user->id(),
             '',
             '',
-            $path,
             null,
+            $path,
             ProfileVisibility::Public,
             ProfileVisibility::Public,
             ProfileVisibility::Public,
@@ -147,7 +147,7 @@ final class ProfileHttpTest extends TestCase
             $repository,
             $service,
             new FixedViewerResolver(UserId::generate()),
-            ProfileMediaKind::Avatar,
+            ProfileMediaKind::Banner,
         );
         self::assertSame(404, $denied->handle($this->profileRequest('mediaowner'))->status());
 
@@ -155,7 +155,7 @@ final class ProfileHttpTest extends TestCase
             $repository,
             $service,
             new FixedViewerResolver($user->id()),
-            ProfileMediaKind::Avatar,
+            ProfileMediaKind::Banner,
         );
         $response = $allowed->handle($this->profileRequest('mediaowner'));
         self::assertSame(200, $response->status());

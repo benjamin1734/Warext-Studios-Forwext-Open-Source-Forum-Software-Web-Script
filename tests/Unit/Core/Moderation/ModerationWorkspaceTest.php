@@ -92,7 +92,11 @@ final class ModerationWorkspaceTest extends TestCase
             new DateTimeImmutable('2026-09-18T09:00:00+00:00'),
         );
 
-        $html = ModerationWorkspaceHtml::page(new ModerationWorkspaceSnapshot($counts, $items), new BasePath(), true);
+        $html = ModerationWorkspaceHtml::page(
+            new ModerationWorkspaceSnapshot($counts, $items, ModerationWorkspaceSection::cases()),
+            new BasePath(),
+            true,
+        );
         self::assertStringNotContainsString('<script>alert(1)</script>', $html);
         self::assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
         self::assertStringContainsString('/assets/moderation-workspace.js', $html);

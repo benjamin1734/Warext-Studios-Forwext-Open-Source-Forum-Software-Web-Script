@@ -181,7 +181,7 @@ final class ForumMetadataServiceTest extends TestCase
         $allowed = new ForumMetadataAdminService(
             $nodes,
             $metadata,
-            $this->gate($actor, $forum->id(), ['acp.manage']),
+            $this->gate($actor, $forum->id(), ['acp.forums.manage']),
             new MetadataAuditRecorder(),
         );
         $this->expectException(MetadataOperationException::class);
@@ -206,7 +206,7 @@ final class ForumMetadataServiceTest extends TestCase
         $service = new ForumMetadataAdminService(
             new MetadataServiceNodeRepository([$forum]),
             $metadata,
-            $this->gate($actor, $forum->id(), ['acp.manage']),
+            $this->gate($actor, $forum->id(), ['acp.forums.manage']),
             $audit,
         );
 
@@ -519,7 +519,7 @@ final class MetadataServicePermissionRepository implements PermissionRuleReposit
         if (!$assignment->userId()->equals($this->actor) || !in_array($key->value(), $this->permissions, true)) {
             return [];
         }
-        if ($key->value() === 'acp.manage') {
+        if ($key->value() === 'acp.forums.manage') {
             return [new PermissionRule(PermissionSubjectType::User, $this->actor, PermissionEffect::Allow)];
         }
         if ($nodeId === null || !$nodeId->equals($this->forumId)) {

@@ -78,6 +78,8 @@ final class ReleasePackagingPolicyTest extends TestCase
         self::assertStringContainsString('Verify full and update package integrity', $workflow);
         self::assertStringContainsString('sha256sum -c "forwext-v${VERSION}-full.zip.sha256"', $workflow);
         self::assertStringContainsString('zipfile.ZipFile', $workflow);
+        self::assertStringContainsString('Windows extraction safety limit (180 chars)', $workflow);
+        self::assertStringContainsString('len(path.relative_to(root).as_posix()) > 180', $workflow);
         self::assertStringContainsString('Update ZIP payload must contain exactly the manifest add+replace files.', $workflow);
         self::assertStringContainsString('Update source must be immediate predecessor', $workflow);
         self::assertStringContainsString('config/generated.php', $workflow);

@@ -366,6 +366,7 @@ final class RegistrationServiceTest extends TestCase
             $database,
             $users,
             $tokens,
+            new \Forwext\Core\Registration\DatabaseRegistrationAccessProvisioner($database),
             new FrozenRegistrationClock('2026-09-14 21:01:00'),
         );
 
@@ -402,6 +403,7 @@ final class RegistrationServiceTest extends TestCase
             $legal,
             $tokens,
             $credentials,
+            new \Forwext\Core\Registration\DatabaseRegistrationAccessProvisioner($database),
             new FrozenRegistrationClock('2026-09-14 21:00:00'),
             $abuse,
             $referrals,
@@ -459,6 +461,15 @@ final class RegistrationTransactionDatabase implements TransactionalQueryExecuto
 
     public function fetchValue(CompiledQuery $query): mixed
     {
+        if (str_contains($query->sql, 'SELECT `group_id` FROM `forwext_user_groups`')) {
+            return str_repeat('a', 32);
+        }
+        if (str_contains($query->sql, 'SELECT role_id FROM forwext_roles')) {
+            return str_repeat('b', 32);
+        }
+        if (str_contains($query->sql, 'COUNT(*)')) {
+            return 1;
+        }
         return null;
     }
 

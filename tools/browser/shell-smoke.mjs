@@ -117,9 +117,7 @@ try {
     });
 
     const requiredStylesheets = [
-      "/public/assets/site-base.css",
-      "/public/assets/site-components.css",
-      "/public/assets/site-pages.css",
+      "/assets/site-core.css",
     ];
     if (testCase.admin) requiredStylesheets.push("/public/assets/admin.css");
     const loadedStylesheets = await page.evaluate(() =>

@@ -197,6 +197,9 @@ final class MigrationSchemaSqlRecorder implements TransactionalQueryExecutor
     public function fetchValue(CompiledQuery $query): mixed
     {
         $this->statements[] = $query->sql;
+        if (str_contains($query->sql, 'SELECT CHARACTER_SET_NAME FROM information_schema.COLUMNS')) {
+            return 'utf8mb4';
+        }
         return 0;
     }
 

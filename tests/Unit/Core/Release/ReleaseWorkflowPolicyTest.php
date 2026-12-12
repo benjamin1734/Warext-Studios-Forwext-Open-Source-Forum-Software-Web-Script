@@ -47,6 +47,7 @@ final class ReleaseWorkflowPolicyTest extends TestCase
 
         self::assertStringContainsString("asset('/assets/site-core.css')",$precache);
         self::assertStringNotContainsString("asset('/assets/page-loader.css')",$precache);
-        self::assertStringContainsString("const VERSION = 'forwext-1.0.924'",$worker);
+        $version = trim((string) file_get_contents($root . '/VERSION'));
+        self::assertStringContainsString("const VERSION = 'forwext-" . $version . "'", $worker);
     }
 }

@@ -367,8 +367,14 @@ jobs:
 
           root = Path(sys.argv[1])
           archive_path = Path(sys.argv[2])
+          paths = [path for path in root.rglob("*") if path.is_file()]
+          too_long = [path.relative_to(root).as_posix() for path in paths
+                      if len(path.relative_to(root).as_posix()) > 180]
+          if too_long:
+              raise SystemExit("Release paths exceed the Windows extraction safety limit (180 chars): "
+                               + ", ".join(too_long[:10]))
           with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-              for path in sorted(root.rglob("*")):
+              for path in sorted(paths):
                   if path.is_symlink():
                       raise SystemExit(f"Release package must not contain symlinks: {path}")
                   if path.is_file():

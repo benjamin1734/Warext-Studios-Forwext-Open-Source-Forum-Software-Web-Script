@@ -142,17 +142,39 @@ final readonly class ForumStoreService
         $active = ($input['active'] ?? null) === '1';
         $now = (new DateTimeImmutable('now'))->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.u');
         $productId = $id ?? bin2hex(random_bytes(16));
+        $keyOwner = $this->database->fetchOne(new CompiledQuery(
+            'SELECT product_id FROM forwext_store_products WHERE product_key=:key LIMIT 1',
+            ['key' => $key],
+        ));
+        if ($keyOwner !== null && self::rowString($keyOwner, 'product_id') !== $productId) {
+            throw new InvalidArgumentException('Store product key is already in use.');
+        }
+
+        if ($id === null) {
+            $this->database->execute(new CompiledQuery(
+                'INSERT INTO forwext_store_products '
+                . '(product_id,product_key,product_type,title,description,price_minor,currency,duration_days,subscription_plan_id,active,sort_order,created_by_user_id,updated_by_user_id,created_at_utc,updated_at_utc) '
+                . 'VALUES (:id,:key,:type,:title,:description,:price,:currency,:duration,:plan,:active,:sort,:created_by,:updated_by,:created_at,:updated_at)',
+                ['id' => $productId,'key' => $key,'type' => $type,'title' => $title,'description' => $description,'price' => $price,
+                    'currency' => $currency,'duration' => $duration,'plan' => $plan,'active' => $active,'sort' => $sort,
+                    'created_by' => $actor->value(),'updated_by' => $actor->value(),'created_at' => $now,'updated_at' => $now],
+            ));
+            return;
+        }
+
+        if ($this->database->fetchOne(new CompiledQuery(
+            'SELECT product_id FROM forwext_store_products WHERE product_id=:id LIMIT 1',
+            ['id' => $productId],
+        )) === null) {
+            throw new InvalidArgumentException('Store product does not exist.');
+        }
         $this->database->execute(new CompiledQuery(
-            'INSERT INTO forwext_store_products '
-            . '(product_id,product_key,product_type,title,description,price_minor,currency,duration_days,subscription_plan_id,active,sort_order,created_by_user_id,updated_by_user_id,created_at_utc,updated_at_utc) '
-            . 'VALUES (:id,:key,:type,:title,:description,:price,:currency,:duration,:plan,:active,:sort,:created_by,:updated_by,:created_at,:updated_at) '
-            . 'ON DUPLICATE KEY UPDATE product_key=:update_key,product_type=:update_type,title=:update_title,description=:update_description,price_minor=:update_price,currency=:update_currency,duration_days=:update_duration,subscription_plan_id=:update_plan,active=:update_active,sort_order=:update_sort,updated_by_user_id=:update_actor,updated_at_utc=:update_time',
+            'UPDATE forwext_store_products SET product_key=:key,product_type=:type,title=:title,description=:description,'
+            . 'price_minor=:price,currency=:currency,duration_days=:duration,subscription_plan_id=:plan,active=:active,'
+            . 'sort_order=:sort,updated_by_user_id=:updated_by,updated_at_utc=:updated_at WHERE product_id=:id',
             ['id' => $productId,'key' => $key,'type' => $type,'title' => $title,'description' => $description,'price' => $price,
                 'currency' => $currency,'duration' => $duration,'plan' => $plan,'active' => $active,'sort' => $sort,
-                'created_by' => $actor->value(),'updated_by' => $actor->value(),'created_at' => $now,'updated_at' => $now,
-                'update_key' => $key,'update_type' => $type,'update_title' => $title,'update_description' => $description,
-                'update_price' => $price,'update_currency' => $currency,'update_duration' => $duration,'update_plan' => $plan,
-                'update_active' => $active,'update_sort' => $sort,'update_actor' => $actor->value(),'update_time' => $now]
+                'updated_by' => $actor->value(),'updated_at' => $now],
         ));
     }
 
