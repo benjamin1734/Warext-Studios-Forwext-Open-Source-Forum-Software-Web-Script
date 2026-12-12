@@ -90,10 +90,10 @@ final class AppearanceGuideServiceTest extends TestCase
         $definitions = [];
         $rules = [];
 
-        foreach (['appearance.manage', 'appearance.advanced'] as $permission) {
+        foreach (['appearance.manage', 'appearance.advanced', 'appearance.theme.manage'] as $permission) {
             $key = PermissionKey::fromString($permission);
             $definitions[$permission] = new PermissionDefinition($key, PermissionValueType::Flag);
-            if ($permission === 'appearance.manage' || $advanced) {
+            if ($permission === 'appearance.manage' || ($advanced && $permission !== 'appearance.manage')) {
                 $rules[$permission] = [
                     new PermissionRule(
                         PermissionSubjectType::User,

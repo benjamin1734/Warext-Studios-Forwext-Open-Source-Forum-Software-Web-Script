@@ -97,7 +97,9 @@ final readonly class ApacheHtaccessManager
         }
 
         if (!$rootLayout) {
-            return str_contains($existing, 'AddType application/xslt+xml .xsl');
+            // The public document root already routes every non-file request
+            // to index.php. Rewriting it again can override host-managed rules.
+            return true;
         }
 
         return (

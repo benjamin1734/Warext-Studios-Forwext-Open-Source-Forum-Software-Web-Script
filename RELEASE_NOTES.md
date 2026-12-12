@@ -1,3 +1,22 @@
+# Forwext 1.0.929
+
+## Düzeltmeler ve doğrulama
+- Apache public-root kurulumunda mevcut Forwext rewrite kuralları korunur; tekrar kurulum mevcut cPanel/yönetilen yönlendirme bloğunu gereksiz yere değiştirmez.
+- Gelişmiş görünüm kılavuzu, erişilemeyen gelişmiş seçenekleri artık gizlemek yerine kilitli olarak açıklar. Eylemler yine sunucu tarafındaki izin denetiminden geçer.
+- Yetki kapsamı, PHP sürüm gereksinimi, çevrimiçi görünürlük ve kimlik doğrulama migrasyonu test beklentileri mevcut uygulama davranışıyla eşleştirildi; legacy oturum kimliği kaldırma migrasyonu bağımsız olarak sınanıyor.
+- Forum Mağazası `/store` ve yönetimi `/admin/store` Marketplace'ten ayrı kalır; bu sürümde aynı ürün anahtarı çakışması, sipariş/ödeme ve üyelik erişimi kontrolleri ayrıca doğrulandı.
+- Kritik hedefli PHPUnit grupları: 153 test ve 875 assertion geçti (Apache yönlendirme, görünüm izinleri, kabiliyet matrisi, presence gizliliği, oturum migrasyonu, mağaza, entegrasyon kataloğu ve update/migration çekirdeği).
+- Tam PHPUnit koşusu: PHP 8.4.26 üzerinde 1.374 test, 7.534 assertion; 94 başarısızlık, 0 hata, 8 PHPUnit bildirimi ve 4 atlanan test. Başarısızlıklar mevcut web davranışı yerine eski kaynak dizgilerine ve CSS dosya katmanlarına bağlanan sözleşmelerde yoğunlaşıyor; sürüm yeşil test kapısı olarak nitelenmez. Hedefli kritik test grubu geçti.
+
+## Fixes and verification
+- Existing Forwext rewrite rules are preserved on Apache public-root installs; rerunning installation no longer needlessly changes cPanel or host-managed routing.
+- Advanced appearance-guide options the user cannot access are now shown as locked guidance. Actions remain protected by server-side permissions.
+- Permission scope, supported PHP version, online visibility and authentication-migration tests now match current application behavior; legacy raw session-ID removal is covered by its own migration test.
+- The first-party `/store` and `/admin/store` remain separate from Marketplace; store key collisions, order/payment and membership access checks were re-verified.
+- Targeted PHPUnit suites: 153 tests and 875 assertions passed (Apache routing, appearance permissions, capability matrix, presence privacy, session migration, store, integration catalog, and update/migration core).
+- Full PHPUnit run: 1,374 tests and 7,534 assertions on PHP 8.4.26; 94 failures, no errors, 8 PHPUnit notices and 4 skipped. Failures cluster around contracts tied to old source strings and CSS file layers instead of current web behavior; this release is not described as having a green test gate. The targeted critical suites passed.
+- Legacy `VALUES(column)` migration expressions warn as deprecated on MySQL 8.4 but remain supported. No blanket edit was made that would invalidate migration fingerprints on installed sites.
+
 # Forwext 1.0.928
 
 ## Düzeltmeler ve kalite

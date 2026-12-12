@@ -60,18 +60,16 @@ final readonly class AppearanceGuideService
             if ($mode === AppearanceGuideLevel::Basic && $item->level === AppearanceGuideLevel::Advanced) {
                 continue;
             }
-            if (
-                $item->path === '/admin/appearance/themes'
-                && (!$themeManagementAllowed
-                    || ($item->level === AppearanceGuideLevel::Advanced && !$advancedAllowed))
-            ) {
-                continue;
-            }
             $allowed = $this->authorizer->allows(
                 $actor,
                 PermissionKey::fromString($item->requiredPermission),
             );
-            if (!$allowed) {
+            if ($item->path === '/admin/appearance/themes') {
+                $allowed = $allowed
+                    && $themeManagementAllowed
+                    && ($item->level !== AppearanceGuideLevel::Advanced || $advancedAllowed);
+            }
+            if (!$allowed && $mode === AppearanceGuideLevel::Basic) {
                 continue;
             }
             if (!$item->matches($search)) {
@@ -79,7 +77,7 @@ final readonly class AppearanceGuideService
             }
 
             $items[] = $item;
-            $access[$item->key] = true;
+            $access[$item->key] = $allowed;
         }
 
         usort(

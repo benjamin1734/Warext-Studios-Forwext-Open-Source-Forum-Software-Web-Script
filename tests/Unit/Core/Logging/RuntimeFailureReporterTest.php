@@ -40,8 +40,9 @@ final class RuntimeFailureReporterTest extends TestCase
         self::assertMatchesRegularExpression('/^[A-F0-9]{12}$/D', $reference);
         $contents = (string) file_get_contents($this->logPath);
 
-        self::assertStringContainsString('runtime_ref=' . $reference, $contents);
-        self::assertStringContainsString('path=/account', $contents);
+        $record = json_decode(trim($contents), true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame($reference, $record['context']['request_id'] ?? null);
+        self::assertSame('/account', $record['context']['request_path'] ?? null);
         self::assertStringNotContainsString('should-not-be-logged', $contents);
         self::assertStringNotContainsString('super-secret', $contents);
         self::assertStringNotContainsString('abc123', $contents);

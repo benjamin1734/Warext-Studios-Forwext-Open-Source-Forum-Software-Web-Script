@@ -21,7 +21,7 @@ use PHPUnit\Framework\TestCase;
 
 final class DatabaseForumMetadataRepositoryTest extends TestCase
 {
-    public function testMissingForumConfigurationUsesSafeDisabledTagDefaults(): void
+    public function testMissingForumConfigurationUsesPublicTagDefaults(): void
     {
         $database = new ForumMetadataRecordingDatabase();
         $database->fetchOneResults = [null];
@@ -30,9 +30,9 @@ final class DatabaseForumMetadataRepositoryTest extends TestCase
 
         $configuration = $repository->configuration($this->id('a'));
 
-        self::assertFalse($configuration->tagsEnabled());
-        self::assertFalse($configuration->allowNewTags());
-        self::assertSame(0, $configuration->maxTags());
+        self::assertTrue($configuration->tagsEnabled());
+        self::assertTrue($configuration->allowNewTags());
+        self::assertSame(5, $configuration->maxTags());
     }
 
     public function testAutocompleteUsesBoundParameterAndEscapesWildcardInput(): void

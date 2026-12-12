@@ -16,7 +16,7 @@ final class CapabilityResolverTest extends TestCase
     public function testResolverBuildsPhpFunctionExtensionAndDatabaseMatrix(): void
     {
         $source = new FakeCapabilityProbeSource(
-            '8.4.3',
+            '8.4.26',
             'fpm-fcgi',
             ['openssl', 'pdo', 'pdo_mysql', 'fileinfo'],
             ['random_bytes', 'json_encode', 'password_hash', 'finfo_open'],
@@ -26,7 +26,7 @@ final class CapabilityResolverTest extends TestCase
         $database = new FakeCapabilityDatabase('10.11.6-MariaDB', 'MariaDB Server');
         $matrix = (new CapabilityResolver($source, new DatabaseServerCapabilityProbe($database)))->resolve();
 
-        self::assertTrue($matrix->available('runtime.php_8_4'));
+        self::assertTrue($matrix->available('runtime.php_supported'));
         self::assertTrue($matrix->available('extension.pdo_mysql'));
         self::assertFalse($matrix->available('extension.redis'));
         self::assertTrue($matrix->available('database.pdo_mysql_driver'));
@@ -52,7 +52,7 @@ final class CapabilityResolverTest extends TestCase
             $matrix->missingMinimum(),
         );
 
-        self::assertContains('runtime.php_8_4', $missingNames);
+        self::assertContains('runtime.php_supported', $missingNames);
         self::assertContains('extension.openssl', $missingNames);
         self::assertContains('extension.pdo_mysql', $missingNames);
         self::assertContains('function.random_bytes', $missingNames);

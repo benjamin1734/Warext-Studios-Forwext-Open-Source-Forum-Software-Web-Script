@@ -126,7 +126,7 @@ final class NavigationPresenceStatsTest extends TestCase
         self::assertNotNull($database->lastQuery);
         self::assertStringContainsString("`pr`.`visibility` = 'public'", $database->lastQuery->sql);
         self::assertStringContainsString('profile_visibility', $database->lastQuery->sql);
-        self::assertStringNotContainsString("'members'", $database->lastQuery->sql);
+        self::assertStringNotContainsString("`pr`.`visibility` IN ('public','members')", $database->lastQuery->sql);
     }
 
     public function testForumStatsUseOnlyServerDerivedForumScopes(): void

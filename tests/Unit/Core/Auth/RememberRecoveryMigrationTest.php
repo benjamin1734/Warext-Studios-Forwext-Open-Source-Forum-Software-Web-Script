@@ -22,6 +22,7 @@ use Forwext\Core\Domain\User\UserId;
 use Forwext\Core\Infrastructure\Clock;
 use Forwext\Core\Migration\MigrationContext;
 use Forwext\Database\Migrations\Core\CreateAuthenticationRuntimeTables;
+use Forwext\Database\Migrations\Core\RemoveLegacyRawSessionId;
 use PHPUnit\Framework\TestCase;
 use SensitiveParameter;
 
@@ -108,10 +109,10 @@ final class RememberRecoveryMigrationTest extends TestCase
         self::assertTrue($database->hasSqlFragment('WHERE `user_id` = :user_id AND `revoked_at_utc` IS NULL'));
     }
 
-    public function testAuthenticationMigrationCreatesRuntimeTablesAndDropsLegacyRawSessionId(): void
+    public function testAuthenticationMigrationCreatesRuntimeTables(): void
     {
         $database = new RecoveryRecordingDatabase();
-        $database->fetchValues = [1, 6, 0];
+        $database->fetchValues = [6];
         $migration = new CreateAuthenticationRuntimeTables();
         $context = new MigrationContext($database);
 
@@ -120,6 +121,19 @@ final class RememberRecoveryMigrationTest extends TestCase
 
         self::assertTrue($verification->isPassed());
         self::assertSame(6, $database->createTableQueries);
+        self::assertFalse($database->hasSqlFragment('ALTER TABLE `forwext_sessions` DROP COLUMN `session_id`'));
+    }
+
+    public function testDedicatedMigrationDropsOnlyLegacyRawSessionIdColumn(): void
+    {
+        $database = new RecoveryRecordingDatabase();
+        $database->fetchValues = [1, 0];
+        $migration = new RemoveLegacyRawSessionId();
+
+        $migration->up(new MigrationContext($database));
+        $verification = $migration->verify(new MigrationContext($database));
+
+        self::assertTrue($verification->isPassed());
         self::assertTrue($database->hasSqlFragment('ALTER TABLE `forwext_sessions` DROP COLUMN `session_id`'));
     }
 }

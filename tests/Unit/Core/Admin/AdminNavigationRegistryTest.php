@@ -25,7 +25,7 @@ final class AdminNavigationRegistryTest extends TestCase
     {
         $actor = EntityId::fromString('user:admin-navigation');
         $registry = AdminNavigationRegistry::withCoreDefaults(
-            $this->authorizer($actor, ['appearance.manage']),
+            $this->authorizer($actor, ['appearance.manage', 'appearance.theme.manage']),
         );
 
         $visible = $registry->visible($actor);
@@ -47,7 +47,7 @@ final class AdminNavigationRegistryTest extends TestCase
     {
         $actor = EntityId::fromString('user:admin-navigation');
         $registry = AdminNavigationRegistry::withCoreDefaults(
-            $this->authorizer($actor, ['acp.manage']),
+            $this->authorizer($actor, ['acp.navigation.manage']),
         );
 
         $item = $registry->accessible($actor, 'admin.navigation');
