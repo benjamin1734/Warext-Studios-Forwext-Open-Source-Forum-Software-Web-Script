@@ -167,6 +167,11 @@ jobs:
           require __DIR__ . "/vendor/autoload.php";
           $version = trim((string) file_get_contents(__DIR__ . "/VERSION"));
           \Forwext\Core\Migration\SemanticVersion::parse($version);
+          $notes = file_get_contents(__DIR__ . "/RELEASE_NOTES.md");
+          if (!is_string($notes) || !str_starts_with($notes, "# Forwext {$version}\n")) {
+              fwrite(STDERR, "RELEASE_NOTES.md must start with the VERSION header.\n");
+              exit(1);
+          }
           echo "Application release version accepted: {$version}\n";
           '
 

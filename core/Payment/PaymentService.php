@@ -219,14 +219,27 @@ final readonly class PaymentService
         string $providerKey,
         PaymentWebhookRequest $request,
     ):PaymentAttempt{
+        return $this->handleVerifiedWebhook($providerKey, $request, $this->verifyWebhookEvent($providerKey, $request));
+    }
+
+    public function verifyWebhookEvent(string $providerKey, PaymentWebhookRequest $request): PaymentWebhookEvent
+    {
         $provider=$this->providers->require($providerKey);
         try{
-            $event=$provider->verifyWebhook($request);
+            return $provider->verifyWebhook($request);
         }catch(PaymentWebhookVerificationException $exception){
             throw $exception;
         }catch(Throwable $exception){
             throw new PaymentWebhookVerificationException('Payment webhook verification failed.',previous:$exception);
         }
+    }
+
+    /** Apply a provider-verified event. Call only after verifyWebhookEvent(). */
+    public function handleVerifiedWebhook(
+        string $providerKey,
+        PaymentWebhookRequest $request,
+        PaymentWebhookEvent $event,
+    ):PaymentAttempt{
 
         $attempt=$event->attemptId!==null
             ?$this->payments->attempt($event->attemptId)

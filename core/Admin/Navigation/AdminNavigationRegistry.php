@@ -232,6 +232,15 @@ final readonly class AdminNavigationRegistry
                 ['payment', 'ödeme', 'refund', 'provider'],
             ),
             new AdminNavigationItem(
+                'admin.forum-store',
+                'Forum Mağazası',
+                'Forwext ürün kataloğunu ve üyelik dışı sipariş taleplerini Marketplace’ten ayrı yönet.',
+                AdminNavigationSection::Commerce,
+                '/admin/store',
+                ['store.manage'],
+                ['forum mağazası', 'forwext store', 'ürün kataloğu', 'reklam ürünü', 'süresiz ürün'],
+            ),
+            new AdminNavigationItem(
                 'admin.subscriptions',
                 'Abonelikler ve Üyelik Yükseltmeleri',
                 'Üyelik planlarını, sürelerini, rol bağlantılarını, yenileme ve bitiş tarihlerini yönet.',

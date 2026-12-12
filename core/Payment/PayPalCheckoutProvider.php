@@ -30,7 +30,7 @@ final readonly class PayPalCheckoutProvider implements PaymentProvider
     }
 
     public function key():string{return 'paypal';}
-    public function capabilities():PaymentProviderCapabilities{return new PaymentProviderCapabilities(true,false);}
+    public function capabilities():PaymentProviderCapabilities{return new PaymentProviderCapabilities(true,false,true,true);}
 
     public function create(PaymentCreateRequest $request):PaymentProviderResult
     {
@@ -39,7 +39,7 @@ final readonly class PayPalCheckoutProvider implements PaymentProvider
             'purchase_units'=>[[
                 'reference_id'=>$request->orderId->value(),'custom_id'=>$request->attemptId->value(),
                 'amount'=>['currency_code'=>$request->currency,'value'=>self::decimal($request->amountMinor,$request->currency)],
-                'description'=>'Forwext Marketplace order '.$request->orderId->value(),
+                'description'=>'Forwext order '.$request->orderId->value(),
             ]],
             'application_context'=>[
                 'brand_name'=>'Forwext','user_action'=>'PAY_NOW','shipping_preference'=>'NO_SHIPPING',

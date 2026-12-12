@@ -27,7 +27,7 @@ final readonly class StripeCheckoutProvider implements PaymentProvider
     }
 
     public function key():string{return 'stripe';}
-    public function capabilities():PaymentProviderCapabilities{return new PaymentProviderCapabilities(true,true);}
+    public function capabilities():PaymentProviderCapabilities{return new PaymentProviderCapabilities(true,true,true,true);}
 
     public function create(PaymentCreateRequest $request):PaymentProviderResult
     {
@@ -39,7 +39,7 @@ final readonly class StripeCheckoutProvider implements PaymentProvider
             'payment_intent_data[metadata][attempt_id]'=>$request->attemptId->value(),
             'line_items[0][quantity]'=>'1','line_items[0][price_data][currency]'=>strtolower($request->currency),
             'line_items[0][price_data][unit_amount]'=>(string)$request->amountMinor,
-            'line_items[0][price_data][product_data][name]'=>'Forwext Marketplace order '.$request->orderId->value(),
+            'line_items[0][price_data][product_data][name]'=>'Forwext order '.$request->orderId->value(),
         ];
         $response=$this->call('POST','/checkout/sessions',$form,$request->idempotencyKey);
         $id=$response['id']??null;$url=$response['url']??null;

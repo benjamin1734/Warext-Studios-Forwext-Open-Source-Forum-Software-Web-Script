@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-const VERSION = 'forwext-1.0.926';
+const VERSION = 'forwext-1.0.927';
   const isEnglish = /^en(?:-|$)/i.test(self.navigator.language || '');
   const offlineTitle = isEnglish ? 'Offline · Forwext' : 'Çevrimdışı · Forwext';
   const offlineHeading = isEnglish ? 'No connection / Offline' : 'Bağlantı yok / Çevrimdışı';

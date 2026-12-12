@@ -518,6 +518,7 @@ final class ProfileHtml
             . '<a href="' . $navHref('/members/online') . '">' . ($language === 'en' ? 'Online members' : 'Çevrimiçi üyeler') . '</a></div>'
             . '<div class="footer-community-links"><strong>' . ($language === 'en' ? 'Explore' : 'Keşfet') . '</strong>'
             . '<a href="' . $navHref('/marketplace') . '">Marketplace</a>'
+            . '<a href="' . $navHref('/store') . '">' . ($language === 'en' ? 'Forum Store' : 'Forum Mağazası') . '</a>'
             . '<a href="' . $navHref('/servers') . '">' . ($language === 'en' ? 'Servers' : 'Sunucular') . '</a>'
             . '<a href="' . $navHref('/portfolio') . '">' . ($language === 'en' ? 'Portfolio' : 'Portfolyo') . '</a>'
             . '<a href="' . $navHref('/groups') . '">' . ($language === 'en' ? 'Groups' : 'Gruplar') . '</a>'

@@ -1,3 +1,26 @@
+# Forwext 1.0.927
+
+## Forum mağazası
+- Marketplace satıcı ilanlarından ayrı, herkese açık `/store` kataloğu eklendi. Misafirler ürünleri görebilir; satın alma ve sipariş geçmişi oturum/izin kontrolünden geçer.
+- Üyelik ürünleri etkin abonelik planlarına bağlanır; ürün fiyatı, para birimi ve süre planla eşleşmelidir. Üyelik tahsilatı mevcut güvenli abonelik sağlayıcı akışına yönlendirilir.
+- Reklam ve süresiz ürünler için mağaza siparişi, sağlayıcı checkout'u ve imzalı webhook durum takibi eklendi. Ödenen siparişler yönetim panelinden teslim edilir; ödeme kanıtı olmadan sipariş ödenmiş yapılamaz.
+- `/admin/store` ile ürün kataloğu, yayına alma ve sipariş teslimi ayrı `store.manage` izniyle yönetilir. Mağaza verileri Marketplace tablolarından ayrıdır; kullanıcı dil seçimine göre Türkçe/İngilizce arayüz kullanılır.
+- Üyelik planı katalog fiyatından sonra değiştirilirse eski fiyat gösterilerek satın alma başlatılamaz; tekrarlanan ve başka siparişe ait webhook olayları reddedilir.
+
+## Release quality
+- İlk taraf mağaza migrasyonu ve ana gezinme kaydı için regresyon doğrulamaları eklendi.
+- Paket sürüm başlığı eşleşmesi CI sürüm doğrulamasına eklendi.
+
+## Known limitations
+- Legacy migrations still contain deprecated MySQL `VALUES(column)` upsert expressions. They remain supported in MySQL 8.4; a blanket rewrite needs MySQL/MariaDB migration-matrix verification and is not silently applied here.
+- Full local PHPUnit run (PHP 8.4.26): 1,370 tests, 7,379 assertions, 22 errors, 113 failures, 8 notices and 4 skipped. New store permission, migration registry, navigation and webhook routing checks passed separately. The wider existing suite remains red and is not represented as a clean release gate.
+
+## English summary
+- Added a first-party `/store` catalog and `/admin/store` management area, separate from Marketplace listings and order data.
+- Membership products link to active subscription plans and are priced/activated through the existing subscription checkout. Advertising and permanent products have independent store orders, provider checkout and signed webhook payment confirmation; staff fulfill paid orders.
+- Added scoped `store.purchase` and `store.manage` permissions plus migration and navigation regression checks.
+- CI now validates the release notes version header. The full local PHPUnit run has 22 errors and 113 failures; the new store checks pass separately. Legacy MySQL `VALUES(column)` upserts remain for compatibility pending a verified MySQL/MariaDB migration matrix.
+
 # Forwext 1.0.926
 
 ## Düzeltme

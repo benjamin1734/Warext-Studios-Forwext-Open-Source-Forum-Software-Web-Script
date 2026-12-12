@@ -213,6 +213,8 @@ use Forwext\App\Web\Subscription\SubscriptionAccountHandler;
 use Forwext\App\Web\Subscription\SubscriptionManageHandler;
 use Forwext\App\Web\Subscription\SubscriptionPurchaseHandler;
 use Forwext\App\Web\Subscription\SubscriptionWebhookHandler;
+use Forwext\App\Web\Store\ForumStoreHandler;
+use Forwext\App\Web\Store\ForumStoreWebhookHandler;
 use Forwext\App\Web\Trophy\TrophyManageHandler;
 use Forwext\Core\Advertising\AdvertisingService;
 use Forwext\Core\Advertising\DatabaseAdvertisingRepository;
@@ -561,6 +563,7 @@ use Forwext\Core\Support\Reporting\DatabaseSupportReportingRepository;
 use Forwext\Core\Support\Ticket\DatabaseSupportTicketRepository;
 use Forwext\Core\Subscription\DatabaseSubscriptionRepository;
 use Forwext\Core\Subscription\SubscriptionService;
+use Forwext\Core\Store\ForumStoreService;
 use Forwext\Core\Trophy\DatabaseTrophyMetricProvider;
 use Forwext\Core\Trophy\DatabaseTrophyRepository;
 use Forwext\Core\Trophy\TrophyService;
@@ -1348,6 +1351,7 @@ final readonly class WebApplicationFactory
             $authorizer,
             new CoreAuditRecorder($database,new DatabaseAuditEventStore($database)),
         );
+        $forumStore=new ForumStoreService($database,$authorizer,$paymentProviderRegistry,$subscriptionService);
         $paymentRepository=new DatabasePaymentRepository($database);
         $walletTopUps=new WalletTopUpService($database,$paymentRepository,$paymentProviderRegistry,$walletLedger,$authorizer);
         $payments=new PaymentService(
@@ -1737,6 +1741,7 @@ final readonly class WebApplicationFactory
         $marketplaceCsrf = $this->csrfMiddleware($config, 'marketplace');
         $paymentCsrf = $this->csrfMiddleware($config, 'payment');
         $subscriptionCsrf = $this->csrfMiddleware($config, 'subscription');
+        $storeCsrf = $this->csrfMiddleware($config, 'forum-store');
         $advertisingCsrf = $this->csrfMiddleware($config, 'advertising');
         $adminNavigationCsrf = $this->csrfMiddleware($config, 'admin-navigation');
         $publicNavigationCsrf = $this->csrfMiddleware($config, 'public-navigation');
@@ -2405,6 +2410,26 @@ final readonly class WebApplicationFactory
             [$marketplaceCsrf],
         ));
         $routes->add(new Route(
+            'store.index',
+            [HttpMethod::Get,HttpMethod::Post],
+            new PathTemplate('/store'),
+            new ForumStoreHandler($forumStore,$database,$viewerResolver,$basePath),
+            [$storeCsrf],
+        ));
+        $routes->add(new Route(
+            'store.manage',
+            [HttpMethod::Get,HttpMethod::Post],
+            new PathTemplate('/admin/store'),
+            new ForumStoreHandler($forumStore,$database,$viewerResolver,$basePath,true),
+            [$storeCsrf],
+        ));
+        $routes->add(new Route(
+            'store.payment.webhook',
+            [HttpMethod::Post],
+            new PathTemplate('/store/payments/webhooks/{providerKey}',['providerKey'=>'[a-z][a-z0-9._-]{1,63}']),
+            new ForumStoreWebhookHandler($forumStore),
+        ));
+        $routes->add(new Route(
             'account.upgrades',
             [HttpMethod::Get],
             new PathTemplate('/account/upgrades'),
@@ -2422,7 +2447,7 @@ final readonly class WebApplicationFactory
             'subscription.webhook',
             [HttpMethod::Post],
             new PathTemplate('/subscriptions/payments/webhooks/{providerKey}',['providerKey'=>'[a-z][a-z0-9._-]{1,63}']),
-            new SubscriptionWebhookHandler($subscriptionService),
+            new SubscriptionWebhookHandler($subscriptionService,$forumStore),
         ));
         $routes->add(new Route(
             'subscription.manage',
@@ -2437,7 +2462,7 @@ final readonly class WebApplicationFactory
             'payment.webhook',
             [HttpMethod::Post],
             new PathTemplate('/payments/webhooks/{providerKey}',['providerKey'=>'[a-z][a-z0-9._-]{1,63}']),
-            new PaymentWebhookHandler($payments,$basePath),
+            new PaymentWebhookHandler($payments,$basePath,$forumStore),
         ));
         $routes->add(new Route(
             'marketplace.internal.manage',

@@ -71,6 +71,10 @@ final class NavigationRegistry
             placement: NavigationPlacement::Primary,
         ));
         $registry->register(new NavigationItem(
+            'store', 'Forum Mağazası', '/store', 185,
+            placement: NavigationPlacement::Primary,
+        ));
+        $registry->register(new NavigationItem(
             'faq', 'SSS', '/faq', 250,
             placement: NavigationPlacement::Primary,
         ));

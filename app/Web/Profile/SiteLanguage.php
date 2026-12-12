@@ -190,7 +190,7 @@ final class SiteLanguage
             'forum-last-content', 'forum-recent-content', 'thread-title', 'forum-thread-title',
             'member-name', 'username', 'thread-post-author-name', 'profile-content-row',
             'server-directory-card-content', 'server-name', 'market-card-title',
-            'portfolio-project-title', 'group-card-title', 'giveaway-card-title',
+            'portfolio-project-title', 'group-card-title', 'giveaway-card-title', 'store-user-content',
         ];
         $stack = [];
         $protectedDepth = 0;

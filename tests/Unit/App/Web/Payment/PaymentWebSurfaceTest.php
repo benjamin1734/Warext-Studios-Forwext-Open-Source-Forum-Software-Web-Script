@@ -20,7 +20,7 @@ final class PaymentWebSurfaceTest extends TestCase
         self::assertStringContainsString('[$paymentCsrf]',$adminRoute);
 
         $webhookRoute=$this->routeBlock($factory,"'payment.webhook'");
-        self::assertStringContainsString('new PaymentWebhookHandler($payments)',$webhookRoute);
+        self::assertStringContainsString('new PaymentWebhookHandler($payments,$basePath,$forumStore)',$webhookRoute);
         self::assertStringNotContainsString('$paymentCsrf',$webhookRoute);
         self::assertStringNotContainsString('$marketplaceCsrf',$webhookRoute);
     }
@@ -32,7 +32,7 @@ final class PaymentWebSurfaceTest extends TestCase
         $orderHtml=(string)file_get_contents($root.'/app/Web/Marketplace/MarketplacePurchaseHtml.php');
 
         self::assertStringContainsString('private ?PaymentProviderRegistry $paymentProviders=null',$factory);
-        self::assertStringContainsString('$this->paymentProviders??new PaymentProviderRegistry()',$factory);
+        self::assertStringContainsString('$this->paymentProviders??$this->paymentProviderRegistry($config,$secretStore)',$factory);
         self::assertStringContainsString('name="idempotency_key"',$orderHtml);
         self::assertStringContainsString('name="payment_cancel_key"',$orderHtml);
     }
@@ -46,6 +46,7 @@ final class PaymentWebSurfaceTest extends TestCase
         self::assertStringContainsString('$request->rawBody()',$handler);
         self::assertStringContainsString('$request->headers()->all()',$handler);
         self::assertStringContainsString('$provider->verifyWebhook($request)',$service);
+        self::assertStringContainsString('$this->store->handleVerifiedWebhook($provider, $webhookRequest, $event)',$handler);
         self::assertStringContainsString("hash('sha256',\$request->rawBody)",$service);
         self::assertStringNotContainsString('rawBody', (string)file_get_contents($root.'/app/Web/Payment/PaymentHtml.php'));
     }

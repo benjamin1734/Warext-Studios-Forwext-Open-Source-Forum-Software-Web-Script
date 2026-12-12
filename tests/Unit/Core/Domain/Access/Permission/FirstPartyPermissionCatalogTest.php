@@ -25,7 +25,7 @@ final class FirstPartyPermissionCatalogTest extends TestCase
             FirstPartyPermissionCatalog::namespaces(),
         );
 
-        self::assertCount(138, $entries);
+        self::assertCount(179, $entries);
         self::assertCount(count($keys), array_unique($keys));
         self::assertSame([
             'acp',
@@ -37,11 +37,13 @@ final class FirstPartyPermissionCatalogTest extends TestCase
             'audit',
             'bug',
             'content_manager',
+            'critical_content',
             'easteregg',
             'faq',
             'forum',
             'giveaway',
             'group',
+            'integration',
             'invite',
             'marketplace',
             'minecraft_server',
@@ -52,10 +54,14 @@ final class FirstPartyPermissionCatalogTest extends TestCase
             'profile',
             'promotion',
             'referral',
+            'registration',
             'report',
             'reward',
             'search',
+            'security',
             'spellcheck',
+            'staff',
+            'store',
             'subscription',
             'support',
             'system',
@@ -102,6 +108,8 @@ final class FirstPartyPermissionCatalogTest extends TestCase
             'marketplace.review.manage',
             'marketplace.external_link.use',
             'marketplace.internal_purchase.use',
+            'store.purchase',
+            'store.manage',
             'payment.refund',
             'subscription.manage_all',
             'ads.manage',

@@ -32,7 +32,7 @@ final class NavigationPresenceStatsTest extends TestCase
         ));
 
         self::assertSame(
-            ['forums', 'search', 'marketplace', 'servers', 'members', 'members.online', 'members.staff', 'portfolio', 'groups', 'faq'],
+            ['forums', 'search', 'marketplace', 'store', 'servers', 'members', 'members.online', 'members.staff', 'members.leaderboard', 'portfolio', 'groups', 'faq'],
             array_map(static fn (NavigationItem $item): string => $item->key, $registry->visible(false)),
         );
         self::assertContains(

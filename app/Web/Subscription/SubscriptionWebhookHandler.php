@@ -13,11 +13,12 @@ use Forwext\Core\Payment\PaymentWebhookRequest;
 use Forwext\Core\Payment\PaymentWebhookVerificationException;
 use Forwext\Core\Routing\Router;
 use Forwext\Core\Subscription\SubscriptionService;
+use Forwext\Core\Store\ForumStoreService;
 use InvalidArgumentException;
 
 final readonly class SubscriptionWebhookHandler implements RequestHandlerInterface
 {
-    public function __construct(private SubscriptionService $subscriptions){}
+    public function __construct(private SubscriptionService $subscriptions,private ForumStoreService $store){}
 
     public function handle(Request $request):Response
     {
@@ -31,10 +32,11 @@ final readonly class SubscriptionWebhookHandler implements RequestHandlerInterfa
         }
 
         try{
-            $this->subscriptions->handleWebhook($provider,new PaymentWebhookRequest(
+            $purchase=$this->subscriptions->handleWebhook($provider,new PaymentWebhookRequest(
                 $request->rawBody(),$request->headers()->all(),
                 new DateTimeImmutable('now',new DateTimeZone('UTC'))
             ));
+            $this->store->syncMembershipPurchase($purchase);
             return new Response('',204)
                 ->withHeader('Cache-Control','no-store')
                 ->withHeader('X-Robots-Tag','noindex,nofollow');
