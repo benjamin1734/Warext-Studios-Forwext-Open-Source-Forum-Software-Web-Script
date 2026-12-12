@@ -13,7 +13,7 @@
 
 ## Known limitations
 - Legacy migrations still contain deprecated MySQL `VALUES(column)` upsert expressions. They remain supported in MySQL 8.4; a blanket rewrite needs MySQL/MariaDB migration-matrix verification and is not silently applied here.
-- Full local PHPUnit run (PHP 8.4.26): 1,370 tests, 7,379 assertions, 22 errors, 113 failures, 8 notices and 4 skipped. New store permission, migration registry, navigation and webhook routing checks passed separately. The wider existing suite remains red and is not represented as a clean release gate.
+- Full local PHPUnit run (PHP 8.4.26): 1,370 tests, 7,379 assertions, 22 errors, 113 failures, 8 notices and 4 skipped. GitHub PHP 8.4 and 8.5 web-surface qualification each report 96 contract failures; Chromium responsive/accessibility regression also fails. Security, performance, and the MySQL 8.4 / MariaDB 10.11 install, upgrade, and module migration checks pass. The release is not represented as having a green test gate. New store permission, migration registry, navigation and webhook routing checks passed separately.
 
 ## English summary
 - Added a first-party `/store` catalog and `/admin/store` management area, separate from Marketplace listings and order data.
