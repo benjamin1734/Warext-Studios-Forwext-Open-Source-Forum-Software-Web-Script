@@ -79,7 +79,8 @@ try {
     }
 
     $upgrade = $engine->migrate($migrations);
-    $releaseMigrationKey = 'core:core:20261207120000_finalize_staff_permission_boundaries';
+    $latestMigration = $migrations[array_key_last($migrations)];
+    $releaseMigrationKey = 'core:core:' . $latestMigration->id()->value();
     if (!in_array($releaseMigrationKey, $upgrade->applied, true)
         || count($upgrade->applied) + count($upgrade->skipped) !== count($migrations)
     ) {
