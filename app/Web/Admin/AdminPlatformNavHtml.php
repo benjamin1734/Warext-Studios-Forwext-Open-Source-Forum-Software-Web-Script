@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Forwext\App\Web\Admin;
 
 use Forwext\Core\Routing\BasePath;
+use Forwext\Core\Admin\Integration\SystemIntegrationAccessPolicy;
 use Forwext\Core\Domain\Access\Permission\PermissionAuthorizer;
 use Forwext\Core\Domain\Access\Permission\PermissionKey;
 use Forwext\Core\Domain\Entity\EntityId;
@@ -21,13 +22,23 @@ final class AdminPlatformNavHtml
         $items = [
             'navigation' => ['Navigasyon', '/admin/navigation', 'acp.navigation.manage'],
             'modules' => ['Modüller', '/admin/modules', 'module.manage'],
-            'integrations' => ['Entegrasyonlar', '/admin/integrations', 'integration.manage'],
+            'integrations' => ['Entegrasyonlar', '/admin/integrations', null],
         ];
 
         $visible = [];
         foreach ($items as $key => [$label, $path, $permission]) {
-            if (!$authorizer->allows($actor, PermissionKey::fromString('acp.access'))
-                || !$authorizer->allows($actor, PermissionKey::fromString($permission))) {
+            $canAccessItem = false;
+            if ($permission !== null) {
+                $canAccessItem = $authorizer->allows($actor, PermissionKey::fromString($permission));
+            } else {
+                foreach (SystemIntegrationAccessPolicy::navigationPermissions() as $candidate) {
+                    if ($authorizer->allows($actor, PermissionKey::fromString($candidate))) {
+                        $canAccessItem = true;
+                        break;
+                    }
+                }
+            }
+            if (!$authorizer->allows($actor, PermissionKey::fromString('acp.access')) || !$canAccessItem) {
                 continue;
             }
 

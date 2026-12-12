@@ -20,6 +20,21 @@ enum IntegrationSection: string
     case Search = 'search';
     case Realtime = 'realtime';
     case ApiWebhook = 'api-webhook';
+    case Registration = 'registration';
+
+    public function permissionKey(): string
+    {
+        return match ($this) {
+            self::Mail => 'integration.mail.manage',
+            self::OAuth, self::Discord => 'integration.identity.manage',
+            self::Mfa, self::Turnstile => 'integration.security.manage',
+            self::Registration => 'registration.policy.manage',
+            self::Payments => 'integration.payments.manage',
+            self::Ai => 'integration.ai.manage',
+            self::Storage => 'integration.storage.manage',
+            self::Seo, self::Cache, self::Queue, self::Search, self::Realtime, self::ApiWebhook => 'integration.platform.manage',
+        };
+    }
 
     public function label(): string
     {
@@ -38,6 +53,7 @@ enum IntegrationSection: string
             self::Search => 'Search',
             self::Realtime => 'Realtime',
             self::ApiWebhook => 'API / Webhooks',
+            self::Registration => 'Kayıt ve Üyelik',
         };
     }
 
@@ -58,6 +74,7 @@ enum IntegrationSection: string
             self::Search => 'Native search baseline and external adapter preconfiguration.',
             self::Realtime => 'Polling/SSE/WebSocket client delivery policy and bounded timing configuration.',
             self::ApiWebhook => 'Disabled-by-default API/webhook integration configuration ahead of the versioned platform in roadmap step 19.',
+            self::Registration => 'Public registration mode, email verification and bounded anti-abuse limits.',
         };
     }
 }

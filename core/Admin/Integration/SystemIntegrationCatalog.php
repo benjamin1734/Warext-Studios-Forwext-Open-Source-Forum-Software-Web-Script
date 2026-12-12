@@ -96,6 +96,13 @@ final readonly class SystemIntegrationCatalog
         $add('integration.turnstile.hostname', IntegrationSection::Turnstile, 'registration.captcha.expected_hostname', 'Expected hostname', 'Optional hostname binding validated on Turnstile responses.', IntegrationSettingType::String, true, [], null, null, 253);
         $add('integration.turnstile.action', IntegrationSection::Turnstile, 'registration.captcha.expected_action', 'Expected action', 'Expected Turnstile action claim.', IntegrationSettingType::String, false, [], null, null, 64);
 
+        $add('registration.policy.mode', IntegrationSection::Registration, 'registration.mode', 'Yeni üye kayıtları', 'Yeni hesap kabulünü aç, onaya bağla, davetiyeyle sınırla veya kapat.', IntegrationSettingType::Enum, false, ['closed', 'open', 'approval', 'invite_only']);
+        $add('registration.policy.email_verification', IntegrationSection::Registration, 'registration.email_verification_required', 'E-posta doğrulaması zorunlu', 'Yeni hesaplar e-posta adresini doğrulamadan etkinleşmez.', IntegrationSettingType::Flag);
+        $add('registration.policy.verification_ttl', IntegrationSection::Registration, 'registration.email_verification_ttl_seconds', 'Doğrulama bağlantısı süresi (saniye)', 'E-posta doğrulama bağlantısının geçerlilik süresi.', IntegrationSettingType::Integer, false, [], 300, 604800);
+        $add('registration.policy.ip_attempts', IntegrationSection::Registration, 'registration.rate_limit.ip_attempts', 'IP başına kayıt denemesi', 'Zaman aralığı içinde IP adresi başına izin verilen deneme sayısı.', IntegrationSettingType::Integer, false, [], 1, 100);
+        $add('registration.policy.email_attempts', IntegrationSection::Registration, 'registration.rate_limit.email_attempts', 'E-posta başına kayıt denemesi', 'Zaman aralığı içinde e-posta başına izin verilen deneme sayısı.', IntegrationSettingType::Integer, false, [], 1, 50);
+        $add('registration.policy.rate_window', IntegrationSection::Registration, 'registration.rate_limit.window_seconds', 'Kayıt sınırı zaman aralığı (saniye)', 'Kayıt denemesi sınırlarının yeniden başlaması için gereken süre.', IntegrationSettingType::Integer, false, [], 60, 86400);
+
         foreach (['stripe','paypal','iyzico','paytr'] as $provider) {
             $label = strtoupper($provider);
             $add("integration.payments.$provider.enabled", IntegrationSection::Payments, "payments.$provider.enabled", "$label enabled", "Enable $label checkout after credentials and provider dashboard configuration are verified.", IntegrationSettingType::Flag);

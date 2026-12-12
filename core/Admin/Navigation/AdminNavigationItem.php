@@ -35,7 +35,7 @@ final readonly class AdminNavigationItem
         if (!$this->safeAdminPath($this->path)) {
             throw new InvalidArgumentException('Admin navigation path must be a safe first-party management path.');
         }
-        if ($this->requiredAnyPermissions === [] || count($this->requiredAnyPermissions) > 8) {
+        if ($this->requiredAnyPermissions === [] || count($this->requiredAnyPermissions) > 12) {
             throw new InvalidArgumentException('Admin navigation permission list is invalid.');
         }
         foreach ($this->requiredAnyPermissions as $permission) {

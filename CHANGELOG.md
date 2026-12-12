@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.925 — ACP yetki ayrımı ve kayıt politikası
+
+- Yönetim paneline yeni kayıt modunu, e-posta doğrulamasını ve sınırlandırılmış kayıt denemelerini yönetme alanı eklendi.
+- Entegrasyon ayarları bölüm izinlerine ayrıldı; sır döndürme/silme ayrı hassas izin gerektiriyor. Mevcut `integration.manage` yetkisi geçiş uyumluluğu için korunuyor.
+- Yeni izinler mevcut özel grup/rol atamalarını değiştirmeden ekleniyor; yönetici şablonuna ek izinler tanımlanıyor.
+- Salt okunur entegrasyon ayarlarında override sıfırlama eylemi kapatıldı.
+
 ## 1.0.924 — Dağıtım paketi ve çevrimdışı önbellek düzeltmeleri
 
 - FULL paket hazırlığı artık sürüme ait eski staging dizinini temizler ve `CHANGELOG.md` dosyasını pakete girmeden önce ayrıca kaldırır; ZIP doğrulaması da bu dosyanın bulunmasını engeller.

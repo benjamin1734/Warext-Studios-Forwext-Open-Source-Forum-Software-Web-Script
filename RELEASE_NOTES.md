@@ -1,12 +1,35 @@
-# Forwext 1.0.924
+# Forwext 1.0.925
 
-## Düzeltmeler
+## İyileştirmeler
+- Kayıt politikası ACP içindeki Sistem ve Entegrasyonlar alanına taşındı: açık kayıt, yönetici onayı, yalnızca davetiyeyle kayıt ve kapalı seçenekleri artık panelden seçilebilir.
+- E-posta doğrulaması ve kayıt deneme sınırları aynı alandan yönetilebilir; Turnstile gizli anahtarı şifreli sır deposunda kalır.
+- Entegrasyon bölümleri ayrı izinlerle korunur. Gizli anahtar ekleme/değiştirme/silme için ayrıca hassas sır yönetimi izni gerekir.
+- Eski `integration.manage` izni ve mevcut rol/grup atamaları geriye dönük uyumluluk için korunur. Yeni bölüm izinleri yönetici rol şablonuna eklenir; özel roller değiştirilmez.
+- Salt okunur ayarların override değerini sıfırlama yolu hem arayüzde hem serviste kapatıldı.
+
+## Improvements
+- Registration mode, email verification and bounded registration attempt limits are configurable in the ACP.
+- Integration sections now support scoped permissions; changing or deleting encrypted secrets requires an additional secret-management permission.
+- The existing `integration.manage` permission remains compatible. Custom group and role assignments are preserved; the administrator template receives the new grants.
+- Read-only integration settings can no longer have generated overrides reset from the UI or service.
+
+## Dağıtım doğrulama notu
+- PHP kaynak dosyalarının sözdizimi kontrolü geçti. FULL arşivinde beklenen dosyalar ve üretim dışı dosya hariç tutmaları kontrol edildi; UPDATE manifesti uygulama denetleyicisinden geçti.
+- Tam PHPUnit paketi çalıştırılmadı; bu sürüm için testlerin geçtiği iddia edilmiyor.
+
+## Validation note
+- PHP source syntax checks passed. FULL package contents and developer-file exclusions were inspected; the UPDATE manifest passed the application package inspector.
+- The full PHPUnit suite was not run; this release does not claim that the test suite passed.
+
+## Önceki sürüm notları · 1.0.924
+
+### Düzeltmeler
 - FULL paket derlemesi sürüme ait eski staging içeriğini temizler; `CHANGELOG.md` üretim ZIP’lerine alınmaz ve paket doğrulaması bunu şart koşar.
 - UPDATE manifesti, eski paketlerde bulunan `CHANGELOG.md` dosyasını kurulumdan kaldırır.
 - Service worker önbellek anahtarı 1.0.924 sürümüne yükseltilir ve birleşik `site-core.css` içindeki `page-loader.css` dosyasını ayrı bir önbellek isteği olarak tekrar indirmez.
 - Önceki sürümde doğrulanan web-yüzeyi test borcu bu sürümde de açıkça kaydedilmiştir; yönetim paneli kapsamı değiştirilmemiştir.
 
-## Fixes
+### Fixes
 - The FULL package build clears stale version staging content; `CHANGELOG.md` is excluded from production ZIPs and the package verifier rejects it.
 - The UPDATE manifest removes `CHANGELOG.md` from installations upgraded from older packages.
 - The service worker cache key advances to 1.0.924 and no longer precaches `page-loader.css` separately because it is already part of `site-core.css`.

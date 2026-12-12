@@ -199,9 +199,11 @@ final class SystemIntegrationHtml
                 . '<button class="int-button primary" type="submit">Kaydet</button></form>';
         }
 
-        $forms .= '<form class="int-reset-form" method="post" action="' . $action . '">'
-            . self::hidden($csrf, 'reset_setting', $definition->key, $selectedSection)
-            . '<button class="int-button" type="submit">Generated override’ı kaldır</button></form>';
+        if ($definition->editable) {
+            $forms .= '<form class="int-reset-form" method="post" action="' . $action . '">'
+                . self::hidden($csrf, 'reset_setting', $definition->key, $selectedSection)
+                . '<button class="int-button" type="submit">Generated override’ı kaldır</button></form>';
+        }
 
         $note = $definition->availabilityNote !== null
             ? '<p class="int-meta">' . self::escape($definition->availabilityNote) . '</p>'
@@ -266,9 +268,18 @@ final class SystemIntegrationHtml
         if ($definition->type === IntegrationSettingType::Enum) {
             $options = '';
             foreach ($definition->allowedValues as $allowed) {
+                $label = $definition->key === 'registration.policy.mode'
+                    ? match ($allowed) {
+                        'closed' => 'Kapalı',
+                        'open' => 'Herkese açık kayıt',
+                        'approval' => 'Yönetici onayı gerekli',
+                        'invite_only' => 'Yalnızca davetiyeyle',
+                        default => $allowed,
+                    }
+                    : $allowed;
                 $options .= '<option value="' . self::escape($allowed) . '"'
                     . ((string) $value === $allowed ? ' selected' : '') . '>'
-                    . self::escape($allowed) . '</option>';
+                    . self::escape($label) . '</option>';
             }
 
             return '<select class="int-control" id="' . $id . '" name="value">' . $options . '</select>';

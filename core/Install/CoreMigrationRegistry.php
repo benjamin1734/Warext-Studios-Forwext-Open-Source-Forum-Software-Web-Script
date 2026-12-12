@@ -6,6 +6,7 @@ namespace Forwext\Core\Install;
 
 use Forwext\Core\Migration\Migration;
 use Forwext\Database\Migrations\Core\AddDiscoveryQueryIndexes;
+use Forwext\Database\Migrations\Core\AddScopedAdministrationPermissions;
 use Forwext\Database\Migrations\Core\AddProfileSignature;
 use Forwext\Database\Migrations\Core\AddProfileDirectoryFields;
 use Forwext\Database\Migrations\Core\ApplyMinecraftServerManagementDefaults;
@@ -322,6 +323,7 @@ final class CoreMigrationRegistry
             new RepairInstallerOwnerAccess(),
             new VerifyInstallerOwnerAccount(),
             new FinalizeCommunityStaffPermissionBoundaries(),
+            new AddScopedAdministrationPermissions(),
         ];
 
         usort(

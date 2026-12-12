@@ -23,7 +23,11 @@ The versioned REST API and general signed webhook platform are still roadmap ste
 The route requires an authenticated actor and the service requires both:
 
 - `acp.access`;
-- `integration.manage`.
+- a section-specific permission (`integration.mail.manage`, `integration.identity.manage`, `integration.security.manage`, `integration.payments.manage`, `integration.ai.manage`, `integration.storage.manage`, `integration.platform.manage`, or `registration.policy.manage`).
+
+The existing `integration.manage` permission remains a compatibility super-permission so current administrator roles keep their existing access. It can still be used for trusted full administrators; new delegated roles should receive only the section permission they need. Rotating or deleting an encrypted secret additionally requires `integration.secrets.manage` together with the section permission. Secret values are never returned to the page.
+
+The registration section exposes the supported admission mode, email-verification requirement and bounded verification/rate-limit values. Legal-document versions remain a separate structured policy because accepted terms are immutable audit records; they must not be edited as an unvalidated free-form config value.
 
 `integration.manage` is granted by the built-in administrator permission template and denied by the new-user/member/verified/moderator templates.
 

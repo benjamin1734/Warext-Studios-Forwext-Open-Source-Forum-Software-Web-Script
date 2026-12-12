@@ -23,7 +23,6 @@ use SensitiveParameter;
 final readonly class SystemIntegrationService
 {
     private const ACP_PERMISSION = 'acp.access';
-    private const MANAGE_PERMISSION = 'integration.manage';
 
     public function __construct(
         private SystemIntegrationCatalog $catalog,
@@ -38,22 +37,59 @@ final readonly class SystemIntegrationService
 
     public function snapshot(EntityId $actor): SystemIntegrationSnapshot
     {
-        $this->requireManage($actor);
+        $this->requireAcpAccess($actor);
+        $legacyManage = $this->authorizer->allows(
+            $actor,
+            PermissionKey::fromString(SystemIntegrationAccessPolicy::LEGACY_PERMISSION),
+        );
+        $secretManage = $this->authorizer->allows(
+            $actor,
+            PermissionKey::fromString(SystemIntegrationAccessPolicy::SECRET_PERMISSION),
+        );
+        $sectionAccess = [];
+        $secretAccess = [];
+        foreach (IntegrationSection::cases() as $section) {
+            $sectionAccess[$section->value] = $legacyManage
+                || $this->authorizer->allows($actor, PermissionKey::fromString($section->permissionKey()));
+            $secretAccess[$section->value] = $legacyManage
+                || ($sectionAccess[$section->value] && $secretManage);
+        }
+
         $values = [];
         $environment = [];
         foreach ($this->catalog->settings() as $definition) {
+            if (!($sectionAccess[$definition->section->value] ?? false)) {
+                continue;
+            }
             $values[$definition->key] = $this->config->get($definition->configPath);
             $environment[$definition->key] = getenv(self::environmentName($definition->configPath)) !== false;
         }
 
+        $settings = array_values(array_filter(
+            $this->catalog->settings(),
+            static fn (IntegrationSettingDefinition $definition): bool =>
+                $sectionAccess[$definition->section->value] ?? false,
+        ));
         $secretConfigured = [];
         foreach ($this->catalog->secrets() as $definition) {
+            if (!($secretAccess[$definition->section->value] ?? false)) {
+                continue;
+            }
             $secretConfigured[$definition->key] = $this->secrets->has($definition->secretName);
+        }
+        $secrets = array_values(array_filter(
+            $this->catalog->secrets(),
+            static fn (IntegrationSecretDefinition $definition): bool =>
+                $secretAccess[$definition->section->value] ?? false,
+        ));
+
+        if ($settings === [] && $secrets === []) {
+            $this->requireAnySectionPermission($actor);
         }
 
         return new SystemIntegrationSnapshot(
-            $this->catalog->settings(),
-            $this->catalog->secrets(),
+            $settings,
+            $secrets,
             $values,
             $environment,
             $secretConfigured,
@@ -68,8 +104,8 @@ final readonly class SystemIntegrationService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
         $definition = $this->catalog->setting($key);
+        $this->requireSection($actor, $definition->section);
         $value = $definition->normalize($rawValue);
         $before = $this->config->get($definition->configPath);
 
@@ -95,8 +131,11 @@ final readonly class SystemIntegrationService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
         $definition = $this->catalog->setting($key);
+        $this->requireSection($actor, $definition->section);
+        if (!$definition->editable) {
+            throw new \InvalidArgumentException('This integration setting is read-only in this runtime.');
+        }
         $before = $this->config->get($definition->configPath);
         $event = $this->event(
             $actor,
@@ -118,8 +157,8 @@ final readonly class SystemIntegrationService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
         $definition = $this->catalog->secret($key);
+        $this->requireSecretPermission($actor, $definition->section);
         $value = $definition->normalize($rawValue);
         $before = $this->secrets->has($definition->secretName);
         $event = $this->event(
@@ -143,8 +182,8 @@ final readonly class SystemIntegrationService
         AuditRequestId $requestId,
         DateTimeImmutable $at,
     ): void {
-        $this->requireManage($actor);
         $definition = $this->catalog->secret($key);
+        $this->requireSecretPermission($actor, $definition->section);
         $before = $this->secrets->has($definition->secretName);
         $event = $this->event(
             $actor,
@@ -159,13 +198,47 @@ final readonly class SystemIntegrationService
         $this->audit->mutate($event, fn (): bool => $this->secrets->delete($definition->secretName));
     }
 
-    private function requireManage(EntityId $actor): void
+    public function authorizeSection(EntityId $actor, IntegrationSection $section): void
     {
-        foreach ([self::ACP_PERMISSION, self::MANAGE_PERMISSION] as $permission) {
-            $decision = $this->authorizer->resolve($actor, PermissionKey::fromString($permission));
-            if (!$decision->isAllowed()) {
-                throw new PermissionDeniedException($decision);
-            }
+        $this->requireSection($actor, $section);
+    }
+
+    private function requireSection(EntityId $actor, IntegrationSection $section): void
+    {
+        $this->requireAcpAccess($actor);
+        if (!SystemIntegrationAccessPolicy::canManageSection($actor, $section, $this->authorizer)) {
+            throw new PermissionDeniedException(
+                $this->authorizer->resolve($actor, PermissionKey::fromString($section->permissionKey())),
+            );
+        }
+    }
+
+    private function requireSecretPermission(EntityId $actor, IntegrationSection $section): void
+    {
+        $this->requireAcpAccess($actor);
+        if (!SystemIntegrationAccessPolicy::canManageSecrets($actor, $section, $this->authorizer)) {
+            throw new PermissionDeniedException(
+                $this->authorizer->resolve($actor, PermissionKey::fromString(SystemIntegrationAccessPolicy::SECRET_PERMISSION)),
+            );
+        }
+    }
+
+    private function requireAnySectionPermission(EntityId $actor): void
+    {
+        $decision = $this->authorizer->resolve(
+            $actor,
+            PermissionKey::fromString(SystemIntegrationAccessPolicy::LEGACY_PERMISSION),
+        );
+        if (!$decision->isAllowed()) {
+            throw new PermissionDeniedException($decision);
+        }
+    }
+
+    private function requireAcpAccess(EntityId $actor): void
+    {
+        $decision = $this->authorizer->resolve($actor, PermissionKey::fromString(self::ACP_PERMISSION));
+        if (!$decision->isAllowed()) {
+            throw new PermissionDeniedException($decision);
         }
     }
 

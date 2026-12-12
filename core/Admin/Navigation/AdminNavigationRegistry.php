@@ -354,7 +354,7 @@ final readonly class AdminNavigationRegistry
                 'E-posta, OAuth, bot koruması, yapay zekâ, dosya saklama, önbellek, arama, API ve webhook ayarları.',
                 AdminNavigationSection::System,
                 '/admin/integrations',
-                ['integration.manage'],
+                \Forwext\Core\Admin\Integration\SystemIntegrationAccessPolicy::navigationPermissions(),
                 ['integration', 'entegrasyon', 'mail', 'smtp', 'oauth', 'turnstile', 'ai', 'storage', 's3', 'cache', 'redis', 'queue', 'search', 'realtime', 'api', 'webhook', 'secret'],
             ),
             new AdminNavigationItem(

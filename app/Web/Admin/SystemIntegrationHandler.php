@@ -120,6 +120,7 @@ final readonly class SystemIntegrationHandler implements RequestHandlerInterface
         $updated = 'setting';
 
         if (in_array($action, ['discord_test_connection','discord_test_webhook'], true)) {
+            $this->integrations->authorizeSection($actor, IntegrationSection::Discord);
             $this->integrations->snapshot($actor);
             if (!$this->discord instanceof DiscordIntegrationAdminService) {
                 throw new InvalidArgumentException('Discord integration actions are unavailable.');
