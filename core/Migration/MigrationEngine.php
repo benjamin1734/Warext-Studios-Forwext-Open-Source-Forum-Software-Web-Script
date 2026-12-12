@@ -34,7 +34,7 @@ final readonly class MigrationEngine
 
             if ($existing?->status === MigrationStatus::Applied) {
                 $fingerprintMatches = hash_equals($existing->checksum, $checksum);
-                $lineEndingFingerprintMatches = in_array(
+                $lineEndingFingerprintMatches = !$fingerprintMatches && in_array(
                     $existing->checksum,
                     MigrationFingerprint::lineEndingVariants($migration),
                     true,
