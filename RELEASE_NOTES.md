@@ -1,3 +1,21 @@
+# Forwext 1.0.930
+
+## Düzeltmeler ve doğrulama
+- Hesap verisi dışa aktarma kapsamı, açık tablo ve sütun izin listesi korunarak genişletildi: üyenin kendi özel mesajları, destek talepleri ve yalnızca kendi yazdığı herkese açık destek yanıtları, hata bildirimleri, yasal onayları, cüzdan ve abonelik kayıtları, Forum Mağazası siparişleri ve Marketplace siparişleri eklenir.
+- Marketplace siparişinde alıcının kendi fatura bilgileri yalnız alıcı dışa aktarımına eklenir; satıcı görünümü bu bilgiyi içermez. Personel iç notları, başka kişilerin mesajları, moderasyon kayıtları, ödeme sağlayıcı makbuz/gizli yükleri ve ilişki kayıtlarının karşı tarafı dışarı aktarılmaz. 5 dakikada 5 istek, tablo başına 2.000 ve toplam 20.000 satır sınırları korunur.
+- Forum Mağazası `/store`, `/admin/store`, `store_orders` ve `store.manage` / `store.purchase` yetkileriyle Marketplace’ten ayrı kalır. Mağaza sayfalarının tema renkleri, mobil form ve kart yerleşimi ile klavye odak görünümü ortak site CSS katmanına taşındı; sayfa içine açık tema varsayan gömülü stil kaldırıldı.
+- Paylaşılan CSS paketi kaynak katmanlarından yeniden üretildi; `php tools/build-site-core-css.php --check` doğrulandı.
+- Kritik hedefli PHPUnit grupları: 31 test / 531 assertion geçti. Tam PHPUnit koşusu: 1.367 test / 7.757 assertion; 70 başarısızlık, 8 bildirim ve 4 atlanan test. Başarısızlıkların çoğu güncel ortak kabuk/CSS/route uygulamasından önceki sabit kaynak dizgilerine bağlı web yüzeyi sözleşmeleridir. Sürüm yeşil tam test kapısı olarak nitelenmez.
+- Tarihsel migrasyonlardaki MySQL 8.4 `VALUES(column)` deprecated kullanımları yerinde değiştirilmedi: kurulu siteler migrasyon kaynak parmak izlerini doğrular. Sözdizimi MySQL 8.4'te hâlâ çalışır; yeni ve ayrı bir migrasyon çalışmasında uyumluluk matrisiyle ele alınmalıdır.
+
+## Fixes and verification
+- Account data export now includes the member's own direct messages, support tickets and only their own public support replies, bug reports, legal acceptances, wallet and subscription records, first-party Forum Store orders, and Marketplace orders, while keeping explicit table and column allowlists.
+- A buyer's billing details are included only in that buyer's Marketplace order export; seller exports do not contain buyer billing information. Staff notes, other participants' messages, moderation records, provider receipts/secrets, and the other side of relationships remain excluded. The 5 requests per 5 minutes, 2,000 rows per table, and 20,000 total row limits remain enforced.
+- The Forum Store stays separate from Marketplace through `/store`, `/admin/store`, `store_orders`, and `store.manage` / `store.purchase` permissions. Store styling now uses the shared theme-aware CSS layer with mobile layouts and keyboard focus; the page-level light-theme assumption was removed.
+- The generated shared stylesheet was rebuilt from source layers and verified with `php tools/build-site-core-css.php --check`.
+- Critical targeted PHPUnit groups: 31 tests / 531 assertions passed. Full PHPUnit run: 1,367 tests / 7,757 assertions; 70 failures, 8 notices, 4 skipped. Most failures are web-surface contracts tied to fixed source strings from before the shared shell/CSS/route refactors. This release is not described as having a green full-suite gate.
+- Historical migration files using MySQL 8.4-deprecated `VALUES(column)` were not edited in place because installed sites verify migration source fingerprints. The syntax remains supported on MySQL 8.4 and should be addressed in a separately matrix-tested migration effort.
+
 # Forwext 1.0.929
 
 ## Düzeltmeler ve doğrulama

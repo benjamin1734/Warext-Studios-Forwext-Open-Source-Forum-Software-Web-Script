@@ -15,7 +15,7 @@ final class AdminFormSafetyWebSurfaceTest extends TestCase
         $script = (string) file_get_contents($root . '/public/assets/admin-form-safety.js');
         $css = (string) file_get_contents($root . '/public/assets/admin.css');
 
-        self::assertStringContainsString('/assets/admin-form-safety.js', $helper);
+        self::assertStringContainsString("'assets/admin-form-safety.js'", $helper);
         self::assertStringContainsString('dataset.forwextSurface', $script);
         self::assertStringContainsString('form.ac-form[method="post"]', $script);
         self::assertStringContainsString('!control.disabled', $script);

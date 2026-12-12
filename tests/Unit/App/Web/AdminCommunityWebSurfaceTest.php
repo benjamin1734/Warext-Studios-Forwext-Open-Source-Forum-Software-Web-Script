@@ -60,7 +60,7 @@ final class AdminCommunityWebSurfaceTest extends TestCase
 
         self::assertStringContainsString('Suspensions and bans must use the moderation discipline workflow.', $service);
         self::assertStringContainsString('Moderation-restricted account state must be changed through Discipline', $service);
-        self::assertStringContainsString('Ban / warning / restriction', $html);
+        self::assertStringContainsString('Warning/ban/restriction geri alma davranışı Discipline', $html);
         self::assertStringNotContainsString("UPDATE forwext_users SET status='banned'", $service);
     }
 
@@ -70,7 +70,7 @@ final class AdminCommunityWebSurfaceTest extends TestCase
         $service = (string) file_get_contents($root . '/core/Admin/Community/AdminCommunityService.php');
         $handler = (string) file_get_contents($root . '/app/Web/Admin/AdminCommunityHandler.php');
 
-        self::assertStringContainsString("MANAGE_PERMISSION = 'acp.manage'", $service);
+        self::assertStringContainsString("MANAGE_PERMISSION_RULES = 'acp.permissions.manage'", $service);
         self::assertStringContainsString('$this->audit->mutate', $service);
         self::assertStringContainsString('HttpAuditRequestId::fromRequest', $handler);
         self::assertStringContainsString('Administrators cannot rewrite their own access assignment', $service);

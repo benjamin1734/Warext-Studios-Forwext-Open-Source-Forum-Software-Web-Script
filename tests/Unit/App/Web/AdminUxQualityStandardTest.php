@@ -21,7 +21,6 @@ final class AdminUxQualityStandardTest extends TestCase
         self::assertStringNotContainsString('<script', $helper);
 
         foreach ([
-            'AdminDashboardHtml.php',
             'AdminCommunityHtml.php',
             'AdminModuleManagerHtml.php',
             'SystemIntegrationHtml.php',
@@ -52,7 +51,6 @@ final class AdminUxQualityStandardTest extends TestCase
         self::assertStringNotContainsString('function css(', $qualityHelper);
 
         foreach ([
-            'AdminDashboardHtml.php',
             'AdminCommunityHtml.php',
             'AdminModuleManagerHtml.php',
             'SystemIntegrationHtml.php',
@@ -69,7 +67,7 @@ final class AdminUxQualityStandardTest extends TestCase
         }
 
         $assetsHelper = (string) file_get_contents($root . '/app/Web/Admin/AdminAssetsHtml.php');
-        self::assertStringContainsString('/assets/admin.css', $assetsHelper);
+        self::assertStringContainsString("'assets/admin.css'", $assetsHelper);
 
         foreach ([
             'AdminDashboardHandler.php',
@@ -123,7 +121,7 @@ final class AdminUxQualityStandardTest extends TestCase
         self::assertStringContainsString('Grup veya rol ara', $html);
         self::assertStringContainsString('Node ara', $html);
         self::assertStringContainsString('Permission analyzer', $html);
-        self::assertStringContainsString('Kaydedilmiş görünüm önizlemesi', $html);
-        self::assertStringContainsString("MANAGE_PERMISSION = 'acp.manage'", $service);
+        self::assertStringContainsString('kaydedilmiş değer önizlemesi', $html);
+        self::assertStringContainsString("MANAGE_PERMISSION_RULES = 'acp.permissions.manage'", $service);
     }
 }

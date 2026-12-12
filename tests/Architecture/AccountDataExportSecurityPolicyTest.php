@@ -22,9 +22,15 @@ final class AccountDataExportSecurityPolicyTest extends TestCase
         self::assertStringNotContainsString('information_schema', strtolower($handler));
         self::assertStringNotContainsString('str_ends_with($name,', $handler);
         $ownerClause = <<<'SOURCE'
-WHERE `' . $definition['owner'] . '`=:actor_id LIMIT
+WHERE `' . $definition['owner'] . '`=:actor_id'
 SOURCE;
         self::assertStringContainsString($ownerClause, $handler);
+        self::assertStringContainsString("'condition' => \"`visibility`='public'\"", $handler);
+        self::assertStringContainsString("'forwext_user_legal_acceptances' => ['owner' => 'user_id'", $handler);
+        self::assertStringContainsString("'forwext_direct_messages' => ['owner' => 'author_user_id'", $handler);
+        self::assertStringContainsString("'forwext_marketplace_sales' => ['table' => 'forwext_marketplace_orders'", $handler);
+        self::assertStringNotContainsString("'client_fingerprint'", $handler);
+        self::assertStringNotContainsString("'staff_note'", $handler);
         self::assertStringContainsString("new RateLimitPolicy('account.data-export', 5, 300)", $factory);
         self::assertStringContainsString("'forwext_user_ignores' => ['owner' => 'user_id'", $handler);
         self::assertStringNotContainsString("'owner' => 'ignored_user_id'", $handler);
