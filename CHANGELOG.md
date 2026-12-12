@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.926 — Kayıt ayarı çalışma zamanı hotfixi
+
+- Kayıt politikası ayar anahtarları `IntegrationSettingDefinition` doğrulamasına eklendi; katalog artık uygulama başlatılırken geçersiz anahtar nedeniyle hata fırlatmıyor.
+
 ## 1.0.925 — ACP yetki ayrımı ve kayıt politikası
 
 - Yönetim paneline yeni kayıt modunu, e-posta doğrulamasını ve sınırlandırılmış kayıt denemelerini yönetme alanı eklendi.

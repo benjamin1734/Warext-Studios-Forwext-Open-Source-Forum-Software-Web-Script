@@ -1,4 +1,18 @@
-# Forwext 1.0.925
+# Forwext 1.0.926
+
+## Düzeltme
+- Kayıt politikası ayar anahtarları entegrasyon ayarı doğrulama kuralına tanıtıldı. Bu, katalog oluşturulurken oluşan çalışma zamanı hatasını ve tüm HTTP isteklerini etkileyen HTTP 500 sorununu giderir.
+
+## Fix
+- Registration policy keys are now accepted by integration setting validation, fixing the runtime exception that could cause HTTP 500 responses across the application.
+
+## Dağıtım doğrulama notu
+- Çalışma zamanı katalog duman kontrolü, PHP sözdizimi, paket ve güncelleme manifesti doğrulanmıştır.
+- PHPUnit tam paketi çalıştırılmadı.
+
+## Validation note
+- Runtime catalog smoke check, PHP syntax, package and update manifest validation were performed.
+- The full PHPUnit suite was not run.
 
 ## İyileştirmeler
 - Kayıt politikası ACP içindeki Sistem ve Entegrasyonlar alanına taşındı: açık kayıt, yönetici onayı, yalnızca davetiyeyle kayıt ve kapalı seçenekleri artık panelden seçilebilir.

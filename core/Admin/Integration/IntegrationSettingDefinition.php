@@ -26,7 +26,7 @@ final readonly class IntegrationSettingDefinition
         public bool $editable = true,
         public ?string $availabilityNote = null,
     ) {
-        if (preg_match('/^integration\.[a-z][a-z0-9_.-]{1,95}$/D', $this->key) !== 1) {
+        if (preg_match('/^(?:integration|registration\.policy)\.[a-z][a-z0-9_.-]{1,95}$/D', $this->key) !== 1) {
             throw new InvalidArgumentException('Integration setting key is invalid.');
         }
         if (preg_match('/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/D', $this->configPath) !== 1) {
