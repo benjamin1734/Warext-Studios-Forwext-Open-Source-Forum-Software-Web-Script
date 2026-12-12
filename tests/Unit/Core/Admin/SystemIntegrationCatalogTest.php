@@ -41,6 +41,18 @@ final class SystemIntegrationCatalogTest extends TestCase
         self::assertSame('mail.smtp.password', $catalog->secret('integration.mail.smtp_password')->secretName);
     }
 
+    public function testRegistrationPolicyCatalogKeysAreAcceptedAtRuntime(): void
+    {
+        $catalog = SystemIntegrationCatalog::coreDefaults();
+
+        self::assertSame('registration.mode', $catalog->setting('registration.policy.mode')->configPath);
+        self::assertSame('registration.email_verification_required', $catalog->setting('registration.policy.email_verification')->configPath);
+        self::assertSame('registration.verification_token_ttl_minutes', $catalog->setting('registration.policy.verification_ttl')->configPath);
+        self::assertSame('registration.ip_attempts', $catalog->setting('registration.policy.ip_attempts')->configPath);
+        self::assertSame('registration.email_attempts', $catalog->setting('registration.policy.email_attempts')->configPath);
+        self::assertSame('registration.rate_window_minutes', $catalog->setting('registration.policy.rate_window')->configPath);
+    }
+
     public function testApiAndWebhookSwitchesStayReadOnlyUntilRoadmapStepNineteen(): void
     {
         $catalog = SystemIntegrationCatalog::coreDefaults();
