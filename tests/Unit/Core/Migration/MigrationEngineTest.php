@@ -158,6 +158,34 @@ final class MigrationEngineTest extends TestCase
         $this->expectException(MigrationIntegrityException::class);
         (new MigrationEngine($database, $history))->migrate([$migration]);
     }
+
+    public function testLineEndingOnlyFingerprintDifferenceDoesNotBlockAppliedMigration(): void
+    {
+        $history = new MemoryHistoryStore();
+        $migration = new ProbeMigration('20260914001000_line_endings', MigrationOwner::core());
+        $history->initialize();
+        $compatible = array_values(array_filter(
+            MigrationFingerprint::lineEndingVariants($migration),
+            static fn (string $fingerprint): bool => !hash_equals($fingerprint, MigrationFingerprint::calculate($migration)),
+        ));
+        self::assertNotEmpty($compatible);
+        $history->seed(new MigrationRecord(
+            'core:core:' . $migration->id()->value(),
+            $migration->owner(),
+            $migration->id(),
+            $compatible[0],
+            MigrationStatus::Applied,
+            1,
+            1,
+            new DateTimeImmutable('now', new DateTimeZone('UTC')),
+        ));
+
+        $report = (new MigrationEngine(new FakeTransactionalExecutor(), $history))->migrate([$migration]);
+
+        self::assertSame([], $report->applied);
+        self::assertSame(['core:core:' . $migration->id()->value()], $report->skipped);
+        self::assertSame(0, $migration->runs);
+    }
 }
 
 final class FakeTransactionalExecutor implements TransactionalQueryExecutor

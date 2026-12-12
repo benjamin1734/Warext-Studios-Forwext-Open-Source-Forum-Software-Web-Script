@@ -6,6 +6,7 @@
 - Windows üzerinde mutlak dizin kullanan eklenti paketleri artık geçerli kabul edilir.
 - Koyu tasarım token'ındaki vurgu mavisi metin kontrastı WCAG AA 4.5:1 eşiğini geçecek şekilde koyulaştırıldı.
 - Üretim ZIP'i 180 karakteri aşan göreli dosya yollarını reddeder; bu, Windows'un uzun yol özelliği kapalı arşiv çıkarıcılarındaki riski azaltır.
+- Migrasyon bütünlük doğrulaması, kaynak içeriği aynı kaldığında yalnızca LF/CRLF satır sonu dönüşümünü uyumlu sayar; gerçek kod değişiklikleri ve mevcut parmak izi kontrolleri reddedilmeye devam eder.
 - Eski kurulumlarda migrasyon kaynak parmak izleri saklandığı için yayımlanmış migrasyon dosyaları yerinde değiştirilmedi. Mevcut `VALUES(column)` kullanımları MySQL 8.4'te deprecated uyarısıdır; şu an desteklenmektedir ve temizliği ayrı, matris doğrulamalı migrasyon çalışması olarak bırakılmıştır.
 - PHPUnit tam koşusu: PHP 8.4.26 üzerinde 1.372 test, 7.489 assertion; 108 başarısızlık, 0 hata, 8 PHPUnit bildirimi ve 4 atlanan test. Bunların çoğu güncel olmayan statik web yüzeyi sözleşmeleridir; sürüm yeşil test kapısı olarak nitelenmez. İlgili çekirdek, kayıt, profil, eklenti, mağaza, paketleme ve migrasyon kontrolleri ayrıca geçti.
 
@@ -15,6 +16,7 @@
 - Add-on package inspection now accepts absolute Windows drive paths.
 - The dark design-token accent blue now meets the WCAG AA 4.5:1 text-contrast threshold.
 - Production ZIP generation rejects relative paths longer than 180 characters, reducing extraction risk with Windows tools that have legacy path limits.
+- Migration integrity checks tolerate LF/CRLF-only source normalization while continuing to reject semantic source changes.
 - Published migration source files were not rewritten because installations retain migration fingerprints. Existing `VALUES(column)` upserts are deprecated in MySQL 8.4 but remain supported; cleanup remains a separately matrix-verified migration task.
 - Full PHPUnit run: 1,372 tests and 7,489 assertions on PHP 8.4.26; 108 failures, no errors, 8 PHPUnit notices and 4 skipped. Most failures are stale static web-surface contracts; this release is not described as having a green test gate. Targeted core, registration, profile, add-on, store, packaging and migration checks passed.
 

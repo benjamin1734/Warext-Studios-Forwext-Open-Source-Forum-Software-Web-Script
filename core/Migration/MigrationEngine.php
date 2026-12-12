@@ -34,9 +34,14 @@ final readonly class MigrationEngine
 
             if ($existing?->status === MigrationStatus::Applied) {
                 $fingerprintMatches = hash_equals($existing->checksum, $checksum);
+                $lineEndingFingerprintMatches = in_array(
+                    $existing->checksum,
+                    MigrationFingerprint::lineEndingVariants($migration),
+                    true,
+                );
                 $fingerprintIsCompatible = $migration instanceof CompatibleMigrationFingerprint
                     && in_array($existing->checksum, $migration->compatibleFingerprints(), true);
-                if (!$fingerprintMatches && !$fingerprintIsCompatible) {
+                if (!$fingerprintMatches && !$lineEndingFingerprintMatches && !$fingerprintIsCompatible) {
                     throw new MigrationIntegrityException(sprintf(
                         'Previously applied migration "%s" no longer matches its source fingerprint.',
                         $key,
