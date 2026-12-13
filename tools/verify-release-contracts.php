@@ -19,8 +19,28 @@ $root = dirname(__DIR__);
 require_once $root . '/vendor/autoload.php';
 
 $expectedVersion = trim((string)file_get_contents($root . '/VERSION'));
+$releaseNotes = (string)file_get_contents($root . '/RELEASE_NOTES.md');
+$serviceWorker = (string)file_get_contents($root . '/public/sw.js');
+if (
+    preg_match('/^# Forwext ([0-9]+\.[0-9]+\.[0-9]+)$/m', $releaseNotes, $releaseHeading) !== 1
+    || $releaseHeading[1] !== $expectedVersion
+) {
+    throw new RuntimeException('The latest RELEASE_NOTES.md heading must match VERSION.');
+}
+if (
+    preg_match(
+        "/^const VERSION = 'forwext-([0-9]+\\.[0-9]+\\.[0-9]+)';$/m",
+        $serviceWorker,
+        $workerVersion,
+    ) !== 1
+    || $workerVersion[1] !== $expectedVersion
+) {
+    throw new RuntimeException('The Service Worker cache version must match VERSION.');
+}
+
 $updateManifest = UpdateManifest::fromJson((string)file_get_contents($root . '/update-manifest.json'));
-if (!$updateManifest->targetVersion->equals(SemanticVersion::parse($expectedVersion))
+if (
+    !$updateManifest->targetVersion->equals(SemanticVersion::parse($expectedVersion))
     || !$updateManifest->targetVersion->isGreaterThan($updateManifest->sourceVersion)
     || $updateManifest->migrations !== []
 ) {
@@ -74,7 +94,11 @@ $migration->up(new MigrationContext($database));
 if (count($database->queries) !== 3) {
     throw new RuntimeException('Expected three installer-owner repair statements.');
 }
-$repairSql = implode("\n", array_map(static fn (CompiledQuery $query): string => $query->sql, $database->queries));
+$repairStatements = array_map(
+    static fn (CompiledQuery $query): string => $query->sql,
+    $database->queries,
+);
+$repairSql = implode("\n", $repairStatements);
 foreach (['install.bootstrap', 'install.administrator.bootstrap', 'administrator', 'forwext_permissions'] as $expected) {
     if (!str_contains($repairSql, $expected)) {
         throw new RuntimeException('Installer-owner repair SQL is missing ' . $expected . '.');

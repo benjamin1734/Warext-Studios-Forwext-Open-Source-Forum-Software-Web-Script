@@ -13,6 +13,7 @@ use Throwable;
 final class DatabaseConnection implements TransactionalQueryExecutor
 {
     private int $transactionDepth = 0;
+    private ?bool $supportsInsertRowAlias = null;
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -115,6 +116,9 @@ final class DatabaseConnection implements TransactionalQueryExecutor
 
         try {
             [$sql, $parameters] = $this->expandRepeatedParameters($query->sql, $query->parameters);
+            if ($this->supportsInsertRowAlias()) {
+                $sql = MySqlUpsertAliasRewriter::rewrite($sql);
+            }
             $statement = $this->pdo->prepare($sql);
             if (!$statement instanceof PDOStatement) {
                 throw new DatabaseException('Unable to prepare database statement.');
@@ -138,6 +142,31 @@ final class DatabaseConnection implements TransactionalQueryExecutor
         } catch (PDOException $exception) {
             throw new DatabaseException('Database query execution failed.', previous: $exception);
         }
+    }
+
+    private function supportsInsertRowAlias(): bool
+    {
+        if ($this->supportsInsertRowAlias !== null) {
+            return $this->supportsInsertRowAlias;
+        }
+
+        if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') {
+            return $this->supportsInsertRowAlias = false;
+        }
+
+        $serverVersion = $this->pdo->getAttribute(PDO::ATTR_SERVER_VERSION);
+        if (!is_string($serverVersion)) {
+            return $this->supportsInsertRowAlias = false;
+        }
+        if (
+            stripos($serverVersion, 'mariadb') !== false
+            || preg_match('/^(\d+)\.(\d+)\.(\d+)/', $serverVersion, $matches) !== 1
+        ) {
+            return $this->supportsInsertRowAlias = false;
+        }
+
+        $version = ((int) $matches[1] * 1_000_000) + ((int) $matches[2] * 1_000) + (int) $matches[3];
+        return $this->supportsInsertRowAlias = $version >= 8_000_019;
     }
 
     /**
@@ -176,8 +205,10 @@ final class DatabaseConnection implements TransactionalQueryExecutor
                 $out .= $char;
                 continue;
             }
-            if ($char !== ':' || ($i > 0 && $sql[$i - 1] === ':')
-                || $i + 1 >= $length || preg_match('/[A-Za-z_]/', $sql[$i + 1]) !== 1) {
+            if (
+                $char !== ':' || ($i > 0 && $sql[$i - 1] === ':')
+                || $i + 1 >= $length || preg_match('/[A-Za-z_]/', $sql[$i + 1]) !== 1
+            ) {
                 $out .= $char;
                 continue;
             }

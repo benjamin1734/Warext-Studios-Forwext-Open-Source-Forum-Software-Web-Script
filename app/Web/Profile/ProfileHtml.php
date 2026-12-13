@@ -448,7 +448,7 @@ final class ProfileHtml
         $iconMark = self::escape(AssetUrl::versioned($basePath, 'assets/forwext-icon.svg'));
         $bugReportLink = $authenticated
             ? '<a class="bug-report-fab" data-bug-report-link href="' . self::escape($basePath->prepend('/bugs/report'))
-                . '" title="Hata bildir">'
+                . '" title="Hata bildir" aria-label="Hata bildir">'
                 . '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'
                 . '<path d="M9 3h6l1 2h3v2h-2.2c.5.9.8 1.9.9 3H21v2h-3.3c-.1.7-.3 1.4-.6 2H21v2h-5.1c-1 1.2-2.3 2-3.9 2s-2.9-.8-3.9-2H3v-2h3.9c-.3-.6-.5-1.3-.6-2H3v-2h3.3c.1-1.1.4-2.1.9-3H5V5h3l1-2Zm3 4a3 3 0 0 0-3 3v3a3 3 0 0 0 6 0v-3a3 3 0 0 0-3-3Z"/>'
                 . '</svg><span class="bug-report-fab-label">Hata bildir</span></a>'

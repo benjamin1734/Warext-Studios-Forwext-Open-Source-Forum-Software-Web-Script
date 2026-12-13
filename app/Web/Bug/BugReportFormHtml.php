@@ -120,11 +120,7 @@ final class BugReportFormHtml
     ): string
     {
         $language = SiteLanguage::currentFromGlobals();
-        $styles = '';
-        foreach (['site-base.css', 'site-components.css', 'site-pages.css', 'site-modern.css', 'site-dark.css'] as $asset) {
-            $styles .= '<link rel="stylesheet" href="' . self::e(AssetUrl::versioned($basePath, 'assets/' . $asset)) . '">';
-        }
-        $loaderStylesheet = self::e(AssetUrl::versioned($basePath, 'assets/page-loader.css'));
+        $siteCoreStylesheet = self::e(AssetUrl::versioned($basePath, 'assets/site-core.css'));
         $loaderScript = self::e(AssetUrl::versioned($basePath, 'assets/page-loader.js'));
 
         $reportAttributes = $createdReportId !== null && preg_match('/^[a-f0-9]{32}$/D', $createdReportId) === 1
@@ -148,7 +144,7 @@ final class BugReportFormHtml
             . '" data-forwext-theme-preference="' . $themePreference . '"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Hata bildir</title>'
             . '<script src="' . $themeScript . '"></script>'
-            . $styles . '<link rel="stylesheet" href="' . $loaderStylesheet . '">'
+            . '<link rel="stylesheet" href="' . $siteCoreStylesheet . '">'
             . '<noscript><style>.fx-page-loader{display:none!important}html.fx-loader-active,html.fx-loader-active body{overflow:auto!important}</style></noscript>'
             . '</head><body class="bug-report-panel-document"' . $reportAttributes . '>' . ProfileHtml::pageLoaderMarkup() . $body
             . $languageCatalog

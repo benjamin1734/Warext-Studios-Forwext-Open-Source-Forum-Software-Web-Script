@@ -1,13 +1,16 @@
 {
   "schema": 1,
-  "source_version": "1.0.931",
-  "target_version": "1.0.932",
-  "add": [],
+  "source_version": "1.0.932",
+  "target_version": "1.0.933",
+  "add": [
+    "core/Database/MySqlUpsertAliasRewriter.php"
+  ],
   "replace": [
     "RELEASE_NOTES.md",
     "VERSION",
-    "public/assets/site-core.css",
-    "public/assets/site-dark.css",
+    "app/Web/Bug/BugReportFormHtml.php",
+    "app/Web/Profile/ProfileHtml.php",
+    "core/Database/DatabaseConnection.php",
     "public/sw.js"
   ],
   "delete": [],
@@ -25,10 +28,12 @@
   "rebuild": [],
   "checksum_algorithm": "sha256",
   "checksum": {
-    "RELEASE_NOTES.md": "ba49e0d9fc1fb01161611fc1a0d05cf1da1cf38d7de5ba0baee199040254f85e",
-    "VERSION": "c2e6e52296754d2f7be079cb22abbbc3cfe5fa555d73c30ba49c2cdbdfddf6c0",
-    "public/assets/site-core.css": "fd8de9553fbe4be9979d53cd21bc9b4ce11f8b3a5ea8e560b281c417bbdb8427",
-    "public/assets/site-dark.css": "244bd1e9a232ebaa16e0b4f16edf3322a31fc07f91b8be0c8b3db3c6c19fe07d",
-    "public/sw.js": "2ee59720eccd012d672a955d58af3219a3f06faca64b6cb1530ab7aa88c85543"
+    "core/Database/MySqlUpsertAliasRewriter.php": "a4ddd4f53c740b314e640df792d7beebe3bf613f41b29710197bc46e1d69d2f3",
+    "RELEASE_NOTES.md": "a3e312ffad1744fe17ebbcfa7bd3f8d9a67daed35b4e4c461775b67c1ed74202",
+    "VERSION": "c18a804f2b526879b56a68beb89e159fb4779c5bc04e4f934911eea53596d97d",
+    "app/Web/Bug/BugReportFormHtml.php": "7b42eb50545f9021ec35f7041594377df94e1a774c5e9ec060a633ed1d272e17",
+    "app/Web/Profile/ProfileHtml.php": "c5891b0376e7df2be41bae10f2eac917e5fb5b0bc759cba8310a46cc53ab5ab1",
+    "core/Database/DatabaseConnection.php": "65e72fe5a18303203513ca7212ebd4672db665b0971a6683ff670c1221ba895f",
+    "public/sw.js": "bf8246396b44432051ccaa4c97e05193778757931d4ea10c617feb16a08ee349"
   }
 }

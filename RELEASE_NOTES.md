@@ -1,3 +1,22 @@
+# Forwext 1.0.933
+
+## Düzeltmeler ve doğrulama
+- Tarihsel migrasyonları değiştirmeden, MySQL 8.0.19 ve üzerindeki `ON DUPLICATE KEY UPDATE ... VALUES(column)` sorguları çalışma anında satır takma adı sözdizimine çevrilir. Kurulu migrasyon kaynak parmak izleri korunur; MariaDB ve eski MySQL sürümlerine sorgu yeniden yazımı uygulanmaz.
+- Hata bildirimi penceresi altı ayrı stil dosyası yerine derlenmiş `site-core.css` dosyasını yükler; koyu tema biçimleri ve sayfa yükleyici aynı paketten gelir.
+- Global hata bildirimi düğmesine erişilebilir ad eklendi.
+- Release sözleşmesi, `VERSION`, en üst sürüm notu başlığı ve Service Worker önbellek sürümünün aynı sürümü göstermesini zorunlu kılar.
+
+## Düzeltmeler ve doğrulama (English)
+- On MySQL 8.0.19 and later, legacy `ON DUPLICATE KEY UPDATE ... VALUES(column)` statements are rewritten at runtime to row-alias syntax without changing fingerprinted migration sources. The rewrite is disabled for MariaDB and older MySQL versions.
+- The bug-report dialog now loads the compiled `site-core.css` bundle instead of six separate stylesheets; dark-theme rules and the page loader are included.
+- Added an accessible name to the global bug-report action.
+- Release contracts now require `VERSION`, the first release-notes heading, and the Service Worker cache version to match.
+
+## Doğrulama sınırı
+- Mağaza, migrasyon, paket denetimi, SQL dönüştürücü ve hata bildirimi için hedefli gruplar toplam 35 test / 173 assertion ile geçti.
+- Bu makinede `pdo_mysql` / `pdo_sqlite` sürücüsü kurulu olmadığından MySQL 8.4 ve MariaDB üzerinde gerçek veritabanı matrisi çalıştırılamadı.
+- Tam PHPUnit paketi 1.374 test / 7.916 assertion sonucunda 56 başarısızlık, 8 bildirim ve 4 atlanan test verdi. Başarısızlıklar eski web-yüzeyi sözleşmelerindedir; tam test kapısı yeşil değildir.
+
 # Forwext 1.0.931
 
 ## Düzeltmeler ve doğrulama
