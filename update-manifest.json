@@ -1,19 +1,33 @@
 {
   "schema": 1,
-  "source_version": "1.0.932",
-  "target_version": "1.0.933",
+  "source_version": "1.0.933",
+  "target_version": "1.0.934",
   "add": [
-    "core/Database/MySqlUpsertAliasRewriter.php"
+    "packages/react-ui/package.json",
+    "packages/sdk/package.json",
+    "storage/.gitignore",
+    "storage/.htaccess"
   ],
   "replace": [
     "RELEASE_NOTES.md",
     "VERSION",
-    "app/Web/Bug/BugReportFormHtml.php",
-    "app/Web/Profile/ProfileHtml.php",
-    "core/Database/DatabaseConnection.php",
+    "core/Admin/Integration/SystemIntegrationCatalog.php",
     "public/sw.js"
   ],
-  "delete": [],
+  "delete": [
+    "dockerignore",
+    "editorconfig",
+    "github/PULL_REQUEST_TEMPLATE.md",
+    "github/workflows/build-install-package.yml",
+    "github/workflows/mysql-migration-smoke.yml",
+    "github/workflows/performance-observability-qualification.yml",
+    "github/workflows/qualification-matrix.yml",
+    "github/workflows/security-qualification.yml",
+    "gitignore",
+    "htaccess",
+    "prettierignore",
+    "prettierrc.json"
+  ],
   "preserve": [
     "config/generated.php",
     "config/secret.key",
@@ -28,12 +42,13 @@
   "rebuild": [],
   "checksum_algorithm": "sha256",
   "checksum": {
-    "core/Database/MySqlUpsertAliasRewriter.php": "a4ddd4f53c740b314e640df792d7beebe3bf613f41b29710197bc46e1d69d2f3",
-    "RELEASE_NOTES.md": "a3e312ffad1744fe17ebbcfa7bd3f8d9a67daed35b4e4c461775b67c1ed74202",
-    "VERSION": "c18a804f2b526879b56a68beb89e159fb4779c5bc04e4f934911eea53596d97d",
-    "app/Web/Bug/BugReportFormHtml.php": "7b42eb50545f9021ec35f7041594377df94e1a774c5e9ec060a633ed1d272e17",
-    "app/Web/Profile/ProfileHtml.php": "c5891b0376e7df2be41bae10f2eac917e5fb5b0bc759cba8310a46cc53ab5ab1",
-    "core/Database/DatabaseConnection.php": "65e72fe5a18303203513ca7212ebd4672db665b0971a6683ff670c1221ba895f",
-    "public/sw.js": "bf8246396b44432051ccaa4c97e05193778757931d4ea10c617feb16a08ee349"
+    "RELEASE_NOTES.md": "7c0ca77909a88b95de8eeca54a9dd565c5011d4e5bfc21ce29301047b484eb9d",
+    "VERSION": "f7fe344c1062abd8c44d2fc670663b0230032f58447f632a2cacd7db0894a06e",
+    "core/Admin/Integration/SystemIntegrationCatalog.php": "fc8b3bc7284da007f7ab8bd6fc51cf9331e78aaddd974665834c9ab850b6ce4a",
+    "packages/react-ui/package.json": "cf89db3d0144c935d8de9b33719e5891916f8906b3b3c06c953d1071b5e9e97a",
+    "packages/sdk/package.json": "0724482ed905cfd84265c2f099eb3a0336f544bea0df00fdd0e355dd060a25fc",
+    "public/sw.js": "56a38f484f125a425df01177de3cdb0bd5f747b6d3b9f74312137fad3981bad0",
+    "storage/.gitignore": "385638635cc622d30ddeaee23db477e481354e4a96c60905d3b77bdb4f6a7a8d",
+    "storage/.htaccess": "4b78d85ab2eae1f5b9b50ef47f7d950aeffe1f584ac37b5cc52dece04014b5e4"
   }
 }

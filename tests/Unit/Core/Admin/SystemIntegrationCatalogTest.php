@@ -104,4 +104,30 @@ final class SystemIntegrationCatalogTest extends TestCase
             self::assertGreaterThanOrEqual(8, $secret->maxLength);
         }
     }
+
+    public function testIntegrationCatalogUsesConsistentTurkishLabelsAndDescriptions(): void
+    {
+        $catalog = SystemIntegrationCatalog::coreDefaults();
+        $expectedLabels = [
+            'integration.mail.driver' => 'E-posta gönderim yöntemi',
+            'integration.mfa.duo.enabled' => 'Duo MFA etkin',
+            'integration.turnstile.required' => 'CAPTCHA zorunlu',
+            'integration.ai.provider' => 'Yapay zekâ sağlayıcısı',
+            'integration.storage.driver' => 'Depolama yöntemi',
+            'integration.cache.driver' => 'Önbellek yöntemi',
+            'integration.queue.driver' => 'İş kuyruğu yöntemi',
+            'integration.search.driver' => 'Arama altyapısı',
+            'integration.api.enabled' => 'REST API etkin',
+            'integration.webhooks.enabled' => 'Webhook etkin',
+        ];
+
+        foreach ($expectedLabels as $key => $label) {
+            self::assertSame($label, $catalog->setting($key)->label, $key);
+            self::assertNotSame('', trim($catalog->setting($key)->description), $key . ' description');
+        }
+
+        self::assertSame('SMTP parolası', $catalog->secret('integration.mail.smtp_password')->label);
+        self::assertSame('Stripe gizli API anahtarı', $catalog->secret('integration.payments.stripe_secret_key')->label);
+        self::assertSame('S3 erişim anahtarı', $catalog->secret('integration.storage.s3_access_key')->label);
+    }
 }

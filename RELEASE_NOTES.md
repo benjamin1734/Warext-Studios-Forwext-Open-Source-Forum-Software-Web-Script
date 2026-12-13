@@ -1,3 +1,19 @@
+# Forwext 1.0.934
+
+## Düzeltmeler ve doğrulama
+- Sistem ve entegrasyon kataloğunda İngilizce kalan alan adları, açıklamalar ve gizli anahtar etiketleri tutarlı Türkçe metinlerle değiştirildi. Kapsam; e-posta, OAuth, Duo MFA, Turnstile, ödeme sağlayıcıları, AI, depolama, önbellek, kuyruk, arama, anlık iletişim ve API/webhook ayarlarını içerir.
+- Entegrasyon kataloğu için karışık dil kullanımını önleyen regresyon testi eklendi.
+- Forum Mağazası Marketplace’ten ayrı `/store` ve `/admin/store` sayfaları, ayrı izinleri ve ayrı ürün/sipariş tablolarıyla pakette korunuyor. Üyelik, reklam ve süresiz ürün tipleri bu mağazada yönetilir.
+- PHP 8.4.26 üzerinde hedefli entegrasyon kataloğu, mağaza ürün kalıcılığı, MySQL upsert dönüştürücüsü ve migrasyon kayıt testleri geçti. Tam PHPUnit kapısında bilinen eski web-yüzeyi sözleşme hataları sürdüğü için tam paket yeşil olarak raporlanmıyor.
+- Sürüm başlığı, `VERSION` ve Service Worker önbellek sürümü eşitlenmiştir. Üretim FULL ve 1.0.933 → 1.0.934 UPDATE paketleri aynı sürüm için üretilir.
+
+## Fixes and verification (English)
+- Normalized remaining English setting names, descriptions, and secret labels in the system integration catalog to Turkish across mail, OAuth, Duo MFA, Turnstile, payments, AI, storage, cache, queue, search, realtime, and API/webhook settings.
+- Added a regression test for consistent Turkish catalog labels.
+- The Forum Store remains separate from Marketplace with `/store` and `/admin/store`, dedicated permissions, and its own product/order tables. Membership, advertising, and permanent products are managed in this store.
+- Targeted integration catalog, store product persistence, MySQL upsert rewriter, and migration registry tests passed on PHP 8.4.26. Known stale web-surface contract failures remain in the full PHPUnit suite, so the complete test gate is not reported as green.
+- The release heading, `VERSION`, and Service Worker cache version are synchronized. FULL and 1.0.933 → 1.0.934 UPDATE packages are generated for this release.
+
 # Forwext 1.0.933
 
 ## Düzeltmeler ve doğrulama
