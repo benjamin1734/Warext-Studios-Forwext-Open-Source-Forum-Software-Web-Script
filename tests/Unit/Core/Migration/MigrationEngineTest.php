@@ -53,6 +53,25 @@ final class MigrationEngineTest extends TestCase
         self::assertSame(1, $second->runs);
     }
 
+    public function testReappliesAppliedIdempotentMigrationWhenSchemaVerificationFindsDrift(): void
+    {
+        $history = new MemoryHistoryStore();
+        $migration = new ProbeMigration('20261213000100_repair_drift', MigrationOwner::core());
+        $engine = new MigrationEngine(new FakeTransactionalExecutor(), $history);
+
+        $first = $engine->migrate([$migration]);
+        self::assertCount(1, $first->applied);
+
+        $migration->verificationPasses = false;
+        $migration->repairOnRun = true;
+        $repair = $engine->migrate([$migration]);
+
+        self::assertSame(['core:core:20261213000100_repair_drift'], $repair->applied);
+        self::assertSame([], $repair->skipped);
+        self::assertSame(2, $migration->runs);
+        self::assertSame(MigrationStatus::Applied, $history->find($migration->owner(), $migration->id())?->status);
+    }
+
     public function testSameMigrationIdCanExistInDifferentOwnerScopes(): void
     {
         $database = new FakeTransactionalExecutor();
@@ -326,14 +345,17 @@ final class MemoryHistoryStore implements MigrationHistoryStore
 class ProbeMigration implements Migration
 {
     public int $runs = 0;
+    public bool $verificationPasses;
+    public bool $repairOnRun = false;
 
     public function __construct(
         private readonly string $migrationId,
         private readonly MigrationOwner $migrationOwner,
         private readonly bool $idempotent = true,
         private readonly bool $transactional = false,
-        private readonly bool $verificationPasses = true,
+        bool $verificationPasses = true,
     ) {
+        $this->verificationPasses = $verificationPasses;
     }
 
     public function id(): MigrationId
@@ -359,6 +381,9 @@ class ProbeMigration implements Migration
     public function up(MigrationContext $context): void
     {
         ++$this->runs;
+        if ($this->repairOnRun) {
+            $this->verificationPasses = true;
+        }
     }
 
     public function verify(MigrationContext $context): MigrationVerification

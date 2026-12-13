@@ -29,7 +29,8 @@ final class AccountPreferencesWebSurfaceTest extends TestCase
         self::assertStringContainsString('new AccountPreferencesHandler(', $factory);
         self::assertStringContainsString('$accountPreferencesCsrf', $factory);
         self::assertStringContainsString("'account-preferences'", $factory);
-        self::assertStringContainsString("'forwext.csrf.account-preferences.v1'", $factory);
+        self::assertStringContainsString('$accountPreferencesCsrf = $this->csrfMiddleware($config, \'account-preferences\')', $factory);
+        self::assertStringContainsString('[$accountPreferencesCsrf]', $factory);
 
         self::assertStringContainsString('PresenceVisibility::from($value)', $handler);
         self::assertStringContainsString('$this->presence->setVisibility($actor', $handler);

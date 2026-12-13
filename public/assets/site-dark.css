@@ -806,3 +806,53 @@ html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .bug-re
 html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .account-dashboard-identity>.account-dashboard-name:hover{
   color:#b7f0ca!important;
 }
+
+/* Bug report dialogs can be opened from both the public site and the ACP.
+   Keep this focused flow readable even when the host page uses ACP styling. */
+html[data-forwext-theme="dark"] .bug-report-dialog{
+  color-scheme:dark;
+  border-color:#303633!important;
+  background-color:#111312!important;
+  color:#e7eae8!important;
+}
+html[data-forwext-theme="dark"] .bug-report-dialog-head{
+  border-color:#303633!important;
+  background-color:#181b19!important;
+  color:#e7eae8!important;
+}
+html[data-forwext-theme="dark"] .bug-report-dialog-head h2,
+html[data-forwext-theme="dark"] .bug-report-dialog-head button{
+  color:#e7eae8!important;
+}
+html[data-forwext-theme="dark"] .bug-report-dialog-head button{
+  border-color:#303633!important;
+  background-color:#111312!important;
+}
+html[data-forwext-theme="dark"] .bug-report-dialog-frame,
+html[data-forwext-theme="dark"] .bug-report-dialog iframe{
+  background-color:#080a09!important;
+}
+html[data-forwext-theme="dark"] body.bug-report-panel-document{
+  color-scheme:dark;
+  background:#080a09!important;
+  color:#e7eae8!important;
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important;
+}
+html[data-forwext-theme="dark"] body.bug-report-panel-document :is(
+  .bug-report-panel-intro,.bug-form-panel--embedded,.bug-form-guidance--panel,
+  .support-intake-form,.support-intake-form label,.bug-report-file-help
+){color:#e7eae8!important}
+html[data-forwext-theme="dark"] body.bug-report-panel-document :is(
+  .bug-form-panel--embedded,.bug-form-guidance--panel,.support-intake-form
+){border-color:#303633!important;background-color:#111312!important}
+html[data-forwext-theme="dark"] body.bug-report-panel-document .support-intake-form :is(input,select,textarea){
+  border-color:#303633!important;
+  background-color:#0c0e0d!important;
+  color:#e7eae8!important;
+  color-scheme:dark;
+  font:inherit;
+}
+html[data-forwext-theme="dark"] body.bug-report-panel-document .support-intake-form :is(input,select,textarea)::placeholder,
+html[data-forwext-theme="dark"] body.bug-report-panel-document .bug-report-file-help{
+  color:#a7ada9!important;
+}

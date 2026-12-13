@@ -667,3 +667,18 @@ The review items for template overrides, write-capable API, Web Push, forum impo
 - The UPDATE package upgrades from 1.0.908.
 
 ---
+# Forwext 1.0.932
+
+## Düzeltmeler ve doğrulama
+- Koyu tema hata bildirimi penceresi ve gömülü formu, normal site ve yönetim paneli yüzeylerinde koyu renk paleti ve sistem yazı tipiyle tutarlı hale getirildi. Derlenmiş `site-core.css` yenilendi.
+- Uygulanmış idempotent migrasyonun şema doğrulaması eksik tablo bulursa tekrar çalıştığını sınayan migrasyon regresyon testi eklendi. Bu, eksik `forwext_store_products` tablosunun güncelleme migrasyonuyla yeniden kurulmasını doğrular; güncelleme uygulamada yerleşik güncelleyiciyle yapılmalıdır.
+- Güncel CSRF kapsamları, hesap/özel mesajlar, sistem operasyonları ve tema izin adları için web-yüzeyi test sözleşmeleri uygulamayla eşitlendi.
+- Hedefli kontroller: koyu tema, migrasyon ve güncellenen web-yüzeyi grupları geçti. Tam PHPUnit: 1.370 test, 7.898 assertion; 57 başarısızlık, 8 bildirim, 4 atlanan test. Kalan web-yüzeyi sözleşmeleri sürüm notlarında açık borç olarak tutulur; tam test kapısı yeşil değildir.
+- `ON DUPLICATE KEY UPDATE ... VALUES(col)` kullanan tarihsel migrasyonlar kaynak parmak izi ve MariaDB uyumluluğu nedeniyle değiştirilmedi. MySQL 8.4 deprecated uyarı riski sürüyor ve sürücüler arası uyumlu ayrı bir geçiş gerektiriyor.
+
+## Fixes and verification
+- The dark-theme bug-report dialog and embedded form now use consistent dark colors and system fonts on public and administration surfaces. The compiled `site-core.css` bundle was rebuilt.
+- Added a migration regression test proving an applied idempotent migration is rerun when schema verification finds a missing table. This verifies repair of the missing `forwext_store_products` table through the update migration; apply the update with the built-in updater.
+- Updated web-surface test contracts for the current CSRF scopes, account/conversation labels, system operations, and theme permission key.
+- Targeted dark-theme, migration, and updated web-surface groups passed. Full PHPUnit: 1,370 tests, 7,898 assertions; 57 failures, 8 notices, 4 skipped. Remaining web-surface contracts are recorded as open debt; the full test gate is not green.
+- Historical migrations using `ON DUPLICATE KEY UPDATE ... VALUES(col)` were not edited because of installed-source fingerprints and MariaDB compatibility. The MySQL 8.4 deprecation warning risk remains and requires a separate cross-driver migration.

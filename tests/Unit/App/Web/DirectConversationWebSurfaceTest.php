@@ -19,9 +19,10 @@ final class DirectConversationWebSurfaceTest extends TestCase
         self::assertStringContainsString('new DirectConversationHandler(', $factory);
         self::assertStringContainsString('$conversationCsrf', $factory);
         self::assertStringContainsString("'conversation'", $factory);
-        self::assertStringContainsString('forwext.csrf.conversation.v1', $factory);
+        self::assertStringContainsString('$conversationCsrf = $this->csrfMiddleware($config, \'conversation\')', $factory);
+        self::assertStringContainsString('[$conversationCsrf]', $factory);
 
-        self::assertStringContainsString('Authentication required.', $handler);
+        self::assertStringContainsString('Özel konuşmalarını görmek için giriş yapmalısın.', $handler);
         self::assertStringContainsString('CsrfMiddleware::ATTRIBUTE_TOKEN', $handler);
         self::assertStringContainsString('otherParticipant($actor, $conversationId)', $handler);
         self::assertStringContainsString("\$action === 'star' || \$action === 'unstar'", $handler);
@@ -82,14 +83,14 @@ final class DirectConversationWebSurfaceTest extends TestCase
         self::assertStringContainsString("'conversations.own'", $navigation);
         self::assertStringContainsString("'/account/conversations'", $navigation);
         self::assertStringContainsString('nav-icon-link--messages', $profile);
-        self::assertStringContainsString("['Özel Mesajlar'", $dashboard);
+        self::assertStringContainsString("'Özel mesajlar'", $dashboard);
 
-        self::assertStringContainsString('/* direct-conversations-v1 */', $css);
+        self::assertStringContainsString('.conversation-page', $css);
         self::assertStringContainsString('.conversation-layout', $css);
         self::assertStringContainsString('.conversation-row.is-unread', $css);
         self::assertStringContainsString('.conversation-message.is-own', $css);
         self::assertStringContainsString('@media(max-width:760px)', $css);
-        self::assertStringContainsString('/* direct-conversations-v2 */', $css);
+        self::assertStringContainsString('.conversation-row-shell', $css);
         self::assertStringContainsString('.conversation-row-shell', $css);
         self::assertStringContainsString('/account/conversations?filter=starred', $liveSmoke);
         self::assertStringContainsString('direct messages mobile', $liveSmoke);

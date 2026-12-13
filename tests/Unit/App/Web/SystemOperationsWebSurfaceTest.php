@@ -19,7 +19,8 @@ final class SystemOperationsWebSurfaceTest extends TestCase
         self::assertStringContainsString("'admin.system.operations'", $factory);
         self::assertStringContainsString("new PathTemplate('/admin/system/operations')", $factory);
         self::assertStringContainsString('$systemOperationsCsrf', $factory);
-        self::assertStringContainsString('systemOperationsCsrfMiddleware', $factory);
+        self::assertStringContainsString('$systemOperationsCsrf = $this->csrfMiddleware($config, \'system-operations\')', $factory);
+        self::assertStringContainsString('[$systemOperationsCsrf]', $factory);
         self::assertStringContainsString("'acp.access'", $service);
         self::assertStringContainsString('system.health.view', $service);
         self::assertStringContainsString('system.logs.view', $service);
@@ -54,7 +55,7 @@ final class SystemOperationsWebSurfaceTest extends TestCase
         self::assertStringNotContainsString('payload', $metadataSource);
         self::assertStringNotContainsString('/admin/system/backups/download', $factory);
         self::assertStringContainsString('Job payloadları ACP’ye taşınmaz', $html);
-        self::assertStringContainsString('ACP download endpoint’i yoktur', $html);
+        self::assertStringContainsString('ACP indirme uç noktası yoktur', $html);
     }
 
     public function testDestructiveActionsRequireExactTypedConfirmation(): void

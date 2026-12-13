@@ -16,7 +16,8 @@ final class LayoutBuilderWebSurfaceTest extends TestCase
         $service = (string) file_get_contents($root . '/core/Ui/Layout/Builder/LayoutBuilderService.php');
 
         self::assertStringContainsString('/admin/appearance/layout', $factory);
-        self::assertStringContainsString('layoutBuilderCsrfMiddleware', $factory);
+        self::assertStringContainsString('$layoutBuilderCsrf = $this->csrfMiddleware($config, \'layout-builder\')', $factory);
+        self::assertStringContainsString('[$layoutBuilderCsrf]', $factory);
         self::assertStringContainsString('appearance.manage', $service);
         self::assertStringContainsString('appearance.advanced', $service);
         self::assertStringContainsString('X-Robots-Tag', $handler);

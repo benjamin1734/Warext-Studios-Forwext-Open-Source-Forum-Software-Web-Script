@@ -14,7 +14,8 @@ final class NotificationSoundWebSurfaceTest extends TestCase
         $factory = (string) file_get_contents($root . '/app/Web/WebApplicationFactory.php');
         self::assertStringContainsString('/account/notification-sound/csrf', $factory);
         self::assertStringContainsString('/account/notification-sound/categories/{categoryKey}', $factory);
-        self::assertStringContainsString("'notification-sound', 'forwext.csrf.notification-sound.v1'", $factory);
+        self::assertStringContainsString('$notificationSoundCsrf = $this->csrfMiddleware($config, \'notification-sound\')', $factory);
+        self::assertStringContainsString('[$notificationSoundCsrf]', $factory);
         self::assertStringContainsString('EngineNotificationSoundPermissionResolver', $factory);
     }
 

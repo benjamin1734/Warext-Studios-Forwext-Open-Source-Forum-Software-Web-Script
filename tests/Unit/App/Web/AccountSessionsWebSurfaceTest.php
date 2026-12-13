@@ -26,7 +26,8 @@ final class AccountSessionsWebSurfaceTest extends TestCase
         self::assertStringContainsString("'account.sessions'", $factory);
         self::assertStringContainsString("new PathTemplate('/account/sessions')", $factory);
         self::assertStringContainsString('$accountSessionCsrf', $factory);
-        self::assertStringContainsString("'forwext.csrf.account-session.v1'", $factory);
+        self::assertStringContainsString('$accountSessionCsrf = $this->csrfMiddleware($config, \'account-session\')', $factory);
+        self::assertStringContainsString('[$accountSessionCsrf]', $factory);
 
         self::assertStringContainsString("hash('sha256', \$sessionId)", $handler);
         self::assertStringContainsString('revokeOthers($actor, $currentHash, $now)', $handler);

@@ -27,7 +27,8 @@ final class ProfileSettingsWebSurfaceTest extends TestCase
         self::assertStringContainsString('new ProfileSettingsHandler($users, $profileService, $mediaService, $viewerResolver, $basePath)', $factory);
         self::assertStringContainsString('$profileSettingsCsrf', $factory);
         self::assertStringContainsString("'profile-settings'", $factory);
-        self::assertStringContainsString("'forwext.csrf.profile-settings.v1'", $factory);
+        self::assertStringContainsString('$profileSettingsCsrf = $this->csrfMiddleware($config, \'profile-settings\')', $factory);
+        self::assertStringContainsString('[$profileSettingsCsrf]', $factory);
 
         self::assertStringContainsString('ProfileVisibility::from($profileVisibility)', $handler);
         self::assertStringContainsString('$profile->socialLinks', $handler);
@@ -86,7 +87,7 @@ final class ProfileSettingsWebSurfaceTest extends TestCase
             . (string) file_get_contents($root . '/public/assets/site-pages.css');
 
         self::assertStringContainsString("'/account/profile'", $dashboard);
-        self::assertStringContainsString('Profil ve Gizlilik', $dashboard);
+        self::assertStringContainsString("navLink(\$link('/account/preferences'), 'Gizlilik'", $dashboard);
         self::assertStringContainsString("prepend('/account/profile')", $profile);
         self::assertStringContainsString('Profil ve gizlilik', $profile);
         self::assertStringContainsString('.profile-settings-layout{', $css);

@@ -1,19 +1,16 @@
 {
   "schema": 1,
-  "source_version": "1.0.930",
-  "target_version": "1.0.931",
-  "add": [
-    "deploy/advanced/env.example"
-  ],
+  "source_version": "1.0.931",
+  "target_version": "1.0.932",
+  "add": [],
   "replace": [
     "RELEASE_NOTES.md",
     "VERSION",
-    "app/Web/Profile/ProfileHtml.php",
+    "public/assets/site-core.css",
+    "public/assets/site-dark.css",
     "public/sw.js"
   ],
-  "delete": [
-    "deploy/advanced/.env.example"
-  ],
+  "delete": [],
   "preserve": [
     "config/generated.php",
     "config/secret.key",
@@ -28,10 +25,10 @@
   "rebuild": [],
   "checksum_algorithm": "sha256",
   "checksum": {
-    "RELEASE_NOTES.md": "0bab8c0a8b46f625ee215ca97d082057b9f2724dc9a7b6c94a6623429c668bc3",
-    "VERSION": "44a2343bde24b7aaf03ac2ab1bd9743227e1e076bc9d26264130aec2c8222028",
-    "app/Web/Profile/ProfileHtml.php": "da91f1869881474ba8c8666207057d6deebe0158c253559c50e88f443447a29a",
-    "public/sw.js": "ed1efae704afab3046e21d03c5716491813fe3e8dba193c667f8bb7587eff4aa",
-    "deploy/advanced/env.example": "fd99e550fee07426c2e52cbc5c1cee58bd5f24cd7f93416e68b1899b992485b3"
+    "RELEASE_NOTES.md": "ba49e0d9fc1fb01161611fc1a0d05cf1da1cf38d7de5ba0baee199040254f85e",
+    "VERSION": "c2e6e52296754d2f7be079cb22abbbc3cfe5fa555d73c30ba49c2cdbdfddf6c0",
+    "public/assets/site-core.css": "fd8de9553fbe4be9979d53cd21bc9b4ce11f8b3a5ea8e560b281c417bbdb8427",
+    "public/assets/site-dark.css": "244bd1e9a232ebaa16e0b4f16edf3322a31fc07f91b8be0c8b3db3c6c19fe07d",
+    "public/sw.js": "2ee59720eccd012d672a955d58af3219a3f06faca64b6cb1530ab7aa88c85543"
   }
 }

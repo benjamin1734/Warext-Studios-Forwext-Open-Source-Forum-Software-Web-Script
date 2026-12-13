@@ -17,8 +17,9 @@ final class ThemeManagementWebSurfaceTest extends TestCase
         $service = (string) file_get_contents($root . '/core/Ui/Theme/ThemeService.php');
 
         self::assertStringContainsString('/admin/appearance/themes', $factory);
-        self::assertStringContainsString('themeCsrfMiddleware', $factory);
-        self::assertStringContainsString('appearance.manage', $service);
+        self::assertStringContainsString('$themeCsrf = $this->csrfMiddleware($config, \'theme-management\')', $factory);
+        self::assertStringContainsString('[$themeCsrf]', $factory);
+        self::assertStringContainsString('appearance.theme.manage', $service);
         self::assertStringContainsString('appearance.advanced', $service);
         self::assertStringContainsString('appearance.theme.stage', $service);
         self::assertStringContainsString('appearance.theme.publish', $service);
