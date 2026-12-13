@@ -50,9 +50,11 @@ final class ProductionReleasePolicyTest extends TestCase
         }
 
         $workflow = $this->read('.github/workflows/build-install-package.yml');
-        self::assertStringContainsString('f"{root}/LICENSE"', $workflow);
-        self::assertStringContainsString('f"{root}/NOTICE"', $workflow);
-        self::assertStringContainsString('f"{root}/THIRD_PARTY_NOTICES.md"', $workflow);
+        foreach (['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md'] as $path) {
+            self::assertStringContainsString('package_path("' . $path . '")', $workflow);
+        }
+
+        self::assertStringContainsString("--exclude 'deploy/advanced/.env.example'", $workflow);
     }
 
     private function read(string $relativePath): string

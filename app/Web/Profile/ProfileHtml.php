@@ -531,7 +531,9 @@ final class ProfileHtml
             . '<a href="' . $navHref('/activity') . '">' . ($language === 'en' ? 'Recent activity' : 'Son hareketler') . '</a></div>'
             . '<div class="footer-community-links"><strong>' . ($language === 'en' ? 'Help' : 'Yardım') . '</strong>'
             . '<a href="' . $navHref('/help') . '">' . ($language === 'en' ? 'Help center' : 'Yardım merkezi') . '</a>'
-            . '<a href="' . $navHref('/faq') . '">' . ($language === 'en' ? 'Frequently asked questions' : 'Sıkça sorulan sorular') . '</a>'
+            . (isset($visibleNavigation['faq'])
+                ? '<a href="' . $navHref('/faq') . '">' . ($language === 'en' ? 'Frequently asked questions' : 'Sıkça sorulan sorular') . '</a>'
+                : '')
             . '<a href="' . $navHref('/help/contact') . '">' . ($language === 'en' ? 'Contact' : 'İletişim') . '</a>'
             . '<a href="' . $navHref('/help/terms') . '">' . ($language === 'en' ? 'Terms of service' : 'Kullanım koşulları') . '</a>'
             . '<a href="' . $navHref('/help/privacy') . '">' . ($language === 'en' ? 'Privacy' : 'Gizlilik') . '</a>'

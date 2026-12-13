@@ -338,7 +338,8 @@ jobs:
             --exclude 'README.md' \
             --exclude 'README.*' \
             --exclude 'CONTRIBUTING.md' \
-            --exclude '.dockerignore'
+            --exclude '.dockerignore' \
+            --exclude 'deploy/advanced/.env.example'
 
           # Keep release output deterministic even when a reused runner has stale files.
           rm -f -- "dist/${ROOT}/CHANGELOG.md"

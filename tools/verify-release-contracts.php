@@ -9,6 +9,7 @@ use Forwext\Core\Database\TransactionalQueryExecutor;
 use Forwext\Core\Domain\Entity\EntityId;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Migration\MigrationContext;
+use Forwext\Core\Migration\SemanticVersion;
 use Forwext\Core\Profile\MemberRankingReader;
 use Forwext\Core\Routing\BasePath;
 use Forwext\Core\Update\UpdateManifest;
@@ -19,8 +20,8 @@ require_once $root . '/vendor/autoload.php';
 
 $expectedVersion = trim((string)file_get_contents($root . '/VERSION'));
 $updateManifest = UpdateManifest::fromJson((string)file_get_contents($root . '/update-manifest.json'));
-if ($updateManifest->sourceVersion->value() !== '1.0.894'
-    || $updateManifest->targetVersion->value() !== $expectedVersion
+if (!$updateManifest->targetVersion->equals(SemanticVersion::parse($expectedVersion))
+    || !$updateManifest->targetVersion->isGreaterThan($updateManifest->sourceVersion)
     || $updateManifest->migrations !== []
 ) {
     throw new RuntimeException('The ' . $expectedVersion . ' updater manifest is inconsistent.');

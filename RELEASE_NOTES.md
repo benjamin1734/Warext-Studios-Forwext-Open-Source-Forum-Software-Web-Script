@@ -1,3 +1,27 @@
+# Forwext 1.0.931
+
+## Düzeltmeler ve doğrulama
+- Service Worker önbellek sürümü uygulamanın `VERSION` değeriyle eşitlendi; eski 1.0.929 statik önbelleği etkinleştirme sırasında temizlenir.
+- Üretim paketindeki boş gizli değişken alanları içeren `.env.example`, örnek ayar dosyası olarak `env.example` adına taşındı; ZIP doğrulaması `.env` benzeri dosyaları güvenlik nedeniyle reddeder. Mevcut değerler yalnızca boş yer tutuculardı.
+- Yönetilen gezinmede devre dışı bırakılan SSS bağlantısı alt bilgi menüsünde görünmeye devam ediyordu; alt bilgi artık aynı görünür gezinme yapılandırmasını izliyor.
+- `tools/verify-release-contracts.php` içindeki eskimiş `1.0.894` sabit sürüm varsayımı kaldırıldı; smoke kontrolü artık manifest hedefini `VERSION` ile, kaynak/hedef sırasını semantik sürüm karşılaştırmasıyla doğruluyor.
+- 1.0.926 inceleme raporundaki mağaza kapsamı mevcut kod üzerinden yeniden doğrulandı: Forum Mağazası `/store` ve `/admin/store` altında, Marketplace siparişlerinden ve yetkilerinden ayrı çalışır; üyelik ürünleri mevcut abonelik planına bağlanır, reklam ve süresiz ürün siparişleri yetkili ekip tarafından teslim edildi olarak işaretlenir.
+- Canlı 1.0.930 `/store` hatası `forwext.jsonl` içindeki referans `75F12AC2CE12` ile doğrulandı: `forwext_store_products` tablosu yok. İdempotent `CreateFirstPartyForumStore` migrasyonu kayıtlıdır ve yerleşik güncelleyici bütün kayıtlı migrasyonları çalıştırdığından, bu UPDATE paketini yerleşik güncelleyiciyle uygulamak tabloyu oluşturur; dosyaları FTP ile elle kopyalamak veritabanı migrasyonlarını çalıştırmaz.
+- Önceki rapordaki bazı rakip-parite iddialarının güncel kodda artık geçerli olmadığı belirlendi: üç modlu (açık/koyu/sistem) tema, tema şablon derleme/önbelleği, API v1 tepki yazma uçları ve temel alıntı özellikleri mevcut. Bunlar tam importer, tam yazma API'si, WYSIWYG editör, VAPID push, digest/bounce veya eksiksiz RTL desteği anlamına gelmez.
+- Tam PHPUnit yeniden çalıştırıldı: 1.368 test / 7.796 assertion; 68 başarısızlık, 8 bildirim, 4 atlanan test. Hedefli mağaza, dışa aktarma, gezinme ve release grubu 13 test / 230 assertion ile geçti. Tam test kapısı yeşil değildir; kalan web-yüzeyi sözleşmelerinin kaynak metni varsayımları güncel uygulamayla uyumsuz görünüyor, fakat tamamı tek tek davranış testiyle doğrulanmadı.
+- Tarihsel migrasyonlardaki `VALUES(column)` kullanımı, kurulu sitelerin migrasyon kaynak parmak izlerini bozacağı için yerinde değiştirilmedi. MySQL 8.4 üzerinde deprecated uyarı riski sürer; ayrı geriye uyumlu migrasyon çalışması gerektirir.
+
+## Fixes and verification
+- The Service Worker cache version now matches the application `VERSION`; activation removes the old 1.0.929 static cache.
+- The production package's blank-secret-variable `.env.example` is renamed to `env.example` as a sample configuration; ZIP verification rejects `.env`-named files for safety. The old sample contained blank placeholders only.
+- A managed navigation link disabled in the navigation registry remained visible in the footer. The footer now follows the same visible navigation configuration.
+- Removed the stale `1.0.894` assumption from `tools/verify-release-contracts.php`; the smoke check now verifies manifest target equality with `VERSION` and requires a semantically newer target than source.
+- Re-verified the first-party Forum Store against the 1.0.926 review: `/store` and `/admin/store` remain separate from Marketplace orders and permissions. Membership products link to existing subscription plans; advertising and permanent-product orders are marked fulfilled by an authorized staff member.
+- Confirmed the live 1.0.930 `/store` failure from `forwext.jsonl`, reference `75F12AC2CE12`: table `forwext_store_products` is missing. The idempotent `CreateFirstPartyForumStore` migration is registered and the built-in updater executes all registered migrations, so applying this UPDATE through the built-in updater creates the table; copying files by FTP alone does not run database migrations.
+- Several competitor-parity claims in the earlier report are no longer current: light/dark/system theme, compiled and cached theme templates, API v1 reaction write endpoints, and basic quoting exist. These do not amount to a full importer, complete write API, WYSIWYG editor, VAPID push, digest/bounce handling, or complete RTL support.
+- Full PHPUnit rerun: 1,368 tests / 7,796 assertions; 68 failures, 8 notices, 4 skipped. The targeted store, export, navigation, and release group passed 13 tests / 230 assertions. The full test gate is not green; remaining web-surface source-text assumptions appear out of sync with the current application, but have not all been individually validated through behavior tests.
+- Historical migrations using `VALUES(column)` were not edited in place because installed sites verify migration source fingerprints. The MySQL 8.4 deprecation-warning risk remains and requires a separate backward-compatible migration effort.
+
 # Forwext 1.0.930
 
 ## Düzeltmeler ve doğrulama

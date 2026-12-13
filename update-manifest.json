@@ -1,21 +1,22 @@
 {
   "schema": 1,
-  "source_version": "1.0.915",
-  "target_version": "1.0.916",
-  "add": [],
-  "replace": [
-    "public/assets/site-dark.css",
-    "app/Web/Bug/BugReportFormHtml.php",
-    "CHANGELOG.md",
-    "RELEASE_NOTES.md",
-    "VERSION"
+  "source_version": "1.0.930",
+  "target_version": "1.0.931",
+  "add": [
+    "deploy/advanced/env.example"
   ],
-  "delete": [],
+  "replace": [
+    "RELEASE_NOTES.md",
+    "VERSION",
+    "app/Web/Profile/ProfileHtml.php",
+    "public/sw.js"
+  ],
+  "delete": [
+    "deploy/advanced/.env.example"
+  ],
   "preserve": [
-    ".htaccess",
     "config/generated.php",
     "config/secret.key",
-    "public/.htaccess",
     "public/storage/**",
     "storage/backups/**",
     "storage/files/**",
@@ -27,10 +28,10 @@
   "rebuild": [],
   "checksum_algorithm": "sha256",
   "checksum": {
-    "public/assets/site-dark.css": "9bd534ae13345c60f39b8bab8a82432f5afc7816e1c977330d910add1727d60b",
-    "app/Web/Bug/BugReportFormHtml.php": "9c40d58e0e0444d8358c919becf140cb224c918d2e8f0ed764dcf833afbc9256",
-    "CHANGELOG.md": "9cab5a408304d150d57def14399b3cea195f6f1f3eeb919936178fddbbe295de",
-    "RELEASE_NOTES.md": "5554d29c77fe934e57ac22776b99901e0457d56e1f98007067ec16c3a2039368",
-    "VERSION": "72860f7146ae9a4eca908ff9803d81afc6cb24f0c41035b5f039de49dc5ca4db"
+    "RELEASE_NOTES.md": "0bab8c0a8b46f625ee215ca97d082057b9f2724dc9a7b6c94a6623429c668bc3",
+    "VERSION": "44a2343bde24b7aaf03ac2ab1bd9743227e1e076bc9d26264130aec2c8222028",
+    "app/Web/Profile/ProfileHtml.php": "da91f1869881474ba8c8666207057d6deebe0158c253559c50e88f443447a29a",
+    "public/sw.js": "ed1efae704afab3046e21d03c5716491813fe3e8dba193c667f8bb7587eff4aa",
+    "deploy/advanced/env.example": "fd99e550fee07426c2e52cbc5c1cee58bd5f24cd7f93416e68b1899b992485b3"
   }
 }
