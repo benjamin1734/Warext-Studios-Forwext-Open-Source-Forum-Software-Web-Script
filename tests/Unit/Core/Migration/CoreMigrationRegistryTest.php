@@ -39,6 +39,7 @@ use Forwext\Database\Migrations\Core\ScopePaymentRefundReference;
 use Forwext\Database\Migrations\Core\CreateSupportReportingAudit;
 use Forwext\Database\Migrations\Core\CreateSubscriptionUpgradeSystem;
 use Forwext\Database\Migrations\Core\CreateFirstPartyForumStore;
+use Forwext\Database\Migrations\Core\AddStoreWebhookClaimToken;
 use Forwext\Database\Migrations\Core\CreateAdvertisingNoticeSystem;
 use Forwext\Database\Migrations\Core\CreateAnalyticsEventModel;
 use Forwext\Database\Migrations\Core\CreateForumAnalyticsDashboard;
@@ -168,6 +169,7 @@ final class CoreMigrationRegistryTest extends TestCase
         self::assertContains(CreateMarketplaceDigitalDelivery::class, $classes);
         self::assertContains(CreateSubscriptionUpgradeSystem::class, $classes);
         self::assertContains(CreateFirstPartyForumStore::class, $classes);
+        self::assertContains(AddStoreWebhookClaimToken::class, $classes);
         self::assertContains(CreateAdvertisingNoticeSystem::class, $classes);
         self::assertContains(CreateAnalyticsEventModel::class, $classes);
         self::assertContains(CreateForumAnalyticsDashboard::class, $classes);

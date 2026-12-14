@@ -1,3 +1,15 @@
+# Forwext 1.0.942
+
+## Eşzamanlı webhook idempotency sağlamlaştırması
+- Forum Mağazası artık webhook'un ilk teslimatını rastgele işlem talep belirteciyle belirler; aynı event kimliğinin yeniden gönderimleri bu belirteç eşleşmediği için tekrar uygulanmaz.
+- İşlem, PDO/MySQL `rowCount()` ve `MYSQL_ATTR_FOUND_ROWS` ayarlarından bağımsızdır. Mevcut imza, sipariş, tutar ve para birimi kontrolleri korunur.
+- `forwext_store_webhook_events.claim_token` sütununu ekleyen idempotent migrasyon eklendi; eski kayıtlar NULL kalır ve yinelenen teslimat olarak güvenle tanınır.
+
+## Concurrent webhook idempotency hardening
+- The first Forum Store webhook delivery is identified by a random per-transaction claim token; retries with the same event ID cannot apply the event again.
+- Processing no longer depends on PDO/MySQL `rowCount()` or `MYSQL_ATTR_FOUND_ROWS`. Signature, order, amount and currency checks remain in place.
+- Added an idempotent migration for `forwext_store_webhook_events.claim_token`; existing rows remain NULL and are safely treated as prior deliveries.
+
 # Forwext 1.0.941
 
 ## Forum Mağazası ödeme webhook eşzamanlılığı

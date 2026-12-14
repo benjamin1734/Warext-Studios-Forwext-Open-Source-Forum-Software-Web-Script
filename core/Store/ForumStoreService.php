@@ -357,16 +357,17 @@ final readonly class ForumStoreService
         }
         $orderId = self::rowString($order, 'order_id');
         $now = $request->receivedAt->format('Y-m-d H:i:s.u');
-        $this->database->transaction(function () use ($providerKey, $event, $orderId, $now): void {
+        $claimToken = bin2hex(random_bytes(16));
+        $this->database->transaction(function () use ($providerKey, $event, $orderId, $now, $claimToken): void {
             // Claim/lock the globally unique provider event before touching the order.
             // Concurrent deliveries then serialize on (provider_key,event_id), including
             // when the provider retries the same event while the first transaction commits.
-            $insertedEvent = $this->database->execute(new CompiledQuery(
-                'INSERT INTO forwext_store_webhook_events(provider_key,event_id,order_id,received_at_utc) VALUES (:provider,:event,:order,:now) ON DUPLICATE KEY UPDATE event_id=event_id',
-                ['provider' => $providerKey,'event' => $event->eventId,'order' => $orderId,'now' => $now]
+            $this->database->execute(new CompiledQuery(
+                'INSERT INTO forwext_store_webhook_events(provider_key,event_id,order_id,received_at_utc,claim_token) VALUES (:provider,:event,:order,:now,:claim) ON DUPLICATE KEY UPDATE event_id=event_id',
+                ['provider' => $providerKey,'event' => $event->eventId,'order' => $orderId,'now' => $now,'claim' => $claimToken]
             ));
             $existingEvent = $this->database->fetchOne(new CompiledQuery(
-                'SELECT order_id FROM forwext_store_webhook_events WHERE provider_key=:provider AND event_id=:event LIMIT 1 FOR UPDATE',
+                'SELECT order_id,claim_token FROM forwext_store_webhook_events WHERE provider_key=:provider AND event_id=:event LIMIT 1 FOR UPDATE',
                 ['provider' => $providerKey,'event' => $event->eventId]
             ));
             if ($existingEvent === null) {
@@ -375,9 +376,10 @@ final readonly class ForumStoreService
             if (!hash_equals(self::rowString($existingEvent, 'order_id'), $orderId)) {
                 throw new InvalidArgumentException('Store webhook event was already applied to another order.');
             }
-            // A no-op duplicate waits for the first transaction, then safely returns.
-            // PDO's MySQL rowCount is 1 for the inserted row and 0 for this no-op.
-            if ($insertedEvent === 0) {
+            // Only the transaction that inserted its unpredictable claim token may apply
+            // the event. This does not depend on PDO/MySQL rowCount or FOUND_ROWS settings.
+            $storedClaimToken = self::rowNullableString($existingEvent, 'claim_token');
+            if ($storedClaimToken === null || !hash_equals($storedClaimToken, $claimToken)) {
                 return;
             }
             $lockedOrder = $this->database->fetchOne(new CompiledQuery(
@@ -388,18 +390,22 @@ final readonly class ForumStoreService
                 throw new InvalidArgumentException('Store order no longer exists.');
             }
             $current = self::rowString($lockedOrder, 'status');
-            if (in_array($current, ['fulfilled','refunded'], true)) {
-                return;
+            $shouldApply = !in_array($current, ['fulfilled','refunded'], true)
+                && !($current === 'paid' && in_array($event->state, [PaymentAttemptState::Pending,PaymentAttemptState::RequiresAction,PaymentAttemptState::Authorized,PaymentAttemptState::Failed,PaymentAttemptState::Cancelled], true));
+            if ($shouldApply) {
+                $status = match ($event->state) {
+                    PaymentAttemptState::Paid=>'paid',PaymentAttemptState::Authorized=>'authorized',PaymentAttemptState::Failed,PaymentAttemptState::Cancelled=>'payment_failed',PaymentAttemptState::Refunded=>'refunded',default=>'pending_payment'
+                };
+                $this->database->execute(new CompiledQuery(
+                    'UPDATE forwext_store_orders SET status=:status,provider_reference=COALESCE(provider_reference,:reference),paid_at_utc=:paid,updated_at_utc=:now WHERE order_id=:id',
+                    ['status' => $status,'reference' => $event->providerReference,'paid' => $event->state === PaymentAttemptState::Paid ? $now : null,'now' => $now,'id' => $orderId]
+                ));
             }
-            if ($current === 'paid' && in_array($event->state, [PaymentAttemptState::Pending,PaymentAttemptState::RequiresAction,PaymentAttemptState::Authorized,PaymentAttemptState::Failed,PaymentAttemptState::Cancelled], true)) {
-                return;
-            }
-            $status = match ($event->state) {
-                PaymentAttemptState::Paid=>'paid',PaymentAttemptState::Authorized=>'authorized',PaymentAttemptState::Failed,PaymentAttemptState::Cancelled=>'payment_failed',PaymentAttemptState::Refunded=>'refunded',default=>'pending_payment'
-            };
+            // The token is only a transaction-local claim marker; remove it after
+            // handling so the event ledger retains no unnecessary random token.
             $this->database->execute(new CompiledQuery(
-                'UPDATE forwext_store_orders SET status=:status,provider_reference=COALESCE(provider_reference,:reference),paid_at_utc=:paid,updated_at_utc=:now WHERE order_id=:id',
-                ['status' => $status,'reference' => $event->providerReference,'paid' => $event->state === PaymentAttemptState::Paid ? $now : null,'now' => $now,'id' => $orderId]
+                'UPDATE forwext_store_webhook_events SET claim_token=NULL WHERE provider_key=:provider AND event_id=:event AND claim_token=:claim',
+                ['provider' => $providerKey,'event' => $event->eventId,'claim' => $claimToken]
             ));
         });
     }
