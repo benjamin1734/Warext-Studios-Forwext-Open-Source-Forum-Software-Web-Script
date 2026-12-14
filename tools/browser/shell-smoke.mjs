@@ -60,7 +60,7 @@ try {
       });
     });
 
-    if (testCase.fixture === "member" || testCase.fixture === "moderator") {
+    if (testCase.fixture === "member" || testCase.fixture === "moderator" || testCase.admin) {
       // The fixture has no installed database. Keep the authenticated navbar's
       // identity lookup inside the browser fixture instead of falling through
       // to the public installer redirect.
