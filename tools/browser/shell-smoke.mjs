@@ -116,6 +116,15 @@ try {
       return !loader || loader.getAttribute("aria-hidden") !== "false";
     });
 
+    const closedLanguageMenus = await page.evaluate(() =>
+      [...document.querySelectorAll("details:not([open]) > .utility-language-menu, details:not([open]) > .footer-language-menu")]
+        .filter((menu) => getComputedStyle(menu).display !== "none")
+        .map((menu) => menu.className)
+    );
+    if (closedLanguageMenus.length > 0) {
+      fail(`${testCase.name}: closed language menus are visible: ${closedLanguageMenus.join(", ")}`);
+    }
+
     const requiredStylesheets = [
       "/assets/site-core.css",
     ];

@@ -173,6 +173,12 @@ body:not([data-forwext-surface="admin"]) .forum-home-hero .forum-home-carousel-c
     padding-inline: 11px;
   }
 }
+
+/* Closed native language disclosures must not expose their absolutely positioned menus. */
+body:not([data-forwext-surface="admin"]) details.utility-language:not([open]) > .utility-language-menu,
+body:not([data-forwext-surface="admin"]) details.footer-language:not([open]) > .footer-language-menu {
+  display: none;
+}
 /* Source: site-dark.css */
 /* Optional dark appearance. Brand greens and the existing dark hero surfaces stay intact. */
 html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]){

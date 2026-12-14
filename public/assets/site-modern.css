@@ -114,3 +114,9 @@ body:not([data-forwext-surface="admin"]) .forum-home-hero .forum-home-carousel-c
     padding-inline: 11px;
   }
 }
+
+/* Closed native language disclosures must not expose their absolutely positioned menus. */
+body:not([data-forwext-surface="admin"]) details.utility-language:not([open]) > .utility-language-menu,
+body:not([data-forwext-surface="admin"]) details.footer-language:not([open]) > .footer-language-menu {
+  display: none;
+}
