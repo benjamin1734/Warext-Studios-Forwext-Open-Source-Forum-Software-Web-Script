@@ -103,6 +103,7 @@ final readonly class UpdateFileTransaction
                     throw new UpdateException('Update could not delete obsolete file: ' . $path);
                 }
             }
+            $this->normalizePublicAssetDirectoryPermissions();
         } catch (\Throwable $failure) {
             try {
                 $this->rollback($snapshot);
@@ -287,6 +288,63 @@ final readonly class UpdateFileTransaction
         } finally {
             if (is_file($temporary)) {
                 @unlink($temporary);
+            }
+        }
+    }
+
+    /**
+     * Static assets must be traversable by the web server even when the
+     * application files were extracted with owner-only directory modes.
+     * Keep this repair scoped to the public asset tree; private storage stays
+     * untouched.
+     */
+    private function normalizePublicAssetDirectoryPermissions(): void
+    {
+        $publicRoot = rtrim($this->projectRoot, '/\\') . '/public';
+        $assetsRoot = $publicRoot . '/assets';
+        foreach ([$publicRoot, $assetsRoot] as $directory) {
+            if (is_link($directory) || !is_dir($directory)) {
+                throw new UpdateException('Public asset directory is missing or unsafe.');
+            }
+        }
+
+        foreach ([$publicRoot, $assetsRoot] as $directory) {
+            if (!@chmod($directory, 0755)) {
+                throw new UpdateException('Public asset directory permissions could not be repaired.');
+            }
+        }
+
+        foreach ([$this->projectRoot . '/.htaccess', $publicRoot . '/.htaccess'] as $serverRules) {
+            if (is_file($serverRules) && !is_link($serverRules) && !@chmod($serverRules, 0644)) {
+                throw new UpdateException('Web server routing file permissions could not be repaired.');
+            }
+        }
+
+        $pending = [$assetsRoot];
+        while ($pending !== []) {
+            $directory = array_pop($pending);
+            $entries = @scandir($directory);
+            if (!is_array($entries)) {
+                throw new UpdateException('Public asset directory cannot be inspected.');
+            }
+            foreach ($entries as $name) {
+                if ($name === '.' || $name === '..') {
+                    continue;
+                }
+                $child = $directory . DIRECTORY_SEPARATOR . $name;
+                if (is_link($child)) {
+                    continue;
+                }
+                if (is_dir($child)) {
+                    if (!@chmod($child, 0755)) {
+                        throw new UpdateException('Public asset directory permissions could not be repaired.');
+                    }
+                    $pending[] = $child;
+                    continue;
+                }
+                if (is_file($child) && !@chmod($child, 0644)) {
+                    throw new UpdateException('Public asset file permissions could not be repaired.');
+                }
             }
         }
     }

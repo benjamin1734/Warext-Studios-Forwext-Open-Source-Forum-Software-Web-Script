@@ -26,7 +26,8 @@
       }
     })
     .catch(() => {
-      // Keep the localized fallback label when the private identity request fails.
+      label.textContent = document.documentElement.lang === 'en' ? 'Account' : 'Hesabım';
+      label.title = label.textContent;
     })
     .finally(() => label.removeAttribute('aria-busy'));
 })();

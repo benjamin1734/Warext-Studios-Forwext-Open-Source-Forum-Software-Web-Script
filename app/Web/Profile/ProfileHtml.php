@@ -307,7 +307,7 @@ final class ProfileHtml
             $userTools = '<div class="nav-user-tools nav-user-tools--member">'
                 . '<details class="nav-account-menu"><summary aria-label="' . ($language === 'en' ? 'User menu' : 'Kullanıcı menüsü') . '">'
                 . '<span class="nav-user-avatar"><img data-member-avatar-image src="' . $navHref('/account/avatar') . '" alt="" width="24" height="24"><span class="nav-user-avatar-fallback" data-avatar-fallback aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4.1 0-7 2.1-7 5v1h14v-1c0-2.9-2.9-5-7-5Z"/></svg></span></span>'
-                . '<span class="nav-account-label" data-account-username data-account-identity-url="' . $navHref('/account/identity') . '" aria-busy="true">' . ($language === 'en' ? 'Username' : 'Kullanıcı adı') . '</span><span class="nav-chevron" aria-hidden="true"></span></summary>'
+                . '<span class="nav-account-label" data-account-username data-account-identity-url="' . $navHref('/account/identity') . '" aria-busy="true"></span><span class="nav-chevron" aria-hidden="true"></span></summary>'
                 . '<div class="nav-account-popover" aria-label="Hesap seçenekleri">'
                 . '<div class="nav-popover-title"><strong>' . ($language === 'en' ? 'Your account' : 'Hesabın') . '</strong><span>' . ($language === 'en' ? 'Profile, security and community preferences.' : 'Profil, güvenlik ve topluluk tercihleri.') . '</span></div>'
                 . '<a class="nav-account-profile-link" href="' . $navHref('/account/public-profile') . '">' . ($language === 'en' ? 'View profile' : 'Profili görüntüle') . ' <span aria-hidden="true">↗</span></a>'
@@ -316,7 +316,7 @@ final class ProfileHtml
                 . '</div></details>'
                 . '<a class="nav-wallet-link" href="' . $navHref('/marketplace/wallet') . '" data-wallet-summary-url="' . $navHref('/marketplace/wallet/summary') . '" aria-label="' . ($language === 'en' ? 'Wallet balance' : 'Cüzdan bakiyesi') . '" title="' . ($language === 'en' ? 'Wallet balance' : 'Cüzdan bakiyesi') . '">'
                 . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v3H6.5a.5.5 0 0 0 0 1H21v13H5a3 3 0 0 1-3-3V5.5Zm0 2.8V17a1 1 0 0 0 1 1h14V9H6.5A2.5 2.5 0 0 1 4 8.3ZM16 12h3v3h-3a1.5 1.5 0 0 1 0-3Z"/></svg>'
-                . '<span><small>' . ($language === 'en' ? 'Balance' : 'Bakiye') . '</small><strong data-wallet-balance>…</strong></span></a>'
+                . '<span><small>' . ($language === 'en' ? 'Balance' : 'Bakiye') . '</small><strong data-wallet-balance aria-busy="true">—</strong></span></a>'
                 . '<a class="nav-icon-link nav-icon-link--cart" href="' . $navHref('/marketplace/cart') . '" aria-label="' . ($language === 'en' ? 'Cart' : 'Sepet') . '" title="' . ($language === 'en' ? 'Cart' : 'Sepet') . '">'
                 . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm10 0a2 2 0 1 0 .01 4A2 2 0 0 0 17 18ZM6.2 6l.5 2h12.1l-1.5 6H8.1L5.3 3H2V1h4.8l.5 2H22l-2.5 10.1A2 2 0 0 1 17.6 15H8.1a2 2 0 0 1-1.9-1.5L3.8 4H6l.2 2Z"/></svg>'
                 . '<span class="sr-only">' . ($language === 'en' ? 'Cart' : 'Sepet') . '</span></a>' . $conversationNav . $notificationNav . $searchIcon . $themeControl . '</div>';

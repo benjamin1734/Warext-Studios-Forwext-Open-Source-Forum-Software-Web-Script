@@ -16,3 +16,101 @@ body:not([data-forwext-surface="admin"]) .forum-home-hero .forum-home-carousel-c
 @media(min-width:1681px){body:not([data-forwext-surface="admin"]) .community-utility-inner{width:min(1760px,calc(100% - 48px));max-width:1760px}body:not([data-forwext-surface="admin"]) .community-utility nav{flex-wrap:nowrap}body:not([data-forwext-surface="admin"]) .utility-staff-shortcuts{flex-wrap:nowrap}}
 @media(min-width:1051px) and (max-width:1680px){body:not([data-forwext-surface="admin"]) .community-utility-inner{flex-wrap:wrap;justify-content:flex-start;padding-block:5px;row-gap:6px}body:not([data-forwext-surface="admin"]) .community-utility nav{width:100%;justify-content:flex-start;flex-wrap:wrap;gap:8px}body:not([data-forwext-surface="admin"]) .utility-staff-shortcuts{padding-left:0;border-left:0;flex-wrap:wrap}}@media(max-width:900px){body:not([data-forwext-surface="admin"]) .footerin{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}body:not([data-forwext-surface="admin"]) .core-brand-footer{grid-column:1/-1}}
 @media(max-width:760px){body:not([data-forwext-surface="admin"]) .nav-account-menu .nav-account-group .nav-account-link{min-height:44px}body:not([data-forwext-surface="admin"]) .nav-account-menu .nav-account-group--staff .nav-account-link{min-height:44px}}
+@media (min-width:921px) and (max-width:1439px){body:not([data-forwext-surface="admin"]) .topin{grid-template-rows:40px auto;min-height:0;gap:0}body:not([data-forwext-surface="admin"]) .nav-shell{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;min-width:0;width:100%;gap:0;padding-bottom:4px}body:not([data-forwext-surface="admin"]) .nav-primary{width:100%;min-width:0;max-width:100%;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}body:not([data-forwext-surface="admin"]) .nav-primary>a,body:not([data-forwext-surface="admin"]) .nav-primary-menu{flex:0 0 auto}body:not([data-forwext-surface="admin"]) .nav-user-tools{box-sizing:border-box;display:flex;grid-column:1;width:100%;min-width:0;max-width:100%;flex:0 1 auto;flex-wrap:nowrap;align-items:center;justify-content:flex-end;margin:0;border-top:1px solid var(--line);border-left:0}body:not([data-forwext-surface="admin"]) .nav-account-menu{flex:0 1 auto;min-width:0}body:not([data-forwext-surface="admin"]) .nav-account-menu>summary{min-width:0;max-width:100%}body:not([data-forwext-surface="admin"]) .nav-account-label{display:inline;min-width:0;max-width:clamp(84px,14vw,190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body:not([data-forwext-surface="admin"]) .nav-chevron{display:block;flex:0 0 auto}body:not([data-forwext-surface="admin"]) .nav-wallet-link,body:not([data-forwext-surface="admin"]) .nav-icon-link{flex:0 0 auto}body:not([data-forwext-surface="admin"]) .nav-icon-link{min-width:40px}}
+@media (max-width:920px){body:not([data-forwext-surface="admin"]) .nav-user-tools--member{grid-template-columns:minmax(0,1fr) repeat(5,minmax(38px,44px));min-width:0}body:not([data-forwext-surface="admin"]) .nav-account-menu,body:not([data-forwext-surface="admin"]) .nav-account-menu>summary{min-width:0}body:not([data-forwext-surface="admin"]) .nav-account-label{max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body:not([data-forwext-surface="admin"]) .nav-account-label[aria-busy="true"]{visibility:hidden}}
+@media (max-width:520px){body:not([data-forwext-surface="admin"]) .nav-user-tools--member{grid-template-columns:minmax(0,1fr) repeat(5,38px);gap:3px}body:not([data-forwext-surface="admin"]) .nav-icon-link{min-width:38px}}
+/* Keep wide desktop primary navigation inside its own lane beside member controls. */
+@media (min-width:1440px) {
+  body:not([data-forwext-surface="admin"]) .nav-primary {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+}
+@media (min-width:1440px) {
+  body:not([data-forwext-surface="admin"]) .nav-primary > a,
+  body:not([data-forwext-surface="admin"]) .nav-primary-menu > summary {
+    padding-inline: 7px;
+  }
+}
+/* Let desktop navigation grow to its labels instead of exposing a horizontal scrollbar. */
+@media (min-width: 1440px) and (max-width: 1799px) {
+  body:not([data-forwext-surface="admin"]) .topin {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 40px auto;
+    width: calc(100% - 40px);
+    max-width: none;
+    min-height: 0;
+    gap: 0;
+  }
+  body:not([data-forwext-surface="admin"]) .brand { grid-row: 1; }
+  body:not([data-forwext-surface="admin"]) .nav-shell {
+    display: grid;
+    grid-column: 1;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    width: 100%;
+    min-width: 0;
+    gap: 0;
+    padding-bottom: 4px;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    overflow: visible;
+    scrollbar-width: none;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-user-tools {
+    grid-column: 1;
+    width: 100%;
+    min-width: 0;
+    flex: 0 1 auto;
+    justify-content: flex-end;
+    margin: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (min-width: 1800px) {
+  body:not([data-forwext-surface="admin"]) .topin {
+    width: max-content;
+    max-width: calc(100% - 40px);
+    gap: 18px;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-shell {
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary {
+    width: max-content;
+    max-width: none;
+    min-width: max-content;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    overflow: visible;
+    scrollbar-width: none;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-user-tools {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary > a,
+  body:not([data-forwext-surface="admin"]) .nav-primary-menu > summary {
+    padding-inline: 11px;
+  }
+}

@@ -26,5 +26,6 @@
     .catch(() => {
       output.textContent = '—';
       output.title = language === 'en-US' ? 'Balance is temporarily unavailable' : 'Bakiye şu anda yüklenemiyor';
-    });
+    })
+    .finally(() => output.removeAttribute('aria-busy'));
 })();

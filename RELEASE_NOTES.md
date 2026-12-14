@@ -1,3 +1,81 @@
+# Forwext 1.0.941
+
+## Forum Mağazası ödeme webhook eşzamanlılığı
+- Aynı ödeme sağlayıcısı olayı eşzamanlı yeniden gönderildiğinde veritabanında yinelenen anahtar hatası oluşup HTTP 500 dönmesi engellendi. Sağlayıcı olayı işlem içinde tekilleştirilip kilitlenir; ilk teslimat siparişe uygulanır, sonraki teslimatlar güvenle yinelenen olay olarak sonuçlanır.
+- Aynı sağlayıcı olay kimliği farklı bir siparişe bağlanırsa işlem reddedilir. İmza, tutar, para birimi ve sipariş referansı doğrulamaları korunur.
+
+## Forum Store webhook concurrency
+- Prevented duplicate-key failures and HTTP 500 responses when a payment provider retries the same event concurrently. The provider event is serialized and locked in the transaction; the first delivery updates the order and later deliveries return idempotently.
+- The same provider event ID remains rejected if it is associated with a different order. Signature, amount, currency and order-reference validation remain in place.
+# Forwext 1.0.940
+
+## Navbar genişlik düzeni
+- Geniş masaüstü navbar’ı artık sabit 1600px sınırında tutulmuyor; logo, görünür navigasyon başlıkları ve oturum açmış kullanıcı araçlarının doğal toplam genişliğine göre genişliyor ve ortalanıyor.
+- 1440–1799px aralığında navbar tam kullanılabilir genişliği kullanıyor; başlıklar gerekiyorsa sonraki satıra geçiyor, yatay kaydırma çubuğu gösterilmiyor.
+- Dar ekranların ve yönetim panelinin navigasyon kuralları değişmedi.
+
+## Navbar width behavior
+- On wide desktops, the navbar is no longer capped at 1600px. It grows to the intrinsic combined width of the logo, navigation labels and signed-in account tools, then remains centered.
+- From 1440–1799px, the navbar uses the available width and wraps labels when needed without a horizontal scrollbar.
+- Narrow layouts and admin navigation are unchanged.
+# Forwext 1.0.939
+
+## Geniş masaüstü navbar çakışması
+- Oturum açılmış menüde ana navigasyon bağlantıları hesap araçlarının alanına taşıyordu. 1440px ve üzerindeki ekranlarda ana bağlantılar artık ayrılmış yatay kaydırılabilir bir alanda kalıyor; kullanıcı adı, bakiye, mesaj, bildirim, arama ve tema kontrolleriyle çakışmıyor.
+- Kural genel site başlığına uygulanır ve yönetim panelinin gezinmesini etkilemez. Orta ve dar ekranların mevcut iki satırlı düzeni korunur.
+
+## Wide desktop navbar overlap
+- On authenticated pages, primary navigation links could spill into the account controls. At 1440px and wider, primary links now stay in their own horizontally scrollable lane and no longer overlap the username, wallet, messages, notifications, search or theme controls.
+- The rule applies to the public site header and does not affect admin navigation. Existing medium and narrow layouts remain unchanged.
+# Forwext 1.0.938
+
+## Statik dosya ve tema erişimi
+- Canlı sayfada HTML 200 dönerken site CSS, tema JavaScript'i ve favicon istekleri HTTP 500 dönüyordu. Bu nedenle sayfa tarayıcı varsayılan fontlarıyla ve düzen olmadan görünüyordu.
+- v1.0.937 dosya izinlerini düzeltmişti; ancak mevcut dizin izinleri de güncelleme sırasında web sunucusunun `public/assets` içindeki dosyalara ulaşmasını engelleyebilirdi.
+- Güncelleyici `public` ve `public/assets` dizinlerini 0755, bu ağaçtaki herkese açık varlıkları 0644 yapar. Var olan kök ve `public` `.htaccess` dosyalarının içeriğini korur, yalnızca web sunucusunun okuyabilmesi için izinlerini 0644 olarak onarır. Hassas `storage` dizinleri bu işlemden etkilenmez.
+- FULL paketi kök ve `public` `.htaccess` yönlendirme dosyalarını, `public`/`public/assets` dizinlerini 0755 ve üretim dosyalarını 0644 Unix moduyla içerir. UPDATE, sunucuya özel kök `.htaccess` dosyalarını koruyup yalnızca statik varlık dizinlerinin erişimini onarır.
+
+## Static asset and theme access
+- The live page returned HTTP 200 while the site CSS, theme JavaScript and favicon returned HTTP 500, leaving the page in browser-default styling.
+- Version 1.0.937 corrected file modes, but restrictive directory modes could still prevent the web server from traversing `public/assets` after an update.
+- The updater sets `public` and `public/assets` directories to 0755 and public assets in that tree to 0644. It preserves existing root and `public` `.htaccess` contents while repairing their read mode to 0644. Sensitive `storage` directories are untouched.
+- The FULL archive includes the root and `public` `.htaccess` routing files, records `public`/`public/assets` directories as 0755, and production files as 0644 Unix modes. UPDATE preserves host-specific `.htaccess` files and repairs only static asset directory access.
+# Forwext 1.0.937
+
+## CSS dosyaları için ZIP izin düzeltmesi
+- v1.0.936 paketlerindeki üretim dosyaları 0600 Unix izin bitiyle arşivlenmişti. Bazı Apache/LiteSpeed kurulumlarında bu durum web sunucusunun CSS ve diğer statik dosyaları okuyamamasına, tema görünümünün kaybolmasına neden olabilir.
+- FULL ve UPDATE paketleri artık üretim dosyalarını web tarafından okunabilir 0644 izinleriyle taşır. UPDATE paketi v1.0.936 kurulumlarında statik dosya izinlerini de onarır; kullanıcı verisi ve kurulum sırları korumalı kalır.
+
+## ZIP permission repair
+- Production files in the v1.0.936 archives were recorded with Unix mode 0600. On some Apache/LiteSpeed setups, the web server could not read CSS and other static assets, making the site appear unthemed or blank.
+- FULL and UPDATE assets now carry web-readable 0644 permissions. The UPDATE package repairs file modes for v1.0.936 installs while preserving user data and installation secrets.
+
+# Forwext 1.0.936
+
+## Üst menüde hesap alanı ve mobil düzen
+- Orta ekran genişliklerinde gezinme bağlantıları ayrı satırda yatay kayar; hesap kontrolleri kendi satırına alınır. SSS, hesap/avatar ve bakiye alanları artık üst üste binmez.
+- Dar ekran hesap menüsündeki sütunlar gerçek araç sayısına göre ayrıldı; kullanıcı adı daraldığında kesilerek gösterilir.
+- Yüklenme sırasında görünen “Kullanıcı adı” yer tutucusu kaldırıldı. Kimlik bilgisi gelince gerçek kullanıcı adı (ör. benjamin17) gösterilir; istek başarısız olursa “Hesabım” görünür.
+- Bakiye isteği tamamlanana kadar yanıltıcı üç nokta yerine kısa çizgi gösterilir ve erişilebilir yüklenme durumu temizlenir.
+
+## Account and responsive navigation
+- Mid-sized desktop navigation now scrolls in its own row, with account controls on a separate row so the FAQ link, avatar/account name and wallet cannot overlap.
+- The compact member menu grid now allocates a column for each tool, and long account names truncate safely.
+- Removed the misleading “Username” placeholder; the actual account identity is displayed when loaded (for example, benjamin17), with a clear account fallback if the request fails.
+- The wallet uses a neutral dash until its balance request completes instead of showing an ambiguous ellipsis.
+
+# Forwext 1.0.935
+
+## Forum mağazası şema onarımı
+- Canlı `/store` hatası loglarda `forwext_store_products` tablosunun eksik olmasıyla doğrulandı. Yeni idempotent migrasyon, önceki mağaza migrasyonunu tekrar doğrular ve eksik mağaza tablolarını/izinlerini veri silmeden oluşturur.
+- Bu migrasyon temiz kurulumda da çalışır; mevcut `.934` kurulumları `.934 → .935` UPDATE paketini yerleşik güncelleyiciyle uygulayarak onarabilir. FTP ile dosya kopyalamak veritabanı migrasyonu çalıştırmaz.
+- FULL paketi yeni kurulum içindir. Kurulum sihirbazı tamamlanınca yönetim panelindeki Sistem Operasyonları sağlık bölümünde tüm migrasyonların uygulandığı doğrulanmalıdır.
+
+## Forum Store schema repair
+- The live `/store` failure was confirmed in logs as a missing `forwext_store_products` table. A new idempotent migration revalidates the previous store migration and recreates missing store tables and permissions without deleting existing store data.
+- The migration also runs on clean installation. Existing `.934` installations can recover through the built-in updater using the `.934 → .935` UPDATE package. Copying files over FTP does not run database migrations.
+- Use the FULL package for a fresh installation. After setup, confirm all migrations are applied in the admin System Operations health section.
+
 # Forwext 1.0.934
 
 ## Düzeltmeler ve doğrulama

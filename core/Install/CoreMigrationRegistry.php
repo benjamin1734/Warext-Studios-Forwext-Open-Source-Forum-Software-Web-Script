@@ -101,6 +101,7 @@ use Forwext\Database\Migrations\Core\ScopePaymentRefundReference;
 use Forwext\Database\Migrations\Core\CreateSupportReportingAudit;
 use Forwext\Database\Migrations\Core\CreateSubscriptionUpgradeSystem;
 use Forwext\Database\Migrations\Core\CreateFirstPartyForumStore;
+use Forwext\Database\Migrations\Core\RepairFirstPartyForumStoreSchema;
 use Forwext\Database\Migrations\Core\CreateAdvertisingNoticeSystem;
 use Forwext\Database\Migrations\Core\CreateAnalyticsEventModel;
 use Forwext\Database\Migrations\Core\CreateForumAnalyticsDashboard;
@@ -272,6 +273,7 @@ final class CoreMigrationRegistry
             new CreateMarketplaceDigitalDelivery(),
             new CreateSubscriptionUpgradeSystem(),
             new CreateFirstPartyForumStore(),
+            new RepairFirstPartyForumStoreSchema(),
             new CreateAdvertisingNoticeSystem(),
             new CreateAnalyticsEventModel(),
             new CreateForumAnalyticsDashboard(),
