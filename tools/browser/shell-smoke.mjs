@@ -318,7 +318,15 @@ try {
       }
       const appToolbar = page.locator(".acp-app-topbar");
       if (!(await appToolbar.isVisible())) fail(`${testCase.name}: ACP topbar is not visible`);
-      const setupSummary = appSidebar.locator(".acp-app-nav-group > summary").first();
+      await page.waitForFunction(() => {
+        const host = document.querySelector("[data-acp-navigation-list]");
+        return host?.dataset.acpNavigationLoaded === "1" || host?.dataset.acpNavigationFailed === "1";
+      });
+      const setupGroup = appSidebar.locator(".acp-app-nav-group").first();
+      if (!(await setupGroup.evaluate((element) => element.open))) {
+        await setupGroup.evaluate((element) => { element.open = true; });
+      }
+      const setupSummary = setupGroup.locator(":scope > summary");
       await setupSummary.focus();
       await page.keyboard.press("Enter");
       const collapsed = await appSidebar.locator(".acp-app-nav-group").first().evaluate((element) => !element.open);

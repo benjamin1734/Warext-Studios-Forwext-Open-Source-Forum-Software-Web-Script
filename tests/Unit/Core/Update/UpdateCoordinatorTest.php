@@ -45,6 +45,7 @@ final class UpdateCoordinatorTest extends TestCase
 
         $this->directory = sys_get_temp_dir() . '/forwext-update-coordinator-' . bin2hex(random_bytes(6));
         mkdir($this->directory . '/project', 0700, true);
+        mkdir($this->directory . '/project/public/assets', 0700, true);
         mkdir($this->directory . '/backups', 0700, true);
         mkdir($this->directory . '/snapshots', 0700, true);
         file_put_contents($this->directory . '/project/VERSION', "0.0.7.63-dev\n");
