@@ -25,6 +25,14 @@ final class Phase12AdminUsersQualificationTest extends TestCase
         self::assertStringContainsString('phase12.browser.fixture', $fixture);
     }
 
+    public function testBrowserFixtureQualifiesTheExistingUserVersionColumnInItsUpsert(): void
+    {
+        $root = dirname(__DIR__, 4);
+        $fixture = (string) file_get_contents($root . '/tools/browser/seed-phase12-fixtures.php');
+
+        self::assertStringContainsString('version=GREATEST(forwext_users.version,1)', $fixture);
+    }
+
     public function testUserSnapshotKeepsBoundedSearchAndDenseRendererUsesRealAggregateFields(): void
     {
         $root = dirname(__DIR__, 4);

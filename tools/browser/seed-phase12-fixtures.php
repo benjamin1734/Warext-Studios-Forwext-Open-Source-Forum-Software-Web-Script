@@ -38,7 +38,7 @@ $database->execute(new CompiledQuery(
     . "'active','tr-TR','Europe/Istanbul',1,'2026-10-01 09:00:00.000000','2026-10-05 12:00:00.000000') "
     . "ON DUPLICATE KEY UPDATE username=VALUES(username),username_key=VALUES(username_key),email=VALUES(email),"
     . "email_key=VALUES(email_key),status='active',locale=VALUES(locale),timezone=VALUES(timezone),"
-    . "version=GREATEST(version,1),updated_at_utc=VALUES(updated_at_utc)",
+    . "version=GREATEST(forwext_users.version,1),updated_at_utc=VALUES(updated_at_utc)",
     ['id'=>$userId],
 ));
 
