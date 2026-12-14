@@ -116,7 +116,7 @@ body:not([data-forwext-surface="admin"]) .forum-home-hero .forum-home-carousel-c
 }
 
 /* Closed native language disclosures must not expose their absolutely positioned menus. */
-body:not([data-forwext-surface="admin"]) details.utility-language:not([open]) > .utility-language-menu,
-body:not([data-forwext-surface="admin"]) details.footer-language:not([open]) > .footer-language-menu {
+details.utility-language:not([open]) > .utility-language-menu,
+details.footer-language:not([open]) > .footer-language-menu {
   display: none;
 }
