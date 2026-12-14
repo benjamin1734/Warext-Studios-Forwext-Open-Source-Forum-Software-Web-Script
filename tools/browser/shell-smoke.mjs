@@ -335,9 +335,13 @@ try {
         return host?.dataset.acpNavigationLoaded === "1" || host?.dataset.acpNavigationFailed === "1";
       });
       const navigationToggle = appSidebar.locator("[data-acp-navigation-toggle]");
-      await navigationToggle.click();
-      if ((await navigationToggle.getAttribute("aria-expanded")) !== "true") {
-        fail(`${testCase.name}: ACP navigation did not open before group keyboard test`);
+      if (mobile) {
+        await navigationToggle.click();
+        if ((await navigationToggle.getAttribute("aria-expanded")) !== "true") {
+          fail(`${testCase.name}: ACP navigation did not open before group keyboard test`);
+        }
+      } else if (!(await appSidebar.locator("[data-acp-navigation-list]").isVisible())) {
+        fail(`${testCase.name}: desktop ACP navigation list is not visible`);
       }
       const setupGroup = appSidebar.locator(".acp-app-nav-group").first();
       if (!(await setupGroup.evaluate((element) => element.open))) {
