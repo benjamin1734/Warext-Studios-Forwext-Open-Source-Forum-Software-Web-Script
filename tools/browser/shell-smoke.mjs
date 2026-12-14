@@ -154,6 +154,9 @@ try {
           return {
             tag: element.tagName.toLowerCase(),
             className: element.className,
+            href: element instanceof HTMLAnchorElement ? element.getAttribute("href") : null,
+            text: element.textContent?.trim().slice(0, 80) ?? "",
+            parent: element.parentElement?.className ?? "",
             left: Math.round(rect.left),
             right: Math.round(rect.right),
             viewport: window.innerWidth,
