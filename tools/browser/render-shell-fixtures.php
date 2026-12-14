@@ -295,6 +295,12 @@ $fixtures['admin'] = ProfileHtml::page(
     authenticated: true,
     headAssets: $adminHeadAssets,
 );
+$fixtures['admin'] = preg_replace(
+    '/data-acp-navigation-url="[^"]+"/',
+    'data-acp-navigation-url="/build/browser-fixtures/admin-navigation.json"',
+    $fixtures['admin'],
+    1,
+) ?? $fixtures['admin'];
 
 $moderatorNavigation = NavigationRegistry::withCoreDefaults();
 $moderatorNavigation->register(new NavigationItem(
@@ -336,6 +342,23 @@ foreach ($fixtures as $name => $html) {
     if ($written === false) {
         throw new RuntimeException('Could not write browser fixture: ' . $name);
     }
+}
+
+$adminNavigation = [
+    'sections' => [[
+        'label' => 'Yönetim',
+        'items' => [[
+            'label' => 'Kontrol paneli',
+            'href' => '/admin',
+            'description' => 'Yönetim paneli test bağlantısı',
+        ]],
+    ]],
+];
+if (file_put_contents(
+    $target . '/admin-navigation.json',
+    json_encode($adminNavigation, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+) === false) {
+    throw new RuntimeException('Could not write ACP navigation fixture.');
 }
 
 fwrite(STDOUT, sprintf("Rendered %d browser fixtures to %s\n", count($fixtures), $target));
