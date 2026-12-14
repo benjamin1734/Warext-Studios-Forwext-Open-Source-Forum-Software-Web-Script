@@ -70,7 +70,7 @@ try {
 
   let response = await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
   if (!response || response.status() !== 200) fail("home: real route did not return HTTP 200");
-  await page.getByRole("heading", { name: "Forumlar", exact: true }).waitFor();
+  await page.locator(".forum-home-layout").waitFor({ state: "visible" });
   if ((await page.locator('body[data-forwext-surface="admin"]').count()) !== 0) {
     fail("public forum: management chrome leaked into public rendering");
   }
