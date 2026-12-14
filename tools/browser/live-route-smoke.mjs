@@ -93,8 +93,8 @@ try {
   if (forumHomeLayout.layoutDisplay !== "grid" || forumHomeLayout.layoutColumns !== 2) {
     fail(`home: forum/sidebar layout is not a two-column desktop grid ${JSON.stringify(forumHomeLayout)}`);
   }
-  if (forumHomeLayout.statsDisplay !== "grid" || forumHomeLayout.statsColumns !== 1) {
-    fail(`home: community statistics are not reference-style stacked counters ${JSON.stringify(forumHomeLayout)}`);
+  if (forumHomeLayout.statsDisplay !== "grid" || forumHomeLayout.statsColumns !== 3) {
+    fail(`home: compact statistics are not shown as three counters ${JSON.stringify(forumHomeLayout)}`);
   }
   if (forumHomeLayout.emptyRecentHeight !== null && forumHomeLayout.emptyRecentHeight > 110) {
     fail(`home: empty recent-activity panel is unnecessarily tall (${forumHomeLayout.emptyRecentHeight}px)`);
