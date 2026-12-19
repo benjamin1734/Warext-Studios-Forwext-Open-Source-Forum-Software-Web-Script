@@ -69,7 +69,7 @@ final class ForumCommunityHeroHtml
                     . '</aside>';
             }
             $slideTitle = $slide['title'];
-            $html .= '<article class="forum-home-carousel-slide"'
+            $html .= '<div class="forum-home-carousel-slide"'
                 . ($isCarousel ? ' data-home-carousel-slide role="group" aria-roledescription="slide" aria-label="' . ($index + 1) . ' / ' . count($slides) . '"' : '')
                 . ($index === 0 ? '' : ' hidden') . '><div class="forum-home-hero-copy">'
                 . '<p class="forum-home-eyebrow">' . self::e($slide['eyebrow']) . '</p>';
@@ -81,7 +81,7 @@ final class ForumCommunityHeroHtml
                     . self::e($slideTitle) . '</p>';
             }
             $html .= '<p class="forum-home-intro">' . self::e($slide['intro']) . '</p>'
-                . '</div>' . $statsHtml . '</article>';
+                . '</div>' . $statsHtml . '</div>';
         }
         $html .= '</div>';
         if ($isCarousel) {

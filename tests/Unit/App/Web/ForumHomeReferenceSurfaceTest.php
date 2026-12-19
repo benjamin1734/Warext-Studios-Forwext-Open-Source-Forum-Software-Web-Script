@@ -14,26 +14,26 @@ final class ForumHomeReferenceSurfaceTest extends TestCase
         $home = (string) file_get_contents($root . '/app/Web/Forum/ForumIndexHandler.php');
         $wiring = (string) file_get_contents($root . '/app/Web/WebApplicationFactory.php');
 
-        self::assertStringContainsString('$this->presence->online($actor !== null, 8)', $home);
+        self::assertStringContainsString('$this->presence->onlineDirectory($actor !== null, 8, $actor)', $home);
         self::assertStringContainsString('ThreadPermission::Create->key()', $home);
         self::assertStringContainsString('forumSettings()?->allowNewThreads()', $home);
-        self::assertStringContainsString('renderCreateMenu($writableForums)', $home);
+        self::assertStringContainsString('renderCreateMenu($writableForums, $english)', $home);
         self::assertStringContainsString('<details class="forum-create-menu">', $home);
         self::assertStringContainsString('/new-thread', $home);
-        self::assertStringContainsString('renderOnline($onlineUsers)', $home);
+        self::assertStringContainsString('renderOnline($onlineUsers, $onlineDirectory->available, $viewerHidden)', $home);
         self::assertStringContainsString('ProfileHtml::memberPath($this->basePath, $online->username)', $home);
-        self::assertStringContainsString('/members/staff', $home);
+        self::assertStringContainsString('renderAnnouncements($announcements, $announcementForums)', $home);
         self::assertStringContainsString('/members/online', $home);
         self::assertStringContainsString('forum-home-share.js', $home);
-        self::assertStringContainsString('$authorizer,' . "\n" . '            $presence,' . "\n" . '            $basePath,', $wiring);
-        self::assertStringNotContainsString('$this->presence->heartbeat(', $home);
+        self::assertStringContainsString('new ForumIndexHandler(', $wiring);
+        self::assertStringContainsString('$this->presence->heartbeat($actor)', $home);
     }
 
     public function testShareControlUsesFirstPartyClientBehaviorAndLiveBrowserAcceptance(): void
     {
         $root = dirname(__DIR__, 4);
         $js = (string) file_get_contents($root . '/public/assets/forum-home-share.js');
-        $css = (string) file_get_contents($root . '/public/assets/site-pages.css');
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
         $browser = (string) file_get_contents($root . '/tools/browser/live-route-smoke.mjs');
         $html = (string) file_get_contents($root . '/app/Web/Forum/ForumIndexHandler.php');
 

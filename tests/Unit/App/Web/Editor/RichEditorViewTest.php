@@ -51,8 +51,8 @@ final class RichEditorViewTest extends TestCase
     {
         $html = RichEditorView::assets(new BasePath('/forum'));
 
-        self::assertStringContainsString('href="/forum/assets/rich-editor.css"', $html);
-        self::assertStringContainsString('src="/forum/assets/rich-editor.js"', $html);
+        self::assertMatchesRegularExpression('~href="/forum/assets/rich-editor\.css\?v=[a-f0-9]+"~', $html);
+        self::assertMatchesRegularExpression('~src="/forum/assets/rich-editor\.js\?v=[a-f0-9]+"~', $html);
         self::assertStringNotContainsString('<script>', $html);
     }
 }

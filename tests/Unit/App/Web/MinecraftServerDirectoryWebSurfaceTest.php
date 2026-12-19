@@ -18,7 +18,7 @@ final class MinecraftServerDirectoryWebSurfaceTest extends TestCase
         );
         $navigation = (string) file_get_contents($root . '/core/Ui/Navigation/NavigationRegistry.php');
         $profile = (string) file_get_contents($root . '/app/Web/Profile/ProfileHtml.php');
-        $css = (string) file_get_contents($root . '/public/assets/site-pages.css');
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
         $liveSmoke = (string) file_get_contents($root . '/tools/browser/live-route-smoke.mjs');
         $fixtureSeeder = (string) file_get_contents($root . '/tools/browser/seed-minecraft-fixtures.php');
         $qualificationWorkflow = (string) file_get_contents($root . '/.github/workflows/qualification-matrix.yml');
@@ -83,15 +83,9 @@ final class MinecraftServerDirectoryWebSurfaceTest extends TestCase
         self::assertStringContainsString('/servers/seasons', $profile);
         self::assertStringContainsString('/servers/manage', $profile);
 
-        self::assertStringContainsString('/* minecraft-server-directory-v1 */', $css);
         self::assertStringContainsString('@media(max-width:700px)', $css);
         self::assertStringContainsString('@media(pointer:coarse)', $css);
         self::assertStringContainsString('min-height:44px', $css);
-        self::assertStringContainsString('/* minecraft-server-comparison-seasons-v1 */', $css);
-        self::assertStringContainsString('/* minecraft-server-management-v1 */', $css);
-        self::assertStringContainsString('/* minecraft-server-voting-v1 */', $css);
-        self::assertStringContainsString('/* minecraft-server-updates-statistics-v1 */', $css);
-        self::assertStringContainsString('/* minecraft-server-team-vote-integration-v1 */', $css);
         self::assertStringContainsString('minecraft servers: real route did not return HTTP 200', $liveSmoke);
         self::assertStringContainsString('minecraft servers mobile', $liveSmoke);
         self::assertStringContainsString('minecraft server edit POST', $liveSmoke);

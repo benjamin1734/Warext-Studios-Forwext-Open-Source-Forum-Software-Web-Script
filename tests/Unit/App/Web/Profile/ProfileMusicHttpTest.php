@@ -137,7 +137,7 @@ final class ProfileMusicHttpTest extends TestCase
         self::assertStringContainsString('&lt;Theme&gt;', $body);
         self::assertStringContainsString('src="https://media.example.com/music/theme.ogg"', $body);
         self::assertStringContainsString('<audio controls preload="metadata" loop ', $body);
-        self::assertStringContainsString('src="/forum/assets/profile-music.js"', $body);
+        self::assertMatchesRegularExpression('~src="/forum/assets/profile-music\.js\?v=[a-f0-9]+"~', $body);
         self::assertDoesNotMatchRegularExpression('/<audio[^>]*\sautoplay(?:\s|=|>)/i', $body);
     }
 

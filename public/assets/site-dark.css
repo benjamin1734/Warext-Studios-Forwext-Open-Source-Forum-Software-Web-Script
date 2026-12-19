@@ -856,3 +856,9 @@ html[data-forwext-theme="dark"] body.bug-report-panel-document .support-intake-f
 html[data-forwext-theme="dark"] body.bug-report-panel-document .bug-report-file-help{
   color:#a7ada9!important;
 }
+
+/* Readable forum metadata on dark surfaces. */
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-home-meta .breadcrumbs,
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-home-meta .breadcrumbs :is(a,span),
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-side-copy { color:#b6c5ba; }
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-category-count { color:#bce8c7; background-color:#20362a; }

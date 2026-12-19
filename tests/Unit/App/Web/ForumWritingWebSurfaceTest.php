@@ -65,9 +65,7 @@ final class ForumWritingWebSurfaceTest extends TestCase
         $root = dirname(__DIR__,4);
         $forum = (string) file_get_contents($root.'/app/Web/Forum/ForumViewHandler.php');
         $thread = (string) file_get_contents($root.'/app/Web/Forum/ThreadViewHandler.php');
-        $css = (string) file_get_contents($root.'/public/assets/site-base.css')
-            . (string) file_get_contents($root.'/public/assets/site-components.css')
-            . (string) file_get_contents($root.'/public/assets/site-pages.css');
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
 
         self::assertStringContainsString('canCreateThread($actor, $node)', $forum);
         self::assertStringContainsString('ThreadPermission::Create->key()', $forum);
@@ -82,7 +80,6 @@ final class ForumWritingWebSurfaceTest extends TestCase
         self::assertStringContainsString('CsrfMiddleware::ATTRIBUTE_TOKEN', $thread);
         self::assertStringContainsString('headAssets: ($canReply ? RichEditorView::assets($this->basePath)', $thread);
         self::assertStringContainsString('/assets/thread-post-share.js', $thread);
-        self::assertStringContainsString('/* forum-compose-surface-v2 */', $css);
         self::assertStringContainsString('.forum-compose{', $css);
         self::assertStringContainsString('.forum-compose-form{', $css);
         self::assertStringContainsString('.forum-compose-error', $css);

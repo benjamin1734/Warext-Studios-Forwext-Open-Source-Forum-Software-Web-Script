@@ -47,9 +47,8 @@ final class MemberProfileDensityWebSurfaceTest extends TestCase
     public function testMemberAndProfileResponsiveFocusContractsAreOwnedBySharedPageStyles(): void
     {
         $root = dirname(__DIR__, 4);
-        $css = (string) file_get_contents($root . '/public/assets/site-pages.css');
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
 
-        self::assertStringContainsString('/* member-profile-density-v1 */', $css);
         self::assertStringContainsString('.member-directory-card:focus-visible', $css);
         self::assertStringContainsString('.member-pagination>a[aria-current="page"]', $css);
         self::assertStringContainsString('.profile-reference-shell .profile-head-actions', $css);

@@ -155,7 +155,7 @@ final readonly class ForumIndexHandler implements RequestHandlerInterface
             $hero = '<section class="forum-home-hero" data-home-hero-carousel aria-label="' . ($english ? 'Discover the Forwext community' : 'Forwext topluluğu tanıtımı') . '" aria-roledescription="carousel">'
                 . '<div class="forum-home-carousel-slides" data-home-carousel-slides aria-live="off">';
             foreach ($slides as $index => $slide) {
-                $hero .= '<article class="forum-home-carousel-slide" data-home-carousel-slide role="group" aria-roledescription="slide" aria-label="'
+                $hero .= '<div class="forum-home-carousel-slide" data-home-carousel-slide role="group" aria-roledescription="slide" aria-label="'
                     . ($index + 1) . ' / ' . count($slides) . '"' . ($index === 0 ? '' : ' hidden') . '>'
                     . '<div class="forum-home-hero-copy"><p class="forum-home-eyebrow">' . self::e($slide['eyebrow']) . '</p>'
                     . '<h1 id="forum-home-title-' . ($index + 1) . '">' . $slide['title'] . '</h1>'
@@ -168,7 +168,7 @@ final readonly class ForumIndexHandler implements RequestHandlerInterface
                 foreach ($slide['stats'] as [$label, $value]) {
                     $hero .= '<div><dt>' . self::e($label) . '</dt><dd>' . number_format($value, 0, ',', '.') . '</dd></div>';
                 }
-                $hero .= '</dl></article>';
+                $hero .= '</dl></div>';
             }
             $hero .= '</div><div class="forum-home-carousel-controls" data-home-carousel-controls role="group" aria-label="' . ($english ? 'Introduction slide controls' : 'Tanıtım slaytı kontrolleri') . '" hidden>'
                 . '<button type="button" data-home-carousel-previous aria-label="' . ($english ? 'Previous slide' : 'Önceki slayt') . '">‹</button>'

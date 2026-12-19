@@ -71,9 +71,7 @@ final class ThreadSocialControlsWebSurfaceTest extends TestCase
         $root = dirname(__DIR__, 4);
         $asset = (string) file_get_contents($root . '/public/assets/thread-interactions.js');
         $profile = (string) file_get_contents($root . '/app/Web/Profile/ProfileHtml.php');
-        $css = (string) file_get_contents($root . '/public/assets/site-base.css')
-            . (string) file_get_contents($root . '/public/assets/site-components.css')
-            . (string) file_get_contents($root . '/public/assets/site-pages.css');
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
 
         self::assertStringContainsString('/account/interactions/csrf', $asset);
         self::assertStringContainsString("'X-CSRF-Token': token", $asset);
@@ -86,11 +84,9 @@ final class ThreadSocialControlsWebSurfaceTest extends TestCase
         self::assertStringContainsString("quotePost(editorRoot, postId)", $asset);
         self::assertStringNotContainsString('innerHTML', $asset);
         self::assertStringContainsString('/assets/thread-interactions.js', $profile);
-        self::assertStringContainsString('/* thread-author-editor-polish-v1 */', $css);
         self::assertStringContainsString('.thread-post-author-badges', $css);
         self::assertStringContainsString('.thread-state-strip', $css);
         self::assertStringContainsString('.thread-quick-reply-capabilities', $css);
-        self::assertStringContainsString('/* thread-social-controls-v2 */', $css);
         self::assertStringContainsString('.thread-reaction-popover', $css);
         self::assertStringContainsString('.thread-bookmark-form', $css);
         self::assertStringContainsString('.thread-post-interactions details', $css);

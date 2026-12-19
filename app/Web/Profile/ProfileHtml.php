@@ -444,6 +444,10 @@ final class ProfileHtml
         $pageLoaderScript = self::escape(AssetUrl::versioned($basePath, 'assets/page-loader.js'));
         $pwaScript = self::escape(AssetUrl::versioned($basePath, 'assets/pwa-register.js'));
         $siteBackgroundStylesheet = self::escape($basePath->prepend('/site-background.css'));
+        $heroImagePreload = str_contains($content, 'forum-home-layout--homepage')
+            ? '<link rel="preload" as="image" fetchpriority="high" href="'
+                . self::escape($basePath->prepend('/assets/forum-home-hero-community.jpg')) . '">'
+            : '';
         $brandMark = self::escape(AssetUrl::versioned($basePath, 'assets/forwext-brand.svg'));
         $iconMark = self::escape(AssetUrl::versioned($basePath, 'assets/forwext-icon.svg'));
         $bugReportLink = $authenticated
@@ -588,7 +592,7 @@ final class ProfileHtml
             . '<meta name="forwext-presence-endpoint" content="' . $presenceEndpoint . '">'
             . '<title>' . $safeTitle . ' · Forwext</title><style>' . self::appearanceCss($basePath)
             . '</style>'
-            . '<link rel="stylesheet" href="' . $siteCoreStylesheet . '">'
+            . $heroImagePreload . '<link rel="stylesheet" href="' . $siteCoreStylesheet . '">'
             . '<link rel="stylesheet" href="' . $siteBackgroundStylesheet . '">'
             . $headAssets
             . '<noscript><style>.fx-page-loader{display:none!important}html.fx-loader-active,html.fx-loader-active body{overflow:auto!important}</style></noscript>'

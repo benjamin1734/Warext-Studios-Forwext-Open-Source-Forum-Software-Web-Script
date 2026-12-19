@@ -29,6 +29,12 @@ try {
     if (errorText.includes("ERR_ABORTED")) return;
     failedRequests.push(`${request.method()} ${request.url()} :: ${errorText}`);
   });
+  page.on("response", (response) => {
+    const request = response.request();
+    if (request.resourceType() === "script" && response.status() >= 400) {
+      failedRequests.push(`Script HTTP ${response.status()} ${response.url()}`);
+    }
+  });
 
   const assertHealthyDocument = async (label) => {
     const body = await page.locator("body").innerText();
@@ -101,15 +107,16 @@ try {
   }
   await assertHealthyDocument("home");
   const guestForumSummary = await page.evaluate(() => ({
-    staffLinks: document.querySelectorAll('.forum-side-card--staff a[href*="/members/staff"]').length,
+    announcementCards: document.querySelectorAll(".forum-side-announcements").length,
+    statsCards: document.querySelectorAll(".forum-side-card--stats").length,
     onlineLinks: document.querySelectorAll('.forum-side-card--online a[href*="/members/online"]').length,
     shareButtons: document.querySelectorAll('[data-forum-share-copy]').length,
     unauthorizedCreateLinks: document.querySelectorAll('.forum-create-menu, .forum-hero-actions a[href*="/new-thread"]').length,
     sidebars: document.querySelectorAll(".forum-home-side .forum-side-card").length,
   }));
-  if (guestForumSummary.staffLinks !== 1 || guestForumSummary.onlineLinks !== 1
+  if (guestForumSummary.announcementCards !== 1 || guestForumSummary.statsCards !== 1 || guestForumSummary.onlineLinks !== 1
     || guestForumSummary.shareButtons !== 1 || guestForumSummary.unauthorizedCreateLinks !== 0
-    || guestForumSummary.sidebars < 5) {
+    || guestForumSummary.sidebars < 3) {
     fail(`home: reference sidebar or guest permissions mismatch ${JSON.stringify(guestForumSummary)}`);
   }
   await page.evaluate(() => {

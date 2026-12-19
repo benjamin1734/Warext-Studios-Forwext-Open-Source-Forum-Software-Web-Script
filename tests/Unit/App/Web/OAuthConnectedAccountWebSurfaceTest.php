@@ -95,7 +95,7 @@ final class OAuthConnectedAccountWebSurfaceTest extends TestCase
         $dashboard = (string) file_get_contents($root . '/app/Web/Account/AccountDashboardHtml.php');
         $navigation = (string) file_get_contents($root . '/core/Ui/Navigation/NavigationRegistry.php');
         $profile = (string) file_get_contents($root . '/app/Web/Profile/ProfileHtml.php');
-        $css = (string) file_get_contents($root . '/public/assets/site-pages.css');
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
 
         self::assertStringContainsString('$this->oauthProviders', $login);
         self::assertStringContainsString('/oauth/', $login);
@@ -103,7 +103,6 @@ final class OAuthConnectedAccountWebSurfaceTest extends TestCase
         self::assertStringContainsString('/account/security', $dashboard);
         self::assertStringContainsString("'security.own'", $navigation);
         self::assertStringContainsString("'security.own' => ['Güvenlik'", $profile);
-        self::assertStringContainsString('/* oauth-account-security-v1 */', $css);
         self::assertStringContainsString('.account-security-provider', $css);
     }
 }

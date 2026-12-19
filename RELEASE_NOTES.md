@@ -1,3 +1,14 @@
+# Forwext 1.0.943
+
+## Erişilebilirlik ve performans
+- Forum carousel grupları geçerli ARIA yapısına geçirildi. Forum yolu, sayaç ve yan kart metinlerinin kontrastı iyileştirildi.
+- Ana sayfa görseli yüksek öncelikle önceden yükleniyor. CSS derlemesi özdeş kuralları güvenli biçimde ayıklıyor.
+- Sayfa yükleyicisi geçişi sadeleştirildi ve tarayıcı performans denetimi eklendi.
+
+## Accessibility and performance
+- Corrected carousel semantics and improved contrast for breadcrumbs, counters and sidebar text.
+- Preload the home hero image and remove identical CSS rules during the build.
+
 # Forwext 1.0.942
 
 ## Eşzamanlı webhook idempotency sağlamlaştırması

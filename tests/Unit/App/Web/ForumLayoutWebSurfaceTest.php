@@ -25,8 +25,7 @@ final class ForumLayoutWebSurfaceTest extends TestCase
         self::assertStringContainsString('class="forum-recent-avatar"', $index);
         self::assertStringContainsString('class="forum-recent-user"', $index);
 
-        $css = (string) file_get_contents($root . '/public/assets/site-pages.css');
-        self::assertStringContainsString('/* forum-empty-state-v2 */', $css);
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
         self::assertStringContainsString('.forum-empty-state{', $css);
         self::assertStringContainsString('.forum-home-layout{', $css);
         self::assertStringContainsString('.forum-home-main{', $css);
@@ -51,7 +50,6 @@ final class ForumLayoutWebSurfaceTest extends TestCase
         self::assertStringContainsString("'/activity/profile-posts'", $index);
         self::assertStringContainsString("number_format(count(\$forums), 0, ',', '.')", $index);
         self::assertStringContainsString(" forum</span>", $index);
-        self::assertStringContainsString('/* reference-forum-r2 */', $css);
     }
 
     public function testForumThreadListUsesExplicitDesktopColumns(): void
@@ -79,8 +77,7 @@ final class ForumLayoutWebSurfaceTest extends TestCase
     {
         $root = dirname(__DIR__, 4);
         $thread = (string) file_get_contents($root . '/app/Web/Forum/ThreadViewHandler.php');
-        $css = (string) file_get_contents($root . '/public/assets/site-components.css')
-            . (string) file_get_contents($root . '/public/assets/site-pages.css');
+        $css = (string) file_get_contents($root . '/public/assets/site-core.css');
 
         self::assertStringContainsString('class="thread-view-title"', $thread);
         self::assertStringContainsString('class="thread-post-author"', $thread);
@@ -101,9 +98,7 @@ final class ForumLayoutWebSurfaceTest extends TestCase
         self::assertStringContainsString('class="pagination-gap"', $thread);
         self::assertStringContainsString('rel="prev"', $thread);
         self::assertStringContainsString('rel="next"', $thread);
-        self::assertStringContainsString('/* thread-view-density-v1 */', $css);
         self::assertStringContainsString('.thread-post-footer{', $css);
         self::assertStringContainsString('.thread-pagination-nav{', $css);
-        self::assertStringContainsString('/* reference-forum-r2 */', $css);
     }
 }
