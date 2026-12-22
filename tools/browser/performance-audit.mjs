@@ -44,6 +44,10 @@ try {
       else entry.resolve(message.result);
     } else if (message.method === "Network.responseReceived" && message.params.response.status >= 400) {
       errors.push({ status: message.params.response.status, url: message.params.response.url });
+    } else if (message.method === "Network.loadingFailed") {
+      errors.push({ type: "loadingFailed", requestId: message.params.requestId, error: message.params.errorText });
+    } else if (message.method === "Runtime.exceptionThrown") {
+      errors.push({ type: "exception", error: message.params.exceptionDetails.text });
     } else if (message.method === "CSS.styleSheetAdded") {
       sheets.set(message.params.header.styleSheetId, message.params.header.sourceURL);
     }
@@ -55,6 +59,7 @@ try {
   });
   await send("Page.enable");
   await send("Network.enable");
+  await send("Runtime.enable");
   await send("DOM.enable");
   await send("CSS.enable");
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `

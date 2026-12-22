@@ -6,7 +6,6 @@
   if (!loader) return;
 
   const startedAt = performance.now();
-  let leavingPage = false;
   // A stalled external resource must not leave the initial page covered forever.
   const initialLoadFailsafe = window.setTimeout(() => hide(), 4000);
 
@@ -63,18 +62,9 @@
     show();
   });
 
-  window.addEventListener('beforeunload', () => {
-    show();
-    window.setTimeout(() => {
-      if (!leavingPage) hide();
-    }, 2500);
-  });
-
   window.addEventListener('pagehide', () => {
-    // Also cover history traversal and scripted navigations that may skip
-    // beforeunload; pages restored from the back/forward cache are hidden by
-    // the pageshow handler above.
+    // Cover history traversal and scripted navigations. The pageshow
+    // handler hides the loader when restoring a cached page.
     show();
-    leavingPage = true;
   }, { once: true });
 })();

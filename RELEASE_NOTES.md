@@ -1,3 +1,13 @@
+# Forwext 1.0.944
+
+## Navigation and browser audit
+- Removed the page loader beforeunload listener while retaining unsaved ACP form warnings.
+- Browser audit reports network failures and JavaScript exceptions.
+
+## Gezinme ve tarayıcı denetimi
+- Sayfa yükleyicisi beforeunload dinleyicisini kullanmıyor. ACP kaydedilmemiş değişiklik uyarısı korunur.
+- Tarayıcı denetimi ağ hatalarını ve JavaScript istisnalarını raporlar.
+
 # Forwext 1.0.943
 
 ## Erişilebilirlik ve performans
