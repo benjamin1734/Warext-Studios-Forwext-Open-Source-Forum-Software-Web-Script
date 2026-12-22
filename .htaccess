@@ -12,6 +12,7 @@ ErrorDocument 404 /404.shtml
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^manifest\.webmanifest$ index.php [L,QSA]
+    RewriteRule ^sw\.js$ index.php [L,QSA]
     RewriteRule ^assets/(.*)$ public/assets/$1 [L,NC]
     RewriteRule ^uploads/(.*)$ public/uploads/$1 [L,NC]
     RewriteRule ^storage/(.*)$ public/storage/$1 [L,NC]

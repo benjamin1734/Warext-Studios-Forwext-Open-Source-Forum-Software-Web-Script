@@ -3,6 +3,7 @@
 declare(strict_types=1);
 namespace Forwext\App\Web\Appearance;
 use Forwext\Core\Database\DatabaseConnection;
+use Forwext\Core\Http\ConditionalAssetResponse;
 use Forwext\Core\Http\Middleware\RequestHandlerInterface;
 use Forwext\Core\Http\Request;
 use Forwext\Core\Http\Response;
@@ -32,7 +33,7 @@ final readonly class SiteBackgroundCssHandler implements RequestHandlerInterface
             if($state['animate'])$css.='@media(prefers-reduced-motion:no-preference){body{animation:forwextBackgroundDrift 90s ease-in-out infinite alternate}'.$heroSelector.'{animation:forwextHeroBackgroundDrift 70s ease-in-out infinite alternate}@keyframes forwextBackgroundDrift{from{background-position:center,48% 49%}to{background-position:center,52% 51%}}@keyframes forwextHeroBackgroundDrift{from{background-position:center,48% 50%}to{background-position:center,53% 46%}}}';
         }
         $css.=self::brandCss($this->brand->current());
-        return Response::text($css)->withHeader('Content-Type','text/css; charset=utf-8')->withHeader('Cache-Control','public, max-age=60')->withHeader('X-Content-Type-Options','nosniff');
+        return ConditionalAssetResponse::create($request, $css, 'text/css; charset=utf-8', 'public, max-age=60, must-revalidate');
     }
 
     /** @param array{mark_type:string,mark_value:?string} $brand */

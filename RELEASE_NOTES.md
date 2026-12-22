@@ -1,3 +1,18 @@
+# Forwext 1.0.945
+
+## PWA ve dağıtım
+
+- Kök dizin kurulumlarında /sw.js için PHP rotası ve Apache yönlendirmesi eklendi.
+- Service worker doğru JavaScript türü ve yeniden doğrulama başlıklarıyla sunulur.
+- Dinamik arka plan CSS yanıtlarına ETag eklendi.
+- Service worker ve önbellek davranışları için testler, CSP dağıtım rehberi eklendi.
+
+## PWA and deployment
+
+- Added a service worker route for root installations and Apache routing.
+- Added conditional ETag responses for generated background CSS.
+- Added worker regression tests and deployment guidance for CSP.
+
 # Forwext 1.0.944
 
 ## Navigation and browser audit

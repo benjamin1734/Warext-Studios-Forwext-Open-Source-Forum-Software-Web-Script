@@ -108,6 +108,7 @@ final readonly class ApacheHtaccessManager
                 && str_contains($existing, 'RewriteRule ^storage/(.*)$ public/storage/$1 [L,NC]')
                 && str_contains($existing, 'RewriteRule ^manifest\\.webmanifest$ index.php [L,QSA]')
                 && str_contains($existing, 'AddType application/xslt+xml .xsl')
+                && str_contains($existing, 'RewriteRule ^sw\\.js$ index.php [L,QSA]')
             );
     }
 
@@ -190,6 +191,7 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^manifest\.webmanifest$ index.php [L,QSA]
+    RewriteRule ^sw\.js$ index.php [L,QSA]
     RewriteRule ^assets/(.*)$ public/assets/$1 [L,NC]
     RewriteRule ^uploads/(.*)$ public/uploads/$1 [L,NC]
     RewriteRule ^storage/(.*)$ public/storage/$1 [L,NC]

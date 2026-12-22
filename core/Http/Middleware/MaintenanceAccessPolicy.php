@@ -11,7 +11,7 @@ final class MaintenanceAccessPolicy
     {
         return $routePath === '/admin'
             || str_starts_with($routePath, '/admin/')
-            || in_array($routePath, ['/login', '/logout', '/mfa/enroll'], true)
+            || in_array($routePath, ['/login', '/logout', '/mfa/enroll', '/sw.js'], true)
             || str_starts_with($routePath, '/auth/');
     }
 }

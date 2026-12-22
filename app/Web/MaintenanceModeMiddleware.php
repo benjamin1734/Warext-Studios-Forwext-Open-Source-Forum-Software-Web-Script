@@ -77,6 +77,7 @@ final readonly class MaintenanceModeMiddleware implements MiddlewareInterface
 
     private function isOperationalPath(string $path): bool
     {
+        if ($path === '/sw.js') return true;
         foreach ([
             '/health', '/login', '/logout', '/mfa/', '/oauth/', '/email/verify', '/password/',
             '/assets/', '/favicon', '/manifest.webmanifest',

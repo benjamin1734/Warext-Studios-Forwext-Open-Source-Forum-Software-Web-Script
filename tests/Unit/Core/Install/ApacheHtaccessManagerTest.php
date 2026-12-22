@@ -64,6 +64,7 @@ HTACCESS;
         $contents = (string) file_get_contents($this->path);
         self::assertStringContainsString('application/x-httpd-ea-php84', $contents);
         self::assertStringContainsString('RewriteRule ^assets/(.*)$ public/assets/$1 [L,NC]', $contents);
+        self::assertStringContainsString('RewriteRule ^sw\\.js$ index.php [L,QSA]', $contents);
         self::assertStringContainsString('RewriteRule ^storage/(.*)$ public/storage/$1 [L,NC]', $contents);
         self::assertStringContainsString('RewriteRule ^config(?:/|$) - [F,L,NC]', $contents);
         self::assertStringContainsString('RewriteRule ^ index.php [L,QSA]', $contents);

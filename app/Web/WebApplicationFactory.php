@@ -1798,6 +1798,12 @@ final readonly class WebApplicationFactory
             new PathTemplate('/manifest.webmanifest'),
             new PwaManifestHandler($basePath),
         ));
+        $routes->add(new Route(
+            'pwa.service-worker',
+            [HttpMethod::Get],
+            new PathTemplate('/sw.js'),
+            new PwaServiceWorkerHandler($this->projectRoot . '/public/sw.js', $basePath),
+        ));
         ApiV1RouteRegistrar::register(
             $routes,
             new DatabasePublicApiV1ReadRepository($database),

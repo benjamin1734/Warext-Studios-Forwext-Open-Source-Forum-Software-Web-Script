@@ -74,6 +74,12 @@ try {
     if (duplicateIds.length > 0) fail(`${label}: duplicate DOM ids ${JSON.stringify(duplicateIds)}`);
   };
 
+  const worker = await page.request.get(baseUrl + "/sw.js");
+  if (!worker.ok() || !/javascript/i.test(worker.headers()["content-type"] ?? "")
+    || !(await worker.text()).includes("addEventListener('install'")) {
+    fail(`Service worker unavailable or invalid: ${worker.status()} ${worker.url()}`);
+  }
+
   let response = await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded" });
   if (!response || response.status() !== 200) fail("home: real route did not return HTTP 200");
   await page.locator(".forum-home-layout").waitFor({ state: "visible" });
