@@ -383,6 +383,24 @@ try {
       const navTouchHeight = await toggle.evaluate((element) => element.getBoundingClientRect().height);
       if (navTouchHeight < 43.5) fail(`${testCase.name}: mobile toggle touch target is below 44px`);
 
+      const mobileLayout = await page.evaluate(() => {
+        const shell = document.querySelector('[data-forwext-primary-navigation]');
+        const primary = shell?.querySelector('.nav-primary');
+        const tools = shell?.querySelector('.nav-user-tools');
+        if (!shell || !primary || !tools) return null;
+        return {
+          shell: shell.clientWidth,
+          primary: primary.getBoundingClientRect().width,
+          tools: tools.getBoundingClientRect().width,
+          columns: getComputedStyle(primary).gridTemplateColumns.split(' ').length,
+        };
+      });
+      if (!mobileLayout || mobileLayout.columns !== 2 ||
+          mobileLayout.primary < mobileLayout.shell - 28 ||
+          mobileLayout.tools < mobileLayout.shell - 28) {
+        fail(`${testCase.name}: mobile navigation does not fill its panel: ${JSON.stringify(mobileLayout)}`);
+      }
+
       const inputTouchHeight = await page.$eval("#fixture-form input", (element) => element.getBoundingClientRect().height);
       if (inputTouchHeight < 43.5) fail(`${testCase.name}: form control touch target is below 44px`);
 

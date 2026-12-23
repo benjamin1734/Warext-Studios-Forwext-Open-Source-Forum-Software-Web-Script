@@ -1,20 +1,16 @@
 {
     "schema": 1,
-    "source_version": "1.0.945",
-    "target_version": "1.0.946",
-    "add": [
-        "public/assets/site-forum-home.css"
-    ],
+    "source_version": "1.0.946",
+    "target_version": "1.0.947",
+    "add": [],
     "replace": [
         "RELEASE_NOTES.md",
         "VERSION",
-        "app/Web/Profile/ProfileHtml.php",
-        "app/Web/Profile/SiteLanguage.php",
-        "core/I18n/Translator.php",
-        "core/Ui/ViewRenderer.php",
-        "public/assets/rich-editor.js",
-        "public/sw.js",
-        "resources/lang/en/ui.php"
+        "public/assets/site-core.css",
+        "public/assets/site-dark.css",
+        "public/assets/site-forum-home.css",
+        "public/assets/site-modern.css",
+        "public/sw.js"
     ],
     "delete": [],
     "preserve": [
@@ -33,15 +29,12 @@
     "rebuild": [],
     "checksum_algorithm": "sha256",
     "checksum": {
-        "RELEASE_NOTES.md": "182d1e11e41620e46ce3fcf3201cc458ae1f91375d9bc6b19bc10207bcb50452",
-        "VERSION": "1ac4d97f1096949c924e96d463e2f84b2fd52aa5e3f9d0c2e5a462cd5b684a62",
-        "app/Web/Profile/ProfileHtml.php": "a24fae82e709876a34d7fd4769491cbc0d97204d85e129e3d2312e8da048c7c0",
-        "app/Web/Profile/SiteLanguage.php": "3bcd640527e7138786843567af67fae13256d3b9a45b4bd4d351d5209d3ae8d4",
-        "core/I18n/Translator.php": "8036d494fb96c8b9eeff9397aeb77162db5d89bfa0bb47a5a8e6d992688644da",
-        "core/Ui/ViewRenderer.php": "e7fbf24a04c6644494059067be32c475fe7db3dee9e25c7880ea2e85b9735504",
-        "public/assets/rich-editor.js": "9b8c46980caf34ba7c7b7de32d2f71fd0b02ad75fa924a15011e9bc84699c931",
-        "public/assets/site-forum-home.css": "d142c25a97e707f26619d1108fdfe77ee2be57d4a02b4691a2387e03963cc7d4",
-        "public/sw.js": "e03e6e4914734405a69ee90669bb8f1e705a86faec5451f8003e40c05a32328f",
-        "resources/lang/en/ui.php": "0271ce9e809af40f878dc923906ac83df788fdc67e01ea0550c4f4f0ea599121"
+        "RELEASE_NOTES.md": "09ee30616cd7549dda0aba508ca4af89c59a54db39b04610871dbe0728bcc617",
+        "VERSION": "3681c29043ec8988e8758910f56b62990b83f223071bcd1ea1d7f421a30e4dd6",
+        "public/assets/site-core.css": "77f9aaf77623551fedcd014ef17ba81ff33944f029fac8737b7408d0396e1fa0",
+        "public/assets/site-dark.css": "e3b281542e2593bc0676578d2397aeb1b97ea3b34a24c3623b748b6439407bb1",
+        "public/assets/site-forum-home.css": "9209281bf3f123770e80f3deb782ced5c76c54c73bad575eccbe92d67b129062",
+        "public/assets/site-modern.css": "a5271ed546d18a93cb53030274c01af67fcdf8a844e0d4589feeb1dbd392abc9",
+        "public/sw.js": "58c5b2dc31789ae32b36214fbd44973166ae02e8530121f7454fb8fe2158b297"
     }
 }

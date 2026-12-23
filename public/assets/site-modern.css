@@ -127,3 +127,109 @@ html:not([data-forwext-theme="dark"]) body:not([data-forwext-surface="admin"]) .
 html:not([data-forwext-theme="dark"]) body:not([data-forwext-surface="admin"]) .forum-side-copy { color:#46594d; }
 html:not([data-forwext-theme="dark"]) body:not([data-forwext-surface="admin"]) .forum-category-count { color:#324d3c; background-color:#e5eee7; }
 body:not([data-forwext-surface="admin"]) .nav-primary a { transition:none; }
+
+/* Mobile navigation keeps primary links compact and expands submenus in place. */
+@media (max-width: 920px) {
+  body:not([data-forwext-surface="admin"]) .nav-shell[data-mobile-open="1"] {
+    max-height: min(calc(100dvh - 76px), 720px);
+    padding: 10px;
+    gap: 10px;
+    overscroll-behavior: contain;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary > a,
+  body:not([data-forwext-surface="admin"]) .nav-primary-menu > summary {
+    min-height: 44px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border-radius: 8px;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary-menu[open] {
+    grid-column: 1 / -1;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary-menu > .nav-primary-popover {
+    position: static;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 4px 0 0;
+    padding: 6px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-primary-popover a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-user-tools--guest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px 44px;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-user-tools--guest > .nav-search-menu[open] {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-user-tools--guest .nav-icon-link,
+  body:not([data-forwext-surface="admin"]) .nav-user-tools--guest .nav-auth-link {
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-user-tools--guest .nav-icon-link {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  body:not([data-forwext-surface="admin"]) .forum-home-hero .forum-home-carousel-controls {
+    gap: 6px;
+    bottom: 10px;
+  }
+  body:not([data-forwext-surface="admin"]) .forum-home-hero .forum-home-carousel-controls > button {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    min-height: 40px;
+    flex-basis: 40px;
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 920px) {
+  body:not([data-forwext-surface="admin"]) .nav-shell[data-mobile-open="1"] {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    align-content: start;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-shell[data-mobile-open="1"] > .nav-primary,
+  body:not([data-forwext-surface="admin"]) .nav-shell[data-mobile-open="1"] > .nav-user-tools {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  body:not([data-forwext-surface="admin"]) .nav-user-tools--guest {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px 44px;
+    justify-content: stretch;
+  }
+  body:not([data-forwext-surface="admin"]) .forum-home-hero .forum-home-carousel-controls > button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex-basis: 44px;
+  }
+}

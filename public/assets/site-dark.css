@@ -862,3 +862,37 @@ html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-
 html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-home-meta .breadcrumbs :is(a,span),
 html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-side-copy { color:#b6c5ba; }
 html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-category-count { color:#bce8c7; background-color:#20362a; }
+
+/* Online members and attachment controls appear on both standalone and dialog pages. */
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-side-online-list > a {
+  background: var(--fx-wash) !important;
+  border: 1px solid var(--fx-line);
+  color: var(--fx-ink) !important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-side-online-list > a:hover {
+  background: var(--fx-green-soft) !important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-side-online-list .forum-online-user-copy strong {
+  color: var(--fx-ink) !important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-side-online-list .forum-online-user-copy small {
+  color: var(--fx-muted) !important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .forum-side-online-list .forum-online-avatar-fallback {
+  background: var(--fx-green-soft) !important;
+  color: #a5e9bd !important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .bug-report-file-picker,
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .bug-report-file-picker-button,
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) input[type="file"]::file-selector-button {
+  background: var(--fx-wash) !important;
+  color: var(--fx-ink) !important;
+  border-color: var(--fx-line) !important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .bug-report-file-picker-status {
+  color: var(--fx-muted) !important;
+}
+html[data-forwext-theme="dark"] body:not([data-forwext-surface="admin"]) .bug-report-file-picker:focus-within {
+  outline: 2px solid #77dba0;
+  outline-offset: 2px;
+}

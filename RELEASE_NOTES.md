@@ -1,3 +1,18 @@
+# Forwext 1.0.947
+
+## Tema ve mobil gezinme
+
+- Çevrimiçi üye kartları ve dosya seçiciler koyu tema paletiyle uyumlu hale getirildi.
+- Mobil gezinme bağlantıları iki sütuna alındı, menü ve hesap araçları panel genişliğini kullanır.
+- Mobil slayt kontrollerinin dokunma alanları büyütüldü.
+- Mobil menü genişliği için tarayıcı denetimi eklendi.
+
+## Theme and mobile navigation
+
+- Corrected dark colors for online member cards and attachment controls.
+- Made mobile navigation compact and aligned controls across the panel.
+- Increased carousel touch targets and added a mobile navigation regression check.
+
 # Forwext 1.0.946
 
 ## Forum ve geliştirme altyapısı
