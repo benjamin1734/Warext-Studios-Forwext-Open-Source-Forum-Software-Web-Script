@@ -37,6 +37,26 @@ final class SiteLanguage
     }
 
     private const BROWSER_KEYS = [
+        'İçerik byte sınırını aşıyor.',
+        'İçerik karakter sınırını aşıyor.',
+        'İçerik minimum karakter sınırının altında.',
+        'İçerik kelime sınırını aşıyor.',
+        'İçerik minimum kelime sınırının altında.',
+        'İçerik sınırları karşılanmıyor.',
+        'Geri alınacak değişiklik yok.',
+        'Yinelenecek değişiklik yok.',
+        'Değişiklik geri alındı.',
+        'Değişiklik yinelendi.',
+        'Geçerli mesaj kimliği bulunamadı.',
+        'Link önizlemesi hazırlanıyor…',
+        'Link önizlemesi oluşturulamadı.',
+        'Link önizlemesi hazır.',
+        'Link önizlemesi isteği başarısız oldu.',
+        'Öneri uygulandı. Denetimi yeniden çalıştırabilirsin.',
+        'Yazım denetimi için metin gerekli.',
+        'Yazım denetleniyor…',
+        'Yazım denetimi isteği başarısız oldu.',
+
         ' yazım önerisi bulundu.', '${username} üye kartı', 'Alıntı eklendi.', 'Alıntı hazırlanıyor…',
         'Alıntı isteği başarısız oldu.', 'Alıntılanacak mesaj kimliği', 'Arama sonucu açıklaması burada görünür.',
         'Arka plan adresi önizlemeye yüklendi.', 'Bağlantı', 'Bağlantı ekle', 'Bağlantı önizlemesi',

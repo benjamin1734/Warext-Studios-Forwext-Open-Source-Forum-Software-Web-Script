@@ -83,11 +83,14 @@ function removeRepeatedStyleRules(string $css): string
 }
 
 $bundle = removeRepeatedStyleRules($bundle);
+require __DIR__ . '/build-site-forum-home-css.php';
+$publicBundle = forumHomeStylesheet($bundle);
+$publicTarget = $root . '/public/assets/site-forum-home.css';
 
 $target = $root . '/public/assets/site-core.css';
 if (in_array('--check', $argv, true)) {
     $current = file_get_contents($target);
-    if ($current !== $bundle) {
+    if ($current !== $bundle || !is_file($publicTarget) || file_get_contents($publicTarget) !== $publicBundle) {
         fwrite(STDERR, 'site-core.css is stale; regenerate it with php tools/build-site-core-css.php.' . PHP_EOL);
         exit(1);
     }
@@ -95,7 +98,7 @@ if (in_array('--check', $argv, true)) {
     exit(0);
 }
 
-if (file_put_contents($target, $bundle) === false) {
+if (file_put_contents($publicTarget, $publicBundle) === false || file_put_contents($target, $bundle) === false) {
     fwrite(STDERR, 'Cannot write generated stylesheet bundle.' . PHP_EOL);
     exit(1);
 }

@@ -44,6 +44,19 @@ final class Translator
         return strtr($template, $replacements);
     }
 
+    /**
+     * Translate a count using the one/other forms used by the supported
+     * Turkish and English catalogs. Other plural systems need their own rules.
+     *
+     * @param array<string, scalar> $parameters
+     */
+    public function plural(string $domain, string $key, int $count, array $parameters = [], ?string $locale = null): string
+    {
+        $form = $count === 1 ? 'one' : 'other';
+        $parameters['count'] = $count;
+        return $this->translate($domain, $key . '.' . $form, $parameters, $locale);
+    }
+
     /** @return array<string, string> */
     public function catalog(string $locale, string $domain): array
     {

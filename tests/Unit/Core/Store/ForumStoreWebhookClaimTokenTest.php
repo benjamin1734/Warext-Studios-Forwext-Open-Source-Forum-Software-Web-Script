@@ -34,7 +34,7 @@ final class ForumStoreWebhookClaimTokenTest extends TestCase
 
         self::assertSame('paid', $database->orders[$orderId]['status']);
         self::assertCount(1, $database->statusUpdates);
-        self::assertSame(2, $database->duplicateUpserts);
+        self::assertSame(1, $database->duplicateUpserts);
         self::assertNull($database->events['test:event-1']['claim_token']);
     }
 

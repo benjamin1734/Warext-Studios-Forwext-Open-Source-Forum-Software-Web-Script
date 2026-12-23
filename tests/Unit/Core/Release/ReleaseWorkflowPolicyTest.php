@@ -45,7 +45,9 @@ final class ReleaseWorkflowPolicyTest extends TestCase
         $precache=substr($worker,strpos($worker,'const PRECACHE_ASSETS = ['));
         $precache=substr($precache,0,(int)strpos($precache,'];'));
 
-        self::assertStringContainsString("asset('/assets/site-core.css')",$precache);
+        self::assertStringContainsString("asset('/assets/site-forum-home.css')",$precache);
+        self::assertFileExists($root . '/public/assets/site-core.css');
+        self::assertFileExists($root . '/public/assets/site-forum-home.css');
         self::assertStringNotContainsString("asset('/assets/page-loader.css')",$precache);
         $version = trim((string) file_get_contents($root . '/VERSION'));
         self::assertStringContainsString("const VERSION = 'forwext-" . $version . "'", $worker);

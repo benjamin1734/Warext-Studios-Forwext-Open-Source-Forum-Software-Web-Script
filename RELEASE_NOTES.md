@@ -1,3 +1,19 @@
+# Forwext 1.0.946
+
+## Forum ve geliştirme altyapısı
+
+- Forum ana sayfası için mağaza ve sunucu detay stillerinden arındırılmış CSS çıktısı eklendi. Diğer sayfalarda tam stil korunur.
+- Editör doğrulama ve durum mesajlarının İngilizce çevirileri genişletildi.
+- Şablon oluşturucusuna güvenli tema override ve dil kataloğuna tekil/çoğul desteği eklendi.
+- Geliştirme testlerinde araç autoload eşlemesi ve webhook tekrar teslim testi düzeltildi.
+
+## Forum and development infrastructure
+
+- Added a smaller stylesheet for the forum home, retaining the complete stylesheet for other pages.
+- Expanded English editor messages and added theme template overrides and plural translation support.
+- Fixed test tooling autoloading and the duplicate webhook test expectation.
+- The legacy web contract suite still has 51 failures. Full visual and performance validation remains pending.
+
 # Forwext 1.0.945
 
 ## PWA ve dağıtım

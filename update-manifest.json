@@ -1,54 +1,47 @@
 {
-  "schema": 1,
-  "source_version": "1.0.933",
-  "target_version": "1.0.934",
-  "add": [
-    "packages/react-ui/package.json",
-    "packages/sdk/package.json",
-    "storage/.gitignore",
-    "storage/.htaccess"
-  ],
-  "replace": [
-    "RELEASE_NOTES.md",
-    "VERSION",
-    "core/Admin/Integration/SystemIntegrationCatalog.php",
-    "public/sw.js"
-  ],
-  "delete": [
-    "dockerignore",
-    "editorconfig",
-    "github/PULL_REQUEST_TEMPLATE.md",
-    "github/workflows/build-install-package.yml",
-    "github/workflows/mysql-migration-smoke.yml",
-    "github/workflows/performance-observability-qualification.yml",
-    "github/workflows/qualification-matrix.yml",
-    "github/workflows/security-qualification.yml",
-    "gitignore",
-    "htaccess",
-    "prettierignore",
-    "prettierrc.json"
-  ],
-  "preserve": [
-    "config/generated.php",
-    "config/secret.key",
-    "public/storage/**",
-    "storage/backups/**",
-    "storage/files/**",
-    "storage/install/installed-version.json",
-    "storage/logs/**",
-    "storage/secrets/**"
-  ],
-  "migrations": [],
-  "rebuild": [],
-  "checksum_algorithm": "sha256",
-  "checksum": {
-    "RELEASE_NOTES.md": "7c0ca77909a88b95de8eeca54a9dd565c5011d4e5bfc21ce29301047b484eb9d",
-    "VERSION": "f7fe344c1062abd8c44d2fc670663b0230032f58447f632a2cacd7db0894a06e",
-    "core/Admin/Integration/SystemIntegrationCatalog.php": "fc8b3bc7284da007f7ab8bd6fc51cf9331e78aaddd974665834c9ab850b6ce4a",
-    "packages/react-ui/package.json": "cf89db3d0144c935d8de9b33719e5891916f8906b3b3c06c953d1071b5e9e97a",
-    "packages/sdk/package.json": "0724482ed905cfd84265c2f099eb3a0336f544bea0df00fdd0e355dd060a25fc",
-    "public/sw.js": "56a38f484f125a425df01177de3cdb0bd5f747b6d3b9f74312137fad3981bad0",
-    "storage/.gitignore": "385638635cc622d30ddeaee23db477e481354e4a96c60905d3b77bdb4f6a7a8d",
-    "storage/.htaccess": "4b78d85ab2eae1f5b9b50ef47f7d950aeffe1f584ac37b5cc52dece04014b5e4"
-  }
+    "schema": 1,
+    "source_version": "1.0.945",
+    "target_version": "1.0.946",
+    "add": [
+        "public/assets/site-forum-home.css"
+    ],
+    "replace": [
+        "RELEASE_NOTES.md",
+        "VERSION",
+        "app/Web/Profile/ProfileHtml.php",
+        "app/Web/Profile/SiteLanguage.php",
+        "core/I18n/Translator.php",
+        "core/Ui/ViewRenderer.php",
+        "public/assets/rich-editor.js",
+        "public/sw.js",
+        "resources/lang/en/ui.php"
+    ],
+    "delete": [],
+    "preserve": [
+        ".htaccess",
+        "config/generated.php",
+        "config/secret.key",
+        "public/.htaccess",
+        "public/storage/**",
+        "storage/backups/**",
+        "storage/files/**",
+        "storage/install/installed-version.json",
+        "storage/logs/**",
+        "storage/secrets/**"
+    ],
+    "migrations": [],
+    "rebuild": [],
+    "checksum_algorithm": "sha256",
+    "checksum": {
+        "RELEASE_NOTES.md": "182d1e11e41620e46ce3fcf3201cc458ae1f91375d9bc6b19bc10207bcb50452",
+        "VERSION": "1ac4d97f1096949c924e96d463e2f84b2fd52aa5e3f9d0c2e5a462cd5b684a62",
+        "app/Web/Profile/ProfileHtml.php": "a24fae82e709876a34d7fd4769491cbc0d97204d85e129e3d2312e8da048c7c0",
+        "app/Web/Profile/SiteLanguage.php": "3bcd640527e7138786843567af67fae13256d3b9a45b4bd4d351d5209d3ae8d4",
+        "core/I18n/Translator.php": "8036d494fb96c8b9eeff9397aeb77162db5d89bfa0bb47a5a8e6d992688644da",
+        "core/Ui/ViewRenderer.php": "e7fbf24a04c6644494059067be32c475fe7db3dee9e25c7880ea2e85b9735504",
+        "public/assets/rich-editor.js": "9b8c46980caf34ba7c7b7de32d2f71fd0b02ad75fa924a15011e9bc84699c931",
+        "public/assets/site-forum-home.css": "d142c25a97e707f26619d1108fdfe77ee2be57d4a02b4691a2387e03963cc7d4",
+        "public/sw.js": "e03e6e4914734405a69ee90669bb8f1e705a86faec5451f8003e40c05a32328f",
+        "resources/lang/en/ui.php": "0271ce9e809af40f878dc923906ac83df788fdc67e01ea0550c4f4f0ea599121"
+    }
 }

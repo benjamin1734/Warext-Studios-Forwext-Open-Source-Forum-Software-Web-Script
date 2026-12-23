@@ -11,6 +11,8 @@
         mentionToken = /(?:^|\s)@([A-Za-z0-9._-]{1,32})$/;
     }
 
+    const translate = (value) => window.ForwextLanguage?.translate(value) ?? value;
+
     const byteLength = (value) => {
         if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(value).length;
         return new Blob([value]).size;
@@ -53,11 +55,11 @@
 
     const validityMessage = (violations) => {
         if (violations.length === 0) return '';
-        if (violations.includes('bytes.maximum')) return 'İçerik byte sınırını aşıyor.';
-        if (violations.includes('characters.maximum')) return 'İçerik karakter sınırını aşıyor.';
-        if (violations.includes('characters.minimum')) return 'İçerik minimum karakter sınırının altında.';
-        if (violations.includes('words.maximum')) return 'İçerik kelime sınırını aşıyor.';
-        if (violations.includes('words.minimum')) return 'İçerik minimum kelime sınırının altında.';
+        if (violations.includes('bytes.maximum')) return translate('İçerik byte sınırını aşıyor.');
+        if (violations.includes('characters.maximum')) return translate('İçerik karakter sınırını aşıyor.');
+        if (violations.includes('characters.minimum')) return translate('İçerik minimum karakter sınırının altında.');
+        if (violations.includes('words.maximum')) return translate('İçerik kelime sınırını aşıyor.');
+        if (violations.includes('words.minimum')) return translate('İçerik minimum kelime sınırının altında.');
         return 'İçerik sınırları karşılamıyor.';
     };
 
@@ -180,7 +182,7 @@
     const setStatus = (root, message, state = '') => {
         const status = root.querySelector('[data-fx-editor-status]');
         if (!status) return;
-        status.textContent = message;
+        status.textContent = translate(message);
         status.dataset.previewState = state;
     };
 

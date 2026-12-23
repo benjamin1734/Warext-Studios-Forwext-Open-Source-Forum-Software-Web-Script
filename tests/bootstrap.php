@@ -10,4 +10,6 @@ if (!is_file($autoload)) {
     );
 }
 
-require_once $autoload;
+$loader = require $autoload;
+// Production vendor trees may omit Composer's autoload-dev mappings.
+$loader->addPsr4('Forwext\\Tools\\', dirname(__DIR__) . '/tools');

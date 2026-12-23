@@ -439,7 +439,9 @@ final class ProfileHtml
                 . (json_encode(SiteLanguage::browserCatalog($language), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?: '{}')
                 . '</script><script src="' . $languageScript . '" defer></script>'
             : '';
-        $siteCoreStylesheet = self::escape(AssetUrl::versioned($basePath, 'assets/site-core.css'));
+        $siteCoreStylesheet = self::escape(AssetUrl::versioned($basePath, !$adminChromeEnabled && str_contains($content, 'forum-home-hero')
+            && preg_match('/(?:market-|marketplace-|minecraft-|store-product-|store-order-)/', $content . $pageBefore . $pageAfter . $headerBefore . $headerAfter) !== 1
+            ? 'assets/site-forum-home.css' : 'assets/site-core.css'));
         $siteThemeScript = self::escape(AssetUrl::versioned($basePath, 'assets/site-theme.js'));
         $pageLoaderScript = self::escape(AssetUrl::versioned($basePath, 'assets/page-loader.js'));
         $pwaScript = self::escape(AssetUrl::versioned($basePath, 'assets/pwa-register.js'));

@@ -12,7 +12,7 @@ use RuntimeException;
  */
 final readonly class ViewRenderer
 {
-    public function __construct(private string $viewsRoot)
+    public function __construct(private string $viewsRoot, private ?string $themeViewsRoot = null)
     {
         if ($viewsRoot === '') {
             throw new InvalidArgumentException('Views root directory may not be empty.');
@@ -28,8 +28,28 @@ final readonly class ViewRenderer
             throw new InvalidArgumentException('Template path is invalid.');
         }
 
-        $path = rtrim($this->viewsRoot, '/\\') . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $template) . '.php';
-        if (!is_file($path) || is_link($path)) {
+        $relative = str_replace('/', DIRECTORY_SEPARATOR, $template) . '.php';
+        $path = null;
+        foreach ([$this->themeViewsRoot, $this->viewsRoot] as $root) {
+            if ($root === null || $root === '') {
+                continue;
+            }
+            $base = realpath($root);
+            $candidate = $base === false ? false : realpath($base . DIRECTORY_SEPARATOR . $relative);
+            if ($candidate === false || !is_file($candidate)) {
+                continue;
+            }
+            $prefix = rtrim($base, '/\\') . DIRECTORY_SEPARATOR;
+            $inside = DIRECTORY_SEPARATOR === '\\'
+                ? str_starts_with(strtolower($candidate), strtolower($prefix))
+                : str_starts_with($candidate, $prefix);
+            if (!$inside) {
+                throw new RuntimeException('View template is outside its root.');
+            }
+            $path = $candidate;
+            break;
+        }
+        if ($path === null) {
             throw new RuntimeException('View template could not be found.');
         }
 
