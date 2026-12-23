@@ -1,15 +1,17 @@
 {
     "schema": 1,
-    "source_version": "1.0.946",
-    "target_version": "1.0.947",
-    "add": [],
+    "source_version": "1.0.947",
+    "target_version": "1.0.948",
+    "add": [
+        "resources/lang/en/counts.php",
+        "resources/lang/tr/counts.php"
+    ],
     "replace": [
         "RELEASE_NOTES.md",
         "VERSION",
-        "public/assets/site-core.css",
-        "public/assets/site-dark.css",
+        "app/Web/Faq/FaqHtml.php",
+        "app/Web/Profile/SiteLanguage.php",
         "public/assets/site-forum-home.css",
-        "public/assets/site-modern.css",
         "public/sw.js"
     ],
     "delete": [],
@@ -29,12 +31,13 @@
     "rebuild": [],
     "checksum_algorithm": "sha256",
     "checksum": {
-        "RELEASE_NOTES.md": "09ee30616cd7549dda0aba508ca4af89c59a54db39b04610871dbe0728bcc617",
-        "VERSION": "3681c29043ec8988e8758910f56b62990b83f223071bcd1ea1d7f421a30e4dd6",
-        "public/assets/site-core.css": "77f9aaf77623551fedcd014ef17ba81ff33944f029fac8737b7408d0396e1fa0",
-        "public/assets/site-dark.css": "e3b281542e2593bc0676578d2397aeb1b97ea3b34a24c3623b748b6439407bb1",
-        "public/assets/site-forum-home.css": "9209281bf3f123770e80f3deb782ced5c76c54c73bad575eccbe92d67b129062",
-        "public/assets/site-modern.css": "a5271ed546d18a93cb53030274c01af67fcdf8a844e0d4589feeb1dbd392abc9",
-        "public/sw.js": "58c5b2dc31789ae32b36214fbd44973166ae02e8530121f7454fb8fe2158b297"
+        "RELEASE_NOTES.md": "d4abda249429ba01b1fd7870d53edd01c5c9edd6af7fc865b6f882236f2a2752",
+        "VERSION": "9779b4087d76f125f9292b538478fbeec93f78b5a3bced7a487d9a70c979f69d",
+        "app/Web/Faq/FaqHtml.php": "d9626f76f70757c09cc2acf0db34efb057516a4539c1e3f0d1d629a2f25b253c",
+        "app/Web/Profile/SiteLanguage.php": "33513a46b2c7c224d30008726af4f40062c24c83c31a3008490b477e8cb5a070",
+        "public/assets/site-forum-home.css": "687e2eb0617419de1723ee544fd624ecf527ced0639f6c553a7d136356af3244",
+        "public/sw.js": "dc4090125036610d62ca36ec4ea03dc67d73f64063cb386fd66036f604023ab3",
+        "resources/lang/en/counts.php": "397dc62efa3978dd7367128173205a988740aa595afa9c5f82cf206675745a42",
+        "resources/lang/tr/counts.php": "98fbac802e7180647dd8332187df66c90bd4946139d374df29fa9585cc69e8bd"
     }
 }

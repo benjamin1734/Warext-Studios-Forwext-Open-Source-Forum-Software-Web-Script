@@ -7,6 +7,7 @@ namespace Forwext\App\Web\Faq;
 use Forwext\App\Web\Admin\AdminAssetsHtml;
 use Forwext\App\Web\Forum\ForumCommunityHeroHtml;
 use Forwext\App\Web\Profile\ProfileHtml;
+use Forwext\App\Web\Profile\SiteLanguage;
 use Forwext\Core\Faq\FaqArticle;
 use Forwext\Core\Faq\FaqArticleView;
 use Forwext\Core\Faq\FaqCategory;
@@ -108,13 +109,13 @@ final class FaqHtml
                 $body .= '<a class="faq-help-category" href="#faq-' . self::e($category->key) . '"><span class="faq-help-icon" aria-hidden="true">'
                     . self::e(self::initial($category->label)) . '</span><span><strong>' . self::e($category->label) . '</strong>'
                     . '<small>' . self::e($category->description !== '' ? $category->description : 'Bu konuda yayımlanan yardım içeriklerini incele.') . '</small>'
-                    . '<em>' . count($articles[$category->key] ?? []) . ' makale</em></span><b aria-hidden="true">›</b></a>';
+                    . '<em>' . self::e(SiteLanguage::countLabel('faq.articles', count($articles[$category->key] ?? []))) . '</em></span><b aria-hidden="true">›</b></a>';
             }
         }
         $body .= '</section><div class="faq-help-layout"><div class="faq-help-main"><section class="surface-panel faq-overview">'
             . '<header><div><h2>' . ($query === null || $query === '' ? 'Yardım makaleleri' : 'Arama sonuçları') . '</h2><p>'
             . ($query === null || $query === '' ? 'Sorununa göre açıklamaları ve çözümleri bul.' : '“' . self::e($query) . '” aramasına uyan makaleler.')
-            . '</p></div><span>' . $articleCount . ' makale</span></header>' . $tabs . '</section>';
+            . '</p></div><span>' . self::e(SiteLanguage::countLabel('faq.articles', $articleCount)) . '</span></header>' . $tabs . '</section>';
         if ($categories === []) {
             $body .= '<section class="surface-panel"><div class="surface-empty"><strong>'
                 . ($query === null || $query === '' ? 'Yayımlanmış yardım makalesi yok.' : 'Bu aramayla eşleşen makale bulunamadı.')
@@ -125,7 +126,7 @@ final class FaqHtml
             $body .= '<section id="faq-' . self::e($category->key) . '" class="surface-panel faq-category"><header class="faq-category-head"><div>'
                 . '<h2>' . self::e($category->label) . '</h2>'
                 . ($category->description === '' ? '' : '<p>' . self::e($category->description) . '</p>')
-                . '</div><span>' . count($items) . ' soru</span></header>';
+                . '</div><span>' . self::e(SiteLanguage::countLabel('faq.questions', count($items))) . '</span></header>';
             foreach ($items as $article) {
                 $href = $basePath->prepend('/faq/' . rawurlencode($article->language) . '/' . rawurlencode($article->slug));
                 $body .= '<details class="faq-help-question"><summary>' . self::e($article->question) . '</summary><div>'

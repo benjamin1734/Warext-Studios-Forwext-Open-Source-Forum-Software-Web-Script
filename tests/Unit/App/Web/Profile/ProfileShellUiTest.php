@@ -20,7 +20,7 @@ final class ProfileShellUiTest extends TestCase
         $baseCss = (string) file_get_contents($root . '/public/assets/site-base.css');
         $profile = (string) file_get_contents($root . '/app/Web/Profile/ProfileHtml.php');
 
-        self::assertStringContainsString("assets/site-base.css", $profile);
+        self::assertStringContainsString("assets/site-core.css", $profile);
         self::assertStringNotContainsString('.forum-home-layout{', $baseCss);
         self::assertStringNotContainsString('.thread-post{', $baseCss);
         foreach (['.top{', '.nav-account-popover{', '.forum-category{', '.thread-post{', '.profile-wall-post', '.site-footer{', '.bug-report-fab{', '@media'] as $selector) {

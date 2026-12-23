@@ -24,6 +24,10 @@ final class SiteLanguage
         return self::$translator ??= new Translator(dirname(__DIR__, 3) . '/resources/lang', 'tr');
     }
 
+    public static function countLabel(string $key, int $count, ?string $language = null): string
+    {
+        return self::translator()->plural('counts', $key, $count, locale: $language ?? self::currentFromGlobals());
+    }
     /** @return array<string,string> */
     private static function uiTranslations(): array
     {

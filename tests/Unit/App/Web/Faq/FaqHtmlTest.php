@@ -111,13 +111,13 @@ final class FaqHtmlTest extends TestCase
         );
 
         self::assertStringContainsString('surface-panel faq-overview', $html);
-        self::assertStringContainsString('faq-overview-stats', $html);
+        self::assertStringContainsString('faq-help-category', $html);
         self::assertStringContainsString('faq-tab is-active', $html);
         self::assertStringContainsString('aria-current="page"', $html);
         self::assertStringContainsString('faq-category-head', $html);
         self::assertStringContainsString('1 soru', $html);
-        self::assertStringContainsString('faq-row-tags', $html);
-        self::assertStringContainsString('#help', $html);
+        self::assertStringContainsString('faq-help-question', $html);
+        self::assertStringContainsString('Örnek soru?', $html);
         self::assertStringContainsString('/community/faq/tr/ornek-soru', $html);
     }
 }

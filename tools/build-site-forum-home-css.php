@@ -45,7 +45,7 @@ function forumHomeStylesheet(string $css): string
                 } elseif ($selector !== '' && $selector[0] === '.') {
                     $detailOnly = true;
                     foreach (explode(',', $selector) as $part) {
-                        if (!preg_match('/^\.(?:market-|marketplace-|minecraft-|store-product-|store-order-)[a-zA-Z0-9_-]+/', trim($part))) {
+                        if (!preg_match('/^\.(?:market-|marketplace-|minecraft-|store-product-|store-order-|admin-|acp-|thread-post-|thread-view-|thread-quick-reply-|thread-pagination-|forum-thread-|forum-view-|account-dashboard-)[a-zA-Z0-9_-]+/', trim($part))) {
                             $detailOnly = false;
                             break;
                         }

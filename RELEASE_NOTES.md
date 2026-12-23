@@ -1,3 +1,11 @@
+# Forwext 1.0.948
+
+- Ana sayfa CSS üretiminde yönetim, konu ve hesap ekranlarına özgü seçiciler ayrıldı.
+- SSS sayaçları Türkçe ve İngilizce çoğul çeviri anahtarlarını kullanıyor.
+- CSS ayrımı ve çeviri sayaçları için regresyon testleri eklendi.
+- Güncel şablonlara göre SSS ve ortak stil testleri düzeltildi.
+- Tam web test matrisinde kalan eski sözleşme hataları teslim raporunda belirtilmiştir.
+
 # Forwext 1.0.947
 
 ## Tema ve mobil gezinme
